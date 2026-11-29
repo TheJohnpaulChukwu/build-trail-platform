@@ -16,8 +16,11 @@
   "include": [
     "server/**/*.ts",
     "api/**/*.ts",
-    "src/**/*.ts",
     "tests/**/*.ts",
-    "vitest.config.ts"
-  ]
+    "vitest.config.ts",
+    "src/contracts/**/*.ts",
+    "vite.config.ts",
+    "vitest.frontend.config.ts"
+  ],
+  "exclude": ["tests/frontend"]
 }

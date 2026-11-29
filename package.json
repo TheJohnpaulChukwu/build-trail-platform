@@ -10,7 +10,11 @@
   "packageManager": "npm@11.19.0",
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
+    "@tanstack/react-query": "5.108.4",
     "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.7",
     "remark-gfm": "4.0.1",
     "remark-parse": "11.0.0",
     "sharp": "0.35.6",
@@ -18,10 +22,10 @@
     "zod": "4.6.7"
   },
   "scripts": {
-    "dev": "tsx --env-file-if-exists=.env server/local.ts",
-    "dev:api": "npm run dev",
-    "build": "tsc",
-    "typecheck": "tsc --noEmit",
+    "dev": "vite",
+    "dev:api": "tsx --env-file-if-exists=.env server/local.ts",
+    "build": "npm run build:api && npm run build:web",
+    "typecheck": "tsc --noEmit && tsc --project tsconfig.frontend.json",
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
@@ -33,7 +37,7 @@
     "db:stop": "node scripts/supabase.mjs stop",
     "db:reset": "npm run db:check && node scripts/supabase.mjs db reset --local && npm run db:configure-local",
     "db:types": "node scripts/database-types.mjs",
-    "verify": "npm run db:check && npm run test:tooling && npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run test:core-db && npm run test:db && npm run test:content-concurrency && npm run test:start-lesson-concurrency && npm run test:coverage && npm run build",
+    "verify": "npm run db:check && npm run test:tooling && npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run test:frontend && npm run test:core-db && npm run test:db && npm run test:content-concurrency && npm run test:start-lesson-concurrency && npm run test:coverage && npm run build",
     "test:tooling": "node --test scripts/*.test.mjs",
     "db:prepare": "node scripts/prepare-migrations.mjs",
     "db:check": "node scripts/prepare-migrations.mjs --check",
@@ -41,20 +45,30 @@
     "test:core-db": "node scripts/test-core-db.mjs",
     "test:content-concurrency": "node scripts/test-content-concurrency.mjs",
     "test:start-lesson-concurrency": "node scripts/test-start-lesson-concurrency.mjs",
-    "course:import": "tsx scripts/import-course.mjs"
+    "course:import": "tsx scripts/import-course.mjs",
+    "build:api": "tsc",
+    "build:web": "tsc --project tsconfig.frontend.json && vite build",
+    "preview": "vite preview",
+    "test:frontend": "vitest run --config vitest.frontend.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@testing-library/react": "16.3.3",
     "@types/mdast": "4.0.4",
     "@types/node": "24.19.4",
     "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.15.0",
+    "jsdom": "31.0.1",
     "prettier": "3.10.1",
     "supabase": "3.4.0",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
     "vitest": "5.1.2"
   }
 }

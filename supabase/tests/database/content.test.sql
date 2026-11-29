@@ -51,13 +51,14 @@ select throws_ok(format('insert into public.%I select * from public.%I where ver
 select throws_ok($$update public.course_versions set manifest_hash=repeat('c',64) where id='d1000000-0000-4000-8000-000000000002'$$,'23514',null,'ready manifest hash frozen');
 select throws_ok($$delete from public.course_versions where id='d1000000-0000-4000-8000-000000000002'$$,'23514',null,'ready parent retained');
 
+-- Scope visibility assertions to fixtures; locally imported courses may coexist.
 set local role anon;
-select is((select count(*)::integer from public.courses),1,'visitor sees listed course');
-select is((select count(*)::integer from public.course_versions),2,'visitor sees retained published versions');
-select is((select count(*)::integer from public.lesson_versions),2,'visitor cannot read draft or withdrawn lessons');
-select is((select count(*)::integer from public.lesson_routes),2,'visitor cannot infer draft-only route');
-select is((select count(*)::integer from public.asset_versions),2,'visitor asset metadata matches readable snapshots');
-select is((select count(*)::integer from public.search_documents),2,'visitor search does not leak draft');
+select is((select count(*)::integer from public.courses where id in ('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002')),1,'visitor sees listed course');
+select is((select count(*)::integer from public.course_versions where course_id in ('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002')),2,'visitor sees retained published versions');
+select is((select count(*)::integer from public.lesson_versions where course_id in ('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002')),2,'visitor cannot read draft or withdrawn lessons');
+select is((select count(*)::integer from public.lesson_routes where course_id in ('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002')),2,'visitor cannot infer draft-only route');
+select is((select count(*)::integer from public.asset_versions where course_id in ('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002')),2,'visitor asset metadata matches readable snapshots');
+select is((select count(*)::integer from public.search_documents where course_id in ('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002')),2,'visitor search does not leak draft');
 select throws_ok($$update public.courses set visibility='withdrawn'$$,'42501',null,'visitor direct write denied');
 reset role;
 -- Exercise owner authorization using provider mapping, not a user-controlled role claim.
@@ -67,12 +68,12 @@ insert into private.platform_owner(id,user_id) select 1,user_id from private.aut
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"a9000000-0000-4000-8000-000000000001","iss":"http://127.0.0.1:54321/auth/v1"}',true);
 select set_config('request.jwt.claim.sub','a9000000-0000-4000-8000-000000000001',true);
-select is((select count(*)::integer from public.course_versions),4,'mapped owner sees drafts and withdrawn');
+select is((select count(*)::integer from public.course_versions where course_id in ('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002')),4,'mapped owner sees drafts and withdrawn');
 select throws_ok($$update public.course_versions set title='forged'$$,'42501',null,'owner has no direct publication writes');
 reset role;
 update public.profiles set account_state='deleting' where user_id=(select user_id from private.platform_owner);
 set local role authenticated;
-select is((select count(*)::integer from public.course_versions),2,'deleting owner loses preview capability');
+select is((select count(*)::integer from public.course_versions where course_id in ('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002')),2,'deleting owner loses preview capability');
 reset role;
 select * from finish();
 rollback;

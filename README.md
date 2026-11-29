@@ -2,7 +2,7 @@
 
 An online platform for learning software engineering by building projects.
 
-The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing, review flags, private lesson notes, reflection answers, lesson evidence, checklist answers and explicit resume/navigation saves, reading preferences and profile-name saves are implemented. A trusted course importer and the complete 30-lesson rate-limiter bundle are also implemented. See [course setup and content evidence](content/README.md). The study frontend, browser publishing UI and hosted deployment are subsequent sections.
+The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing, review flags, private lesson notes, reflection answers, lesson evidence, checklist answers and explicit resume/navigation saves, reading preferences and profile-name saves are implemented. A trusted course importer and the complete 30-lesson rate-limiter bundle are also implemented. See [course setup and content evidence](content/README.md). Frontend bootstrap is available; study screens, browser publishing UI and hosted deployment are subsequent sections.
 
 ## Local setup
 
@@ -14,7 +14,7 @@ npm run db:start
 cp .env.example .env
 ```
 
-Set `SUPABASE_PUBLISHABLE_KEY` in `.env` to the local anonymous/public key shown by `node scripts/supabase.mjs status`. Never put the service-role key in the application's environment. Keep `.env` untracked. Then run `npm run dev`; the API listens on `127.0.0.1:3001`.
+Set `SUPABASE_PUBLISHABLE_KEY` in `.env` to the local anonymous/public key shown by `node scripts/supabase.mjs status`. Never put the service-role key in the application's environment. Keep `.env` untracked. Run `npm run dev:api` in one terminal (API on `127.0.0.1:3001`) and `npm run dev` in another (frontend on `http://127.0.0.1:5173`). The frontend proxies `/api` to the backend. `/connection` is a development-only connection check; `/courses` is currently a placeholder, not a course catalogue. See [frontend setup](docs/decisions/0015-frontend-setup.md).
 
 - `GET /api/v1/health`: liveness and release identifier; does not claim database readiness.
 - `GET /api/v1/me`: verified bearer required; returns only the caller's normalized account context.

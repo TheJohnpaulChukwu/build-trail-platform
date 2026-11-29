@@ -14,11 +14,11 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["src/**/*.ts"],
+    files: ["src/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: ["**/server/**", "**/api/**"] },
+        { patterns: ["**/server/**", "**/api/**", "node:*", "pg"] },
       ],
     },
   },

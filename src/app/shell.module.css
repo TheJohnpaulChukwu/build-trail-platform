@@ -1,0 +1,17 @@
+/* Minimal bootstrap layout; visual tokens and course design are the next slice. */
+.shell {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  font:
+    1rem / 1.6 system-ui,
+    sans-serif;
+}
+.shell header {
+  margin-block: 1rem;
+}
+.shell a:focus-visible,
+.shell button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
