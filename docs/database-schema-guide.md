@@ -219,6 +219,37 @@ There is currently no enrollment relationship connecting users to courses. Owner
 
 The implemented foundation is **accounts plus protected, versioned course storage**. Enrollment, learner progress, notes, submitted reflections, uploads and the publishing interface are still ahead. The quota counters and content item definitions must not be mistaken for those completed features.
 
+## How Supabase fits with ordinary PostgreSQL
+
+**Supabase uses PostgreSQL as its database**, so ordinary PostgreSQL SQL is exactly what its database migrations should contain. Supabase adds authentication, a Data API and tooling around that database.
+
+| Location                                 | Responsibility                                                                                                                               |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `database/migrations/core`               | Defines BuildTrail tables, constraints, functions and access rules using ordinary PostgreSQL, without Supabase-specific identities or roles. |
+| `database/migrations/providers/supabase` | Connects the core design to Supabase authentication and roles such as `anon` and `authenticated`.                                            |
+| `supabase/migrations`                    | Holds generated copies of both sets for the Supabase migration runner. Edit the canonical files above, not these generated copies.           |
+
+```mermaid
+flowchart TD
+    A["BuildTrail core SQL"] --> C["npm run db:prepare"]
+    B["Supabase-specific SQL"] --> C
+    C --> D["supabase/migrations"]
+    D --> E["Supabase migration runner"]
+    E --> F["PostgreSQL database inside Supabase"]
+```
+
+`npm run db:prepare` assembles files; it does **not** apply SQL to a database. `npm run db:check` verifies that the generated copies match their canonical sources and that each migration has one top-level statement. Applying migrations is a separate operation against a selected local or hosted database. Database migrations run during database setup or upgrades, not each time someone opens a lesson.
+
+Supabase supplies these surrounding services:
+
+- **Authentication:** signs users in and issues login tokens. Our adapter maps the verified provider identity to a permanent BuildTrail user ID.
+- **Data API:** exposes permitted database operations over HTTP. Database grants and row-level security still determine what the caller can access.
+- **Local tooling:** starts the local Supabase stack and provides the migration runner. A hosted Supabase project uses its own database and configuration.
+
+For example, `create table public.courses (...)` creates an ordinary PostgreSQL table. Supabase's Data API can expose that table through the exposed `public` schema, while our permissions and row-level policies decide which records a visitor may read. Creating the table does not grant unrestricted access or implement a course reader screen.
+
+This separation keeps BuildTrail's data model independent of its first provider. Moving away from Supabase while retaining PostgreSQL could preserve much of the core schema, but would still require replacing authentication and Data API integrations, installing the new identity resolver, configuring roles and migrating login mappings. Access-control tests must pass before switching providers; changing a connection string alone is insufficient.
+
 ## Implementation references
 
 - [Canonical core migrations](../database/migrations/core)

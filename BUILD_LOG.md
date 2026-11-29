@@ -98,3 +98,8 @@
 
 - User authorized pushing the course branch and creating a PR to main. Updated the PR description with the schema guide and the unresolved first-release versioning/simplification decision; no architecture change has been made based on that discussion.
 - Confirmed the branch includes current origin/main, local verification completed successfully, and no existing open PR targets this head branch. Checked documentation formatting and diff hygiene; unrelated `.idea/` files remain excluded.
+
+### Supabase and PostgreSQL explanation
+
+- Added the provider explanation and migration-flow diagram to the schema guide: core SQL, Supabase adapter SQL, generated migrations, authentication and Data API responsibilities. Clarified that preparing files does not execute migrations and that a provider move requires integration work.
+- Documentation-only update; reviewed against the existing identity decision and migration scripts, and checked Markdown formatting and local links. No runtime changes or runtime tests needed. Committed locally without pushing; `.idea/` remains untouched.
