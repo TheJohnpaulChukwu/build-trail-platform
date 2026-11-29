@@ -15,7 +15,7 @@ This audit maps the frozen data/API specification section 6 to the implemented b
 
 - Preferences, usage and owner capability are available together through the strict `AccountContextSchema`, authenticated `account_context` RPC and no-store `/api/v1/me` adapter. Their successes/denials are covered by identity and account-settings suites; no duplicate endpoint is needed for this audit.
 - Asset signing, owner operation status, transfers and account-deletion job status depend on their later publishing/transfer/deletion workflows. Do not create empty operation APIs merely to satisfy the list of eventual release reads. They remain in the longer-term platform backlog.
-- Public asset/search delivery and AST rendering must be reconciled with the later parser/publishing implementation. This audit does not claim those release features already work or move owner publishing ahead of staging.
+- Public asset/search delivery and AST rendering must be wired to the accepted AST and local asset inventory from the [trusted importer](decisions/0014-trusted-course-importer.md). This audit does not claim those release features already work or move owner publishing ahead of staging.
 - Browser query keys, account-switch cancellation, private cache disposal and editor conflict handling remain frontend responsibilities. Backend no-store and DTO validation do not complete those UI behaviors.
 
 ## Source and evidence map

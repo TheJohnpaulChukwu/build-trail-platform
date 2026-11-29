@@ -10,6 +10,11 @@
   "packageManager": "npm@11.19.0",
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
+    "pg": "8.23.1",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "sharp": "0.35.6",
+    "unified": "11.0.5",
     "zod": "4.6.7"
   },
   "scripts": {
@@ -35,11 +40,14 @@
     "db:configure-local": "node scripts/configure-local-auth.mjs",
     "test:core-db": "node scripts/test-core-db.mjs",
     "test:content-concurrency": "node scripts/test-content-concurrency.mjs",
-    "test:start-lesson-concurrency": "node scripts/test-start-lesson-concurrency.mjs"
+    "test:start-lesson-concurrency": "node scripts/test-start-lesson-concurrency.mjs",
+    "course:import": "tsx scripts/import-course.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@types/mdast": "4.0.4",
     "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.15.0",
     "prettier": "3.10.1",

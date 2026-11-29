@@ -14,11 +14,15 @@ export function localEnvironment() {
   // This PATH is passed only to the Supabase child, never to the user's shell.
   if (env.DOCKER_HOST?.includes("/podman/")) {
     const lookup = spawnSync("which", ["podman"], { encoding: "utf8", env });
-    const executable = lookup.stdout?.trim();
+    // Nested trusted commands inherit the shim PATH; retain the real binary.
+    const executable = env.BUILDTRAIL_REAL_PODMAN ?? lookup.stdout?.trim();
     if (lookup.status === 0 && executable && existsSync(executable)) {
       env.BUILDTRAIL_REAL_PODMAN = realpathSync(executable);
       const localBin = fileURLToPath(new URL("./local-bin/", import.meta.url));
-      env.PATH = `${localBin}:${env.PATH ?? ""}`;
+      env.PATH = [
+        localBin,
+        ...(env.PATH ?? "").split(":").filter((entry) => entry !== localBin),
+      ].join(":");
     }
   }
   return env;

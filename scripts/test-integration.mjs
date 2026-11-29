@@ -29,6 +29,7 @@ const env = {
     ? "podman"
     : "docker",
   TEST_SUPABASE_URL: status.API_URL,
+  TEST_DATABASE_URL: status.DB_URL,
   TEST_SUPABASE_ANON_KEY: status.ANON_KEY,
   TEST_SUPABASE_SERVICE_KEY: status.SERVICE_ROLE_KEY,
 };

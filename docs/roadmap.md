@@ -6,12 +6,12 @@ This is the live checklist for bounded implementation sections. The [delivery sp
 
 The user-approved [study-first delivery decision](decisions/0013-study-first-delivery.md) prioritizes a reusable platform flow: **import a supported course → browse/read → study/save → resume**. Course length is data, not a sequence of platform implementation milestones. Reuse the existing backend and build only the missing capabilities needed for that flow.
 
-| Stage                    | Deliverable                                                                       | Completion evidence                                                                                                                                                                                            |
-| ------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 — next: Import courses | Reusable trusted import command and existing-course conversion.                   | Supported-format validation, stable course/version IDs, safe publication/repeat/failure behavior, no per-course implementation changes. Content conversion/validation is tracked separately within this stage. |
-| 2 — Read and navigate    | Shared reader and first usable study checkpoint.                                  | Course selection, outline, lesson navigation, hints, readable code, references/starter downloads, safe rendering and mobile/keyboard checks.                                                                   |
-| 3 — Save and resume      | Login, progress, notes, checklists, reflections/evidence, preferences and resume. | Existing API integration with reload persistence, privacy, save/error states, retries, conflict handling and draft recovery verified.                                                                          |
-| 4 — Use it online        | Hosted application and verified end-to-end study flow.                            | Real OAuth, accessibility checks, fixes and practical backup/recovery; hosting preparation starts alongside earlier stages. Deploy only with explicit authorization.                                           |
+| Stage                 | Deliverable                                                                       | Completion evidence                                                                                                                                                                                            |
+| --------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 — Import courses    | Reusable trusted import command and existing-course conversion.                   | Supported-format validation, stable course/version IDs, safe publication/repeat/failure behavior, no per-course implementation changes. Content conversion/validation is tracked separately within this stage. |
+| 2 — Read and navigate | Shared reader and first usable study checkpoint.                                  | Course selection, outline, lesson navigation, hints, readable code, references/starter downloads, safe rendering and mobile/keyboard checks.                                                                   |
+| 3 — Save and resume   | Login, progress, notes, checklists, reflections/evidence, preferences and resume. | Existing API integration with reload persistence, privacy, save/error states, retries, conflict handling and draft recovery verified.                                                                          |
+| 4 — Use it online     | Hosted application and verified end-to-end study flow.                            | Real OAuth, accessibility checks, fixes and practical backup/recovery; hosting preparation starts alongside earlier stages. Deploy only with explicit authorization.                                           |
 
 **Timing is unresolved.** The user accepted this four-stage direction but explicitly rejected the proposed 25–45-hour/35-hour-midpoint timeline. Those numbers are not agreed estimates or commitments. Do not substitute another unsupported calendar range. Report implementation evidence and remaining work before proposing a revised estimate.
 
@@ -54,7 +54,7 @@ Single-agent mode is the default: one agent performs coding, testing and self-re
 
 Continue without asking about routine choices within the approved section. Stop for a material product ambiguity or missing external input, and report recurring blockers after three unsuccessful repair rounds. Pushing, merging and deployment require the authorization defined in `AGENTS.md`; this checklist does not grant it.
 
-The [read-contract audit](backend-read-audit.md) remains a gap inventory, not a pre-staging gate. Workspace reads merged in PR #13. Build remaining lesson/content reads with the screens that need them; defer general discovery/dashboard/archive packages. **Next bounded slice: stage 1, the reusable trusted course importer. Stage 2 then delivers the shared reader.**
+The [read-contract audit](backend-read-audit.md) remains a gap inventory, not a pre-staging gate. Workspace reads merged in PR #13. Build remaining lesson/content reads with the screens that need them; defer general discovery/dashboard/archive packages. **Stage 1 importer is implemented and verified; next convert the original course bundle. Stage 2 delivers the shared reader.**
 
 ## Start lesson acceptance checklist
 
@@ -132,3 +132,14 @@ The [read-contract audit](backend-read-audit.md) remains a gap inventory, not a 
 - [x] Deny inactive/incomplete/unlinked accounts and keep private responses no-store.
 - [x] Verify real reads, native core, grants, forward migrations/types and complete checks.
 - [x] Complete self-review, documentation and local commit.
+
+## Course importer acceptance checklist
+
+- [x] Validate reusable directory bundles, Markdown, links, assets and stable identities.
+- [x] Publish atomically, reject stale/changed updates and safely replay identical imports.
+- [x] Preserve existing learner edition pins and historical course/lesson routes.
+- [x] Document the trusted command and local file storage boundaries.
+- [x] Finish final verification and self-review of the importer (410 unit/integration tests; full verification passed).
+- [ ] Convert and validate the original 30-lesson course separately; preserve teaching content and provenance.
+
+The importer implementation is described in [decision 0014](decisions/0014-trusted-course-importer.md). Stage 1 is not complete until content conversion is verified. Next: prepare the original course bundle, then build the shared reader.
