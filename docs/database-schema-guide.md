@@ -422,3 +422,7 @@ Large notes travel through the authenticated Supabase RPC, as specified, rather 
 ## Account settings saves
 
 `save_preferences` updates the existing `user_preferences` row using a nonempty allowlisted patch and expected revision. First saves create revision one from the virtual defaults; later no-ops preserve revision/time. `save_profile_name` changes only `profiles.display_name` and its database timestamp, with last-committed value semantics and exact nullable Unicode text. It takes a profile write lock before quota to avoid shared-lock upgrades. Neither command changes course work or quota totals. Both use authenticated identity, receipts and shared rate budgets; name acknowledgements/receipts exclude personal text. The existing self-only RLS remains. See [decision 0012](decisions/0012-account-settings.md) and the [usage guide](verification/backend-11/README.md).
+
+## Workspace descriptor read
+
+`public.read_workspace(target_course_id)` exposes the provider-neutral `private.read_workspace` reader only to authenticated callers. It reads the caller's existing enrollment or virtual defaults for a listed course's active published version, without creating rows. Revisions are decimal strings; a retained pin survives withdrawal but does not grant content access. No tables are added. See [backend section 12](verification/backend-12/README.md) for fields, denials, privacy and validation.

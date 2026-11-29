@@ -1,0 +1,11 @@
+begin;
+select plan(7);
+select ok(has_function_privilege('authenticated','public.read_workspace(uuid)','execute'),'authenticated can call workspace read');
+select ok(not has_function_privilege('anon','public.read_workspace(uuid)','execute'),'anonymous cannot call workspace read');
+select ok(not has_function_privilege('service_role','public.read_workspace(uuid)','execute'),'service role has no ordinary read grant');
+select ok(not has_function_privilege('authenticated','private.read_workspace(uuid)','execute'),'core reader is not browser callable');
+select ok(not has_function_privilege('anon','private.read_workspace(uuid)','execute'),'anonymous cannot call core reader');
+select is((select provolatile::text from pg_proc where oid='private.read_workspace(uuid)'::regprocedure),'s','core reader uses a stable snapshot');
+select ok((select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid='private.read_workspace(uuid)'::regprocedure),'core reader fixes its privileged search path');
+select * from finish();
+rollback;

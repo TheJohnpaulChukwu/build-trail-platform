@@ -73,3 +73,7 @@ Use `npm run test:integration -- tests/integration/account-settings.test.ts` to 
 Fixture SQL uses `tests/helpers/local-database.ts`. The runner discovers local container configuration once; each SQL call still opens a fresh PostgreSQL session, preserving role, temporary-object and unfinished-transaction isolation. Do not replace this helper with a shared mutable session or run integration files in parallel: existing fixtures modify singleton issuer/owner state. The standalone `scripts/local-db.mjs` remains available for trusted local operations.
 
 The standalone PostgreSQL verification runner batches migrations within each upgrade checkpoint and reconnects between migrations. This reduces container startup overhead while keeping fresh sessions, autocommit, first-error termination and all retained-data checkpoints. Local full verification measured 134.95 seconds with services running and the PostgreSQL image cached; cold starts and other machines may differ.
+
+## Workspace read contract
+
+Authenticated learners can read an exact workspace snapshot before saving. See [backend section 12](docs/verification/backend-12/README.md) for virtual defaults, durable edition pins, errors and commands, and the [remaining read-contract audit](docs/backend-read-audit.md) for the six bounded slices before staging.
