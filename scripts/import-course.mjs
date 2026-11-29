@@ -51,7 +51,7 @@ async function main() {
   const options = importArguments(process.argv.slice(2));
   if (!options.publish) {
     const { validateCourseDirectory } =
-      await import("../server/importing/bundle.ts");
+      await import("../backend/src/importing/bundle.ts");
     const bundle = await validateCourseDirectory(options.directory);
     console.log(
       JSON.stringify(
@@ -86,7 +86,8 @@ async function main() {
     throw new Error(
       "Use --local or set BUILDTRAIL_IMPORT_DATABASE_URL in the operator environment",
     );
-  const { importCourse } = await import("../server/importing/import-course.ts");
+  const { importCourse } =
+    await import("../backend/src/importing/import-course.ts");
   const result = await importCourse({
     ...options,
     databaseUrl,

@@ -6,5 +6,5 @@ coverage/
 !.env.example
 .local/
 *.log
-supabase/.temp/
-supabase/.branches/
+database/supabase/.temp/
+database/supabase/.branches/

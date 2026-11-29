@@ -18,6 +18,6 @@ jobs:
       - run: npm ci
       - run: npm run db:start
       - run: npm run verify
-      - run: npm run db:types && git diff --exit-code -- src/contracts/database.types.ts
+      - run: npm run db:types && git diff --exit-code -- shared/contracts/database.types.ts
       - if: always()
         run: npm run db:stop

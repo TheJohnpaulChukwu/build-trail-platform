@@ -264,13 +264,13 @@ The implemented backend supports **accounts, protected versioned course storage,
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `database/migrations/core`               | Defines BuildTrail tables, constraints, functions and access rules using ordinary PostgreSQL, without Supabase-specific identities or roles. |
 | `database/migrations/providers/supabase` | Connects the core design to Supabase authentication and roles such as `anon` and `authenticated`.                                            |
-| `supabase/migrations`                    | Holds generated copies of both sets for the Supabase migration runner. Edit the canonical files above, not these generated copies.           |
+| `database/supabase/migrations`           | Holds generated copies of both sets for the Supabase migration runner. Edit the canonical files above, not these generated copies.           |
 
 ```mermaid
 flowchart TD
     A["BuildTrail core SQL"] --> C["npm run db:prepare"]
     B["Supabase-specific SQL"] --> C
-    C --> D["supabase/migrations"]
+    C --> D["database/supabase/migrations"]
     D --> E["Supabase migration runner"]
     E --> F["PostgreSQL database inside Supabase"]
 ```

@@ -10,7 +10,7 @@ Implement in bounded feature sections. For each section, write meaningful tests,
 
 Use strict TypeScript and validate untrusted runtime data at boundaries. Keep ordinary application requests on the public project key plus the verified caller token. Administrative credentials belong only in explicitly trusted tooling/test fixtures; never expose or log tokens or personal data. Browser database writes require approved RPC boundaries; preserve RLS and explicit grants.
 
-Run `npm run verify` with local Supabase running for backend/database changes. Regenerate `src/contracts/database.types.ts` using `npm run db:types` after schema changes and verify it is reproducible. Integration tests use actual local dependencies. Record blocked checks honestly rather than replacing them with mocks or declaring them passed.
+Run `npm run verify` with local Supabase running for backend/database changes. Regenerate `shared/contracts/database.types.ts` using `npm run db:types` after schema changes and verify it is reproducible. Integration tests use actual local dependencies. Record blocked checks honestly rather than replacing them with mocks or declaring them passed.
 
 Treat `docs/specifications` as an immutable, hashed planning baseline. Record implementation clarifications in decision documents and obtain direction for substantive product changes. Do not edit source snapshots merely to satisfy formatting.
 
@@ -31,3 +31,7 @@ The previous mode remains available through the preserved `.codex/agents` defini
 Assign non-overlapping file ownership and concise acceptance criteria. Prepare tests and implementation concurrently where useful, but obtain meaningful failing behavior evidence before implementation. Review a stable candidate and repeat affected checks after fixes. Only the coordinator runs shared database resets, migrations, integration suites and commits; never run competing database tests or overwrite another agent's files.
 
 Use `.codex/agents` definitions where supported. For explicit spawning, use the configured model/effort and pass the role instructions; do not assume custom definitions load automatically in an existing session. Keep briefs/results concise and scoped. Tests and reviews must identify the candidate they cover. Agent review does not replace required human review or authorize pushes, merges or deployments.
+
+## Repository modules
+
+Follow [decision 0016](docs/decisions/0016-repository-modules.md), the user-approved replacement for frozen specification paths. Browser code/config/tests live in `frontend/`, server code/API entries/tests in `backend/`, contracts in `shared/`, and all database assets in `database/`. Keep one root npm package and lockfile. Run commands from the repository root; use `scripts/supabase.mjs` so the CLI selects `database/` as its workdir.

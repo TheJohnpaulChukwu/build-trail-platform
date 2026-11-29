@@ -7,18 +7,18 @@ export default tseslint.config(
       "coverage/**",
       "node_modules/**",
       "docs/specifications/**",
-      "src/contracts/database.types.ts",
+      "shared/contracts/database.types.ts",
       ".local/**",
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["frontend/src/**/*.{ts,tsx}", "shared/contracts/**/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: ["**/server/**", "**/api/**", "node:*", "pg"] },
+        { patterns: ["**/backend/**", "**/database/**", "node:*", "pg"] },
       ],
     },
   },

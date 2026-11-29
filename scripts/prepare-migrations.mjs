@@ -10,7 +10,7 @@ const directories = [
   "database/migrations/core",
   "database/migrations/providers/supabase",
 ];
-const target = "supabase/migrations";
+const target = "database/supabase/migrations";
 const marker = "-- Generated from database/migrations/";
 const expected = new Map();
 for (const directory of directories) {

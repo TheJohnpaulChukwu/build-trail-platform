@@ -23,7 +23,7 @@ The initial upload mechanism is a documented trusted command accepting the suppo
 
 The user requested small, separately reviewable steps. Work on one bounded step at a time; frontend setup does not include the design or study screens.
 
-1. **Frontend setup:** app framework, strict types, local server, routing, API connection and build/test configuration. Implemented in [decision 0015](decisions/0015-frontend-setup.md); verification recorded in BUILD_LOG.md.
+1. **Frontend setup:** app framework, strict types, local server, routing, API connection and build/test configuration. Implemented in [decision 0015](decisions/0015-frontend-setup.md); verification recorded in BUILD_LOG.md. The user-approved folder separation is recorded in [decision 0016](decisions/0016-repository-modules.md).
 2. **Design foundation:** review the supplied Designed to Scale lesson reference, define theme/type/spacing, and show a real-content desktop/mobile visual slice.
 3. **Reading APIs:** course list, outline, lesson and reference reads using existing access/version rules.
 4. **Course navigation:** course selection, milestone outline, direct links and previous/next controls.

@@ -8,7 +8,7 @@ From the application repository:
 
 ```sh
 # Validation only: no database connection or files written.
-npm run course:import -- tests/fixtures/content/two-lessons
+npm run course:import -- backend/tests/fixtures/content/two-lessons
 
 # Local publication example; synthetic fixtures are for testing, not real study.
 npm run course:import -- path/to/course --publish --expected-active none --local

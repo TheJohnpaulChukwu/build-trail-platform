@@ -22,14 +22,14 @@
     "zod": "4.6.7"
   },
   "scripts": {
-    "dev": "vite",
-    "dev:api": "tsx --env-file-if-exists=.env server/local.ts",
+    "dev": "vite --config frontend/vite.config.ts",
+    "dev:api": "tsx --env-file-if-exists=.env backend/src/local.ts",
     "build": "npm run build:api && npm run build:web",
-    "typecheck": "tsc --noEmit && tsc --project tsconfig.frontend.json",
+    "typecheck": "tsc --project backend/tsconfig.json --noEmit && tsc --project frontend/tsconfig.json",
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
-    "test:unit": "vitest run tests/unit",
+    "test:unit": "vitest run --config backend/vitest.config.ts backend/tests/unit",
     "test:integration": "node scripts/test-integration.mjs",
     "test:db": "node scripts/supabase.mjs test db",
     "test:coverage": "node scripts/test-integration.mjs --coverage",
@@ -46,10 +46,10 @@
     "test:content-concurrency": "node scripts/test-content-concurrency.mjs",
     "test:start-lesson-concurrency": "node scripts/test-start-lesson-concurrency.mjs",
     "course:import": "tsx scripts/import-course.mjs",
-    "build:api": "tsc",
-    "build:web": "tsc --project tsconfig.frontend.json && vite build",
-    "preview": "vite preview",
-    "test:frontend": "vitest run --config vitest.frontend.config.ts"
+    "build:api": "tsc --project backend/tsconfig.json",
+    "build:web": "tsc --project frontend/tsconfig.json && vite build --config frontend/vite.config.ts",
+    "preview": "vite preview --config frontend/vite.config.ts",
+    "test:frontend": "vitest run --config frontend/vitest.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

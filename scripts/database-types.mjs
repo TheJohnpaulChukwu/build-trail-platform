@@ -16,6 +16,6 @@ if (result.status !== 0) {
 }
 // Normalize CLI whitespace deterministically without changing generated declarations.
 writeFileSync(
-  "src/contracts/database.types.ts",
+  "shared/contracts/database.types.ts",
   result.stdout.replace(/[ \t]+$/gm, ""),
 );

@@ -38,8 +38,14 @@ const coverage = requested.includes("--coverage");
 const filters = requested.filter((arg) => arg !== "--coverage");
 if (filters.some((arg) => arg.startsWith("-")))
   throw new Error("Use test file filters and optional --coverage");
-const args = ["node_modules/vitest/vitest.mjs", "run", ...filters];
+const args = [
+  "node_modules/vitest/vitest.mjs",
+  "run",
+  "--config",
+  "backend/vitest.config.ts",
+  ...filters,
+];
 if (coverage) args.push("--coverage");
-else if (filters.length === 0) args.push("tests/integration");
+else if (filters.length === 0) args.push("backend/tests/integration");
 const run = spawnSync(process.execPath, args, { env, stdio: "inherit" });
 process.exit(run.status ?? 1);
