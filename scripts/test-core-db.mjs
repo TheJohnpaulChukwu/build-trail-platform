@@ -219,10 +219,34 @@ try {
       "select jsonb_build_object('progress',(select jsonb_agg(to_jsonb(p)) from public.lesson_progress p),'quotas',(select jsonb_agg(to_jsonb(q)) from private.user_quotas q))::text;";
     const progressBefore = sql(progressSnapshot);
     for (const file of learnerMigrations.filter(
-      (file) => !file.startsWith("20261130"),
+      (file) => file.startsWith("20261201") || file.startsWith("20261202"),
     )) {
       sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
     }
+    // Existing private notes must survive the reflection schema upgrade unchanged.
+    sql(`insert into public.lesson_notes(user_id,course_id,lesson_id,body,revision)
+      values('90000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000001',
+      'e1000000-0000-4000-8000-000000000001','Synthetic retained note',5);
+      update private.user_quotas set study_record_count=2,text_bytes=23
+      where user_id='90000000-0000-4000-8000-000000000001';`);
+    const noteSnapshot =
+      "select jsonb_build_object('notes',(select jsonb_agg(to_jsonb(n)) from public.lesson_notes n),'quotas',(select jsonb_agg(to_jsonb(q)) from private.user_quotas q))::text;";
+    const noteBefore = sql(noteSnapshot);
+    for (const file of learnerMigrations.filter(
+      (file) =>
+        !file.startsWith("20261130") &&
+        !file.startsWith("20261201") &&
+        !file.startsWith("20261202"),
+    )) {
+      sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
+    }
+    if (sql(noteSnapshot) !== noteBefore)
+      throw new Error(
+        "Reflection upgrade changed existing notes or quota accounting",
+      );
+    sql(`delete from public.lesson_notes;
+      update private.user_quotas set study_record_count=1,text_bytes=0
+      where user_id='90000000-0000-4000-8000-000000000001';`);
     if (sql(progressSnapshot) !== progressBefore)
       throw new Error(
         "Progress API upgrade changed existing learner progress or quotas",
