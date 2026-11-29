@@ -198,7 +198,7 @@ There is **one `lesson_identities` row** for L1 and **two `lesson_versions` rows
 
 The URL registry can retain both names for L1. A draft's new URL stays private until it appears in readable published content. A retained URL cannot be reassigned to another lesson.
 
-This identity separation attaches learner progress to a recognisable lesson as content evolves. **Lesson progress and starting a lesson are implemented; other learner-save APIs remain future work.** Automated checks protect IDs, parents and kinds; deciding whether rewritten content still means the same task also requires editorial review.
+This identity separation attaches learner progress to a recognisable lesson as content evolves. **Starting lessons, editing progress status and setting review flags are implemented; other learner-save APIs remain future work.** Automated checks protect IDs, parents and kinds; deciding whether rewritten content still means the same task also requires editorial review.
 
 ## Enrollment and the edition a learner keeps
 
@@ -247,7 +247,7 @@ Enrollment now connects a user to a course and a fixed published edition. Owner 
 
 ## Implemented scope and remaining work
 
-The implemented backend supports **accounts, protected versioned course storage, durable enrollment and starting a lesson**. Starting creates progress, saves resume position and handles retries. Notes, submitted reflections, evidence, checklists, completion editing, uploads and the publishing interface are still ahead. There is no learner UI yet.
+The implemented backend supports **accounts, protected versioned course storage, durable enrollment, starting lessons and editing status/review flags**. Starting creates progress, saves resume position and handles retries. Notes, submitted reflections, evidence, checklists, navigation saves, uploads and the publishing interface are still ahead. There is no learner UI yet.
 
 ## How Supabase fits with ordinary PostgreSQL
 
@@ -339,4 +339,10 @@ The progress-to-enrollment key includes user and course. The completion referenc
 
 For example, the first Start lesson request creates one enrollment, one in-progress row and one receipt. If its response is lost, sending the same mutation ID (`mutationId`) again returns the saved acknowledgement. It adds no rows or usage. A different new start advances workspace activity but leaves an already completed lesson completed.
 
-The callable operation is `public.start_lesson`, used by `POST /api/v1/lessons/start` and available as a caller-scoped Supabase RPC. Ordinary clients cannot write these tables directly. See [the start lesson decision](decisions/0005-start-lesson.md) for locking, quota, expiry and response rules.
+The start operation is `public.start_lesson`, used by `POST /api/v1/lessons/start` and available as a caller-scoped Supabase RPC. Ordinary clients cannot write these tables directly. See [the start lesson decision](decisions/0005-start-lesson.md) for locking, quota, expiry and response rules.
+
+## Lesson status and review edits
+
+`set_lesson_status` and `set_review_flag` now edit `lesson_progress` through caller-scoped RPCs. Both compare the workspace epoch and progress revision, share the existing receipt/rate/quota protocol, and preserve course edition pins. Status edits preserve review flags; review edits preserve status and completion. Completion sets database time and edition; reversing it clears both. No-op saves preserve revisions and timestamps. These operations leave enrollment navigation/activity unchanged.
+
+No new tables are introduced. A private transaction helper and two public RPCs are added through forward core migrations, with separate Supabase grants. See [decision 0006](decisions/0006-lesson-progress.md) for retained-work rules and the [request guide](verification/backend-05/README.md) to try the endpoints.

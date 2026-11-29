@@ -161,13 +161,24 @@ let fixtureCreated = false;
 let appId;
 let deletingAppId;
 let issuer;
-function startSql(actorSubject, mutationId) {
+function startSql(
+  actorSubject,
+  mutationId,
+  operation = "start_lesson",
+  expectedRevision = "0",
+) {
   const command = JSON.stringify({
     schemaVersion: 1,
     mutationId,
     courseId: ids.course,
     expectedWorkspaceEpoch: "0",
-    versionId: ids.version,
+    ...(operation !== "set_review_flag" ? { versionId: ids.version } : {}),
+    ...(operation === "set_lesson_status"
+      ? { status: "completed", expectedRevision }
+      : {}),
+    ...(operation === "set_review_flag"
+      ? { needsReview: true, expectedRevision }
+      : {}),
     lessonId: ids.lesson,
   });
   const claims = JSON.stringify({
@@ -177,7 +188,7 @@ function startSql(actorSubject, mutationId) {
   });
   return `begin; set local role authenticated;
     select set_config('request.jwt.claims','${claims}',true) is not null;
-    select public.start_lesson('${command}'::jsonb)::text;
+    select public.${operation}('${command}'::jsonb)::text;
     commit;`;
 }
 function acknowledgement(operation) {
@@ -296,37 +307,103 @@ try {
     "1",
   );
 
-  // Deletion's exclusive profile lock must prevent a waiting start from creating work.
-  await holder.send(`begin; select user_id from public.profiles where user_id='${deletingAppId}' for update;
-    update public.profiles set account_state='deleting' where user_id='${deletingAppId}';`);
-  const duringDeletion = track(
-    first.send(startSql(ids.deletingSubject, randomUUID())),
+  // Both progress operations contend with starts and each other on the account lock.
+  for (let round = 0; round < 3; round++) {
+    const revision = await observer.send(
+      `select revision from public.lesson_progress where user_id='${appId}';`,
+    );
+    // Ensure both contenders represent a change, regardless of the previous winner.
+    await observer.send(
+      `update public.lesson_progress set status='in_progress',completed_at=null,completed_version_id=null,needs_review=false where user_id='${appId}';`,
+    );
+    await holder.send(
+      `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+    );
+    const statusEdit = track(
+      first.send(
+        startSql(ids.subject, randomUUID(), "set_lesson_status", revision),
+      ),
+    );
+    await observeBlocked(observer, first, [holder], statusEdit);
+    const reviewEdit = track(
+      second.send(
+        startSql(ids.subject, randomUUID(), "set_review_flag", revision),
+      ),
+    );
+    await observeBlocked(observer, second, [holder, first], reviewEdit);
+    await holder.send("commit;");
+    const results = [
+      acknowledgement(await statusEdit.result),
+      acknowledgement(await reviewEdit.result),
+    ];
+    assert.equal(results.filter((result) => result.ok).length, 1);
+    assert.equal(results.find((result) => !result.ok).error.code, "CONFLICT");
+  }
+
+  // An edit and a start use the same receipt namespace and cannot both apply one key.
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
   );
-  await observeBlocked(observer, first, [holder], duringDeletion);
+  const sharedId = randomUUID();
+  const currentRevision = await observer.send(
+    `select revision from public.lesson_progress where user_id='${appId}';`,
+  );
+  const pendingStart = track(first.send(startSql(ids.subject, sharedId)));
+  await observeBlocked(observer, first, [holder], pendingStart);
+  const pendingEdit = track(
+    second.send(
+      startSql(ids.subject, sharedId, "set_review_flag", currentRevision),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], pendingEdit);
   await holder.send("commit;");
-  const denied = acknowledgement(await duringDeletion.result);
-  assert.equal(denied.ok, false);
-  assert.equal(denied.error.code, "FORBIDDEN");
+  const sharedResults = [
+    acknowledgement(await pendingStart.result),
+    acknowledgement(await pendingEdit.result),
+  ];
+  assert.equal(sharedResults.filter((result) => result.ok).length, 1);
   assert.equal(
-    await observer.send(
-      `select count(*) from public.enrollments where user_id='${deletingAppId}';`,
-    ),
-    "0",
+    sharedResults.find((result) => !result.ok).error.code,
+    "IDEMPOTENCY_MISMATCH",
   );
-  assert.equal(
-    await observer.send(
-      `select count(*) from public.lesson_progress where user_id='${deletingAppId}';`,
-    ),
-    "0",
-  );
-  assert.equal(
-    await observer.send(
-      `select count(*) from private.mutation_receipts where user_id='${deletingAppId}';`,
-    ),
-    "0",
-  );
+
+  // Deletion's exclusive profile lock must prevent a waiting start from creating work.
+  for (const operation of [
+    "start_lesson",
+    "set_lesson_status",
+    "set_review_flag",
+  ]) {
+    await holder.send(`begin; select user_id from public.profiles where user_id='${deletingAppId}' for update;
+    update public.profiles set account_state='deleting' where user_id='${deletingAppId}';`);
+    const duringDeletion = track(
+      first.send(startSql(ids.deletingSubject, randomUUID(), operation)),
+    );
+    await observeBlocked(observer, first, [holder], duringDeletion);
+    await holder.send("commit;");
+    const denied = acknowledgement(await duringDeletion.result);
+    assert.equal(denied.ok, false);
+    assert.equal(denied.error.code, "FORBIDDEN");
+    assert.equal(
+      await observer.send(
+        `select count(*) from public.enrollments where user_id='${deletingAppId}';`,
+      ),
+      "0",
+    );
+    assert.equal(
+      await observer.send(
+        `select count(*) from public.lesson_progress where user_id='${deletingAppId}';`,
+      ),
+      "0",
+    );
+    assert.equal(
+      await observer.send(
+        `select count(*) from private.mutation_receipts where user_id='${deletingAppId}';`,
+      ),
+      "0",
+    );
+  }
   console.log(
-    "Start concurrency passed: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
+    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; deletion blocks all three operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
   );
 } finally {
   await Promise.all(
