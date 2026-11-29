@@ -1,6 +1,6 @@
 # BuildTrail database schema guide
 
-BuildTrail currently has **23 application tables** covering accounts, courses and learner starts: 12 course tables, six account tables, enrollment and progress tables, two private retry/rate tables and one Supabase configuration table. This describes the implemented backend foundation, not the complete future platform. Supabase-managed internal tables are outside this count.
+BuildTrail currently has **28 application tables** covering accounts, courses and study records: 13 course/import tables, six account tables, six enrollment/learner-work tables, two private retry/rate tables and one Supabase configuration table. This describes the implemented backend foundation, not the complete future platform. Supabase-managed internal tables are outside this count.
 
 The main design decision is that **a course or lesson keeps its identity, while its content can have multiple versions**. That lets us publish updates while retaining older material.
 
@@ -80,6 +80,7 @@ The diagram shows what the foreign keys allow. Normal account provisioning also 
 erDiagram
     courses ||--o{ course_routes : "has URL names"
     courses ||--o{ course_versions : "has releases"
+    course_versions ||--o| course_imports : "retains accepted manifest"
     course_versions ||--o{ milestone_versions : "contains milestones"
     milestone_versions ||--o{ lesson_versions : "groups lessons"
     lesson_versions ||--o{ item_versions : "contains items"
@@ -107,6 +108,10 @@ erDiagram
         text summary
         jsonb metadata
     }
+    course_imports {
+        uuid version_id PK,FK
+        jsonb manifest
+    }
     milestone_versions {
         uuid version_id PK,FK
         uuid milestone_id PK
@@ -131,7 +136,7 @@ erDiagram
     }
 ```
 
-All 12 course tables are in `public`. Access is still controlled by permissions and row-level policies.
+The 12 reader-facing course tables are in `public`, with access controlled by permissions and row-level policies. `private.course_imports` adds a frozen accepted manifest per imported version, preserving visual/demo data, provenance and structural identity history. It is unavailable to ordinary browser roles.
 
 | Table                | Purpose                                                                                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -147,7 +152,9 @@ All 12 course tables are in `public`. Access is still controlled by permissions 
 
 `courses.active_version_id` points back to the selected published release. This extra relationship is omitted from the diagram to keep it readable. The database requires the selected release to belong to the **same course**. It can be null before the first publication.
 
-`canonical_ast` is a structured representation of content intended for rendering. Storage checks exist for it; the full parser and renderer are still future work. Stored hashes do not by themselves prove that content has passed parser validation.
+`canonical_ast` is a structured representation of content intended for rendering. The trusted importer now produces validated AST data; the reader/renderer remains future work. Stored hashes do not by themselves prove that content has passed parser validation.
+
+See [the trusted importer guide](decisions/0014-trusted-course-importer.md) for publication, local file storage and retry behavior.
 
 The diagram allows an empty draft. Accepting a version as `ready` requires at least one lesson and registered lesson routes.
 

@@ -2,7 +2,7 @@
 
 An online platform for learning software engineering by building projects.
 
-The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing, review flags, private lesson notes, reflection answers, lesson evidence, checklist answers and explicit resume/navigation saves, reading preferences and profile-name saves are implemented. Other learner saves, course publishing, the frontend and hosted deployment are subsequent sections.
+The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing, review flags, private lesson notes, reflection answers, lesson evidence, checklist answers and explicit resume/navigation saves, reading preferences and profile-name saves are implemented. A trusted course importer is also implemented. The study frontend, browser publishing UI and hosted deployment are subsequent sections.
 
 ## Local setup
 
@@ -49,7 +49,7 @@ Course, route, version, milestone, lesson, item, reference, asset and search rec
 
 `npm run test:content-concurrency` exercises both edit/freeze lock orderings against real local PostgreSQL. It is included in `verify`; run database suites serially. Test-only cleanup uses trusted local access for exact synthetic fixtures, never hosted data.
 
-See [the course foundation decision](docs/decisions/0003-course-data-foundation.md) for scope and deferred parser/publication work.
+See [the course foundation decision](docs/decisions/0003-course-data-foundation.md) for the original foundation scope, and the [trusted importer decision](docs/decisions/0014-trusted-course-importer.md) for the implemented parser and command.
 
 ## Implementation records
 
@@ -76,4 +76,12 @@ The standalone PostgreSQL verification runner batches migrations within each upg
 
 ## Workspace read contract
 
-Authenticated learners can read an exact workspace snapshot before saving. See [backend section 12](docs/verification/backend-12/README.md) for virtual defaults, durable edition pins, errors and commands, and the [remaining read-contract audit](docs/backend-read-audit.md) for the six bounded slices before staging.
+Authenticated learners can read an exact workspace snapshot before saving. See [backend section 12](docs/verification/backend-12/README.md) for virtual defaults, durable edition pins, errors and commands, and the [remaining read-contract audit](docs/backend-read-audit.md) for the read gaps, now delivered alongside screens under the study-first roadmap.
+
+## Current delivery priority
+
+BuildTrail is prioritizing a reusable course-import-to-study flow: a trusted command imports a supported course bundle, a shared reader provides course selection and lesson navigation, existing backend saves support study/resume, and the app is deployed for use. A full upload/admin UI and advanced platform workflows follow later. Lesson count does not define development milestones: representative lessons test the platform, and the full course is imported through the same path once converted and validated. Content preparation is estimated separately. See the [roadmap](docs/roadmap.md) and [study-first decision](docs/decisions/0013-study-first-delivery.md). The agreed sequence is import courses, read/navigate, save/resume, then hosted use; timing remains unresolved. The reusable importer is implemented. Next: convert the original course bundle, then build the shared reader; the reader is not built yet.
+
+## Course importer
+
+Validate a supported course directory with `npm run course:import -- path/to/course`. Publication is explicit and preserves existing editions. See the [trusted importer guide](docs/decisions/0014-trusted-course-importer.md) for local import commands, update/retry behavior, storage and limitations. Course conversion and the study reader remain separate work.

@@ -1,6 +1,6 @@
 # Backend read-contract audit
 
-This audit maps the frozen data/API specification section 6 to the implemented backend after PRs #11 and #12. Existing RLS/table reads are useful foundations, but generated database types alone do not provide strict, precision-safe application response contracts. The six bounded slices below complete the read work currently placed before staging in the roadmap; they are implementation packages, not six new tables or necessarily six HTTP endpoints.
+This audit maps the frozen data/API specification section 6 to the implemented backend after PRs #11 and #12. Existing RLS/table reads are useful foundations, but generated database types alone do not provide strict, precision-safe application response contracts. The six slices below are a gap inventory, not a mandatory pre-staging sequence. The user-approved [study-first decision](decisions/0013-study-first-delivery.md) now prioritizes screen-required reads alongside the reader; general discovery/dashboard/archive work can follow personal study use. These are not six new tables or necessarily six HTTP endpoints.
 
 | Slice                          | Existing evidence                                                                                        | Remaining contract / acceptance boundary                                                                                                                                                                                                                                  |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,8 +14,8 @@ This audit maps the frozen data/API specification section 6 to the implemented b
 ## Already covered or intentionally later
 
 - Preferences, usage and owner capability are available together through the strict `AccountContextSchema`, authenticated `account_context` RPC and no-store `/api/v1/me` adapter. Their successes/denials are covered by identity and account-settings suites; no duplicate endpoint is needed for this audit.
-- Asset signing, owner operation status, transfers and account-deletion job status depend on their later publishing/transfer/deletion workflows. Do not create empty operation APIs merely to satisfy the list of eventual release reads. They remain in roadmap stages 9–10.
-- Public asset/search delivery and AST rendering must be reconciled with the later parser/publishing implementation. This audit does not claim those release features already work or move owner publishing ahead of staging.
+- Asset signing, owner operation status, transfers and account-deletion job status depend on their later publishing/transfer/deletion workflows. Do not create empty operation APIs merely to satisfy the list of eventual release reads. They remain in the longer-term platform backlog.
+- Public asset/search delivery and AST rendering must be wired to the accepted AST and local asset inventory from the [trusted importer](decisions/0014-trusted-course-importer.md). This audit does not claim those release features already work or move owner publishing ahead of staging.
 - Browser query keys, account-switch cancellation, private cache disposal and editor conflict handling remain frontend responsibilities. Backend no-store and DTO validation do not complete those UI behaviors.
 
 ## Source and evidence map
@@ -23,4 +23,8 @@ This audit maps the frozen data/API specification section 6 to the implemented b
 - Requirements: [data/API read contracts](specifications/IMPLEMENTATION_DATA_AND_API.md#6-read-contracts), [application routes/cache behavior](specifications/IMPLEMENTATION_APPLICATION.md), and [content contract](specifications/IMPLEMENTATION_CONTENT_AND_LEARNING.md).
 - Approved refinements: [portable identity](decisions/0002-portable-application-identity.md), [durable enrollment pinning](decisions/0004-enrollment-version-pinning.md).
 - Implemented reads: `server/adapters/supabase/read-account.ts`, `src/contracts/identity.ts`, `database/migrations/core/*reader*.sql`, the self-active table policies and the integration suites named above.
-- First slice: [workspace usage and verification](verification/backend-12/README.md). Each subsequent slice needs its own tests-first acceptance evidence and full backend verification. Staging follows the remaining five slices; no hosted resources have been created by this work.
+- First slice: [workspace usage and verification](verification/backend-12/README.md). Each subsequent slice needs its own tests-first acceptance evidence and full backend verification. Staging preparation now runs alongside the first reader/save flow; it does not wait for all five remaining slices. No hosted resources have been created by this audit.
+
+## Study-first selection
+
+Use the merged workspace read in the saved-work UI. Add one-lesson private state and the minimum course lookup/pinned outline/lesson reads with stages 2–3. Do not require a general catalogue, all search endpoints, a multi-course dashboard or an archived-work browser before first study use. Basic selection of imported courses and generic course/version lookup are required; they must not hardcode one course. Keep all existing privacy, version pinning, exact revision and unavailable-versus-absent requirements. The [roadmap](roadmap.md) is the current delivery order.

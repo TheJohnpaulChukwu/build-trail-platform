@@ -2,18 +2,41 @@
 
 This is the live checklist for bounded implementation sections. The [delivery specification](specifications/IMPLEMENTATION_DELIVERY_AND_OPERATIONS.md) remains the detailed baseline. Approved refinements belong in [decision documents](decisions); completed evidence belongs in `BUILD_LOG.md` and verification records.
 
-| Order | Section                          | Current status and next outcome                                                                                                                                                                                                                                                                                                                                           |
-| ----- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Foundation PR and CI             | Complete for the backend foundation: PR #1 merged.                                                                                                                                                                                                                                                                                                                        |
-| 2     | Content contracts                | Course manifest contracts and fixtures complete; other mutation/import contracts remain later work. PR #2 merged with passing verification.                                                                                                                                                                                                                               |
-| 3     | Course database foundation       | Course identities and snapshots complete. Enrollment persistence and durable version pinning are complete. PR #3 merged.                                                                                                                                                                                                                                                  |
-| 4     | Learner-save backend             | Start lesson merged in PR #4. Status/review merged in PR #5. Lesson notes merged in PR #6. Reflection answers merged in PR #7. Evidence merged in PR #8. Checklist answers merged in PR #9. Resume/navigation merged in PR #10. Preferences/profile-name saves merged in PR #11. Six read-contract slices identified; workspace descriptor complete locally, five remain. |
-| 5     | Staging deployment               | Pending: separate hosted Supabase, deployment/configuration and real OAuth provider checks.                                                                                                                                                                                                                                                                               |
-| 6     | Course adaptation and starter    | Pending: original 30-lesson course and portable first-milestone walkthrough.                                                                                                                                                                                                                                                                                              |
-| 7     | First frontend slice             | Pending: reader using real lessons, responsive layouts, themes and loading/error states. Parser work precedes rendering.                                                                                                                                                                                                                                                  |
-| 8     | Authentication and saved-work UI | Pending: sign-in, tested save APIs, conflict handling, session expiry and draft recovery.                                                                                                                                                                                                                                                                                 |
-| 9     | Owner publishing                 | Pending: safe uploads, validation, preview, publication and rollback.                                                                                                                                                                                                                                                                                                     |
-| 10    | Completion and release           | Pending: remaining search/visuals, transfers, deletion, recovery, backups, accessibility, performance and pilot evidence.                                                                                                                                                                                                                                                 |
+## Immediate goal: import courses and study in BuildTrail
+
+The user-approved [study-first delivery decision](decisions/0013-study-first-delivery.md) prioritizes a reusable platform flow: **import a supported course → browse/read → study/save → resume**. Course length is data, not a sequence of platform implementation milestones. Reuse the existing backend and build only the missing capabilities needed for that flow.
+
+| Stage                 | Deliverable                                                                       | Completion evidence                                                                                                                                                                                            |
+| --------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 — Import courses    | Reusable trusted import command and existing-course conversion.                   | Supported-format validation, stable course/version IDs, safe publication/repeat/failure behavior, no per-course implementation changes. Content conversion/validation is tracked separately within this stage. |
+| 2 — Read and navigate | Shared reader and first usable study checkpoint.                                  | Course selection, outline, lesson navigation, hints, readable code, references/starter downloads, safe rendering and mobile/keyboard checks.                                                                   |
+| 3 — Save and resume   | Login, progress, notes, checklists, reflections/evidence, preferences and resume. | Existing API integration with reload persistence, privacy, save/error states, retries, conflict handling and draft recovery verified.                                                                          |
+| 4 — Use it online     | Hosted application and verified end-to-end study flow.                            | Real OAuth, accessibility checks, fixes and practical backup/recovery; hosting preparation starts alongside earlier stages. Deploy only with explicit authorization.                                           |
+
+**Timing is unresolved.** The user accepted this four-stage direction but explicitly rejected the proposed 25–45-hour/35-hour-midpoint timeline. Those numbers are not agreed estimates or commitments. Do not substitute another unsupported calendar range. Report implementation evidence and remaining work before proposing a revised estimate.
+
+The initial upload mechanism is a documented trusted command accepting the supported format. A browser upload screen is not required for first use. The importer must not be a hardcoded one-off seed for the rate-limiter course. Test with that course and a differently sized synthetic course. Import the full 30-lesson course once its bundle validates; no separate milestone exists for adding the remaining lessons.
+
+## Separate content preparation track
+
+The existing source course and starter are available. Convert/package them into the supported manifest/content format with stable IDs, provenance, preserved teaching material and verified links/assets. Runtime/build must not depend on the parent workspace. Selected lessons may exercise the reader during development; they do not limit the delivered platform to seven lessons.
+
+Estimate content conversion and QA separately from platform work. Lesson volume affects validation, import and performance within supported limits; new content types or custom demonstrations are separate capability work. Do not promise a date from lesson count or an unmeasured weeks-long estimate. The delivery estimate must cover importer, reader, saved-work UI, deployment and verification, plus a clearly separated content-preparation estimate.
+
+## Longer-term goals
+
+| Area                              | Deferred deliverable                                                                                                                                                                                                  |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Course administration             | Owner uploads, validation reports, previews, publication/rollback UI and durable operation management. A supported-format trusted import command is included in stage 1; the browser administration UI follows later. |
+| Discovery and library             | General catalogue pagination, richer multi-course My Learning, archived-work browser and advanced course-authoring tools; basic selection of imported courses is included in stage 2.                                 |
+| Enhanced learning                 | Full search, bespoke per-lesson visuals, three interactive demonstrations and further UX polish.                                                                                                                      |
+| Data lifecycle and public release | User-facing import/export, automated deletion/recovery, broader operational hardening and public-pilot acceptance evidence.                                                                                           |
+
+Deferral does not remove privacy, safe saves, basic accessibility or backup needs from shipped features. The full release specification still governs the eventual public platform.
+
+## Completed foundation
+
+PRs #1–#11 delivered backend foundation, content/enrollment storage and learner/account saves. PR #12 reduced full verification to about 2m15s. PR #13 added the private workspace descriptor; its full suite passed in about 2m20s. Reuse this foundation in the study UI rather than rebuilding it.
 
 ## Enrollment foundation acceptance checklist
 
@@ -31,7 +54,7 @@ Single-agent mode is the default: one agent performs coding, testing and self-re
 
 Continue without asking about routine choices within the approved section. Stop for a material product ambiguity or missing external input, and report recurring blockers after three unsuccessful repair rounds. Pushing, merging and deployment require the authorization defined in `AGENTS.md`; this checklist does not grant it.
 
-Test runtime optimization merged in PR #12: full verification passed in 134.95 seconds with all checks retained. The [read-contract audit](backend-read-audit.md) defines six bounded slices before staging. Workspace descriptor is complete locally; next: one lesson's private state. Five read slices remain before staging.
+The [read-contract audit](backend-read-audit.md) remains a gap inventory, not a pre-staging gate. Workspace reads merged in PR #13. Build remaining lesson/content reads with the screens that need them; defer general discovery/dashboard/archive packages. **Stage 1 importer is implemented and verified; next convert the original course bundle. Stage 2 delivers the shared reader.**
 
 ## Start lesson acceptance checklist
 
@@ -109,3 +132,14 @@ Test runtime optimization merged in PR #12: full verification passed in 134.95 s
 - [x] Deny inactive/incomplete/unlinked accounts and keep private responses no-store.
 - [x] Verify real reads, native core, grants, forward migrations/types and complete checks.
 - [x] Complete self-review, documentation and local commit.
+
+## Course importer acceptance checklist
+
+- [x] Validate reusable directory bundles, Markdown, links, assets and stable identities.
+- [x] Publish atomically, reject stale/changed updates and safely replay identical imports.
+- [x] Preserve existing learner edition pins and historical course/lesson routes.
+- [x] Document the trusted command and local file storage boundaries.
+- [x] Finish final verification and self-review of the importer (410 unit/integration tests; full verification passed).
+- [ ] Convert and validate the original 30-lesson course separately; preserve teaching content and provenance.
+
+The importer implementation is described in [decision 0014](decisions/0014-trusted-course-importer.md). Stage 1 is not complete until content conversion is verified. Next: prepare the original course bundle, then build the shared reader.

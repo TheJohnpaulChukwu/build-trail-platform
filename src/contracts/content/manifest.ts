@@ -274,7 +274,7 @@ export interface ContentIdentity {
   readonly courseId: string;
   readonly parentId: string;
 }
-function identities(value: CourseManifest): ContentIdentity[] {
+export function contentIdentities(value: CourseManifest): ContentIdentity[] {
   const courseId = value.course.id;
   const make = (
     id: string,
@@ -311,7 +311,7 @@ export const manifestSchema = manifestStructure.superRefine((value, ctx) => {
       issue(path, "Duplicate identity, path or label");
   };
   unique(
-    identities(value).map((item) => item.id),
+    contentIdentities(value).map((item) => item.id),
     [],
   );
   unique(
@@ -418,7 +418,7 @@ export function validateIdentityHistory(
   value: CourseManifest,
   history: readonly ContentIdentity[],
 ): string[] {
-  const current = identities(value);
+  const current = contentIdentities(value);
   const byId = new Map(current.map((item) => [item.id, item]));
   const conflicts = new Set<string>();
   for (const old of history) {
