@@ -1,0 +1,18 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+select plan(12);
+select has_function('public','touch_resume',array['jsonb'],'resume takes a command');
+select has_function('public','save_navigation',array['jsonb'],'navigation takes a command');
+select ok(has_function_privilege('authenticated','public.touch_resume(jsonb)','execute'),'authenticated resume');
+select ok(has_function_privilege('authenticated','public.save_navigation(jsonb)','execute'),'authenticated navigation');
+select ok(not has_function_privilege('anon','public.touch_resume(jsonb)','execute'),'anonymous resume denied');
+select ok(not has_function_privilege('anon','public.save_navigation(jsonb)','execute'),'anonymous navigation denied');
+select ok(not has_function_privilege('authenticated','private.edit_navigation(text,jsonb)','execute'),'transaction helper private');
+select ok(not has_function_privilege('authenticated','private.valid_navigation_command(text,jsonb)','execute'),'validator private');
+select ok((select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid='public.touch_resume(jsonb)'::regprocedure),'resume controlled privileges and search path');
+select ok((select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid='public.save_navigation(jsonb)'::regprocedure),'navigation controlled privileges and search path');
+select ok((select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid='private.edit_navigation(text,jsonb)'::regprocedure),'helper controlled privileges and search path');
+select ok(not has_table_privilege('authenticated','public.enrollments','update'),'no direct navigation writes');
+select * from finish();
+rollback;
