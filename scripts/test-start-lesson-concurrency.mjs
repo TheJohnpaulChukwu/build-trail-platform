@@ -152,6 +152,9 @@ const ids = {
   lesson: randomUUID(),
   secondLesson: randomUUID(),
   reflection: randomUUID(),
+  checklist: randomUUID(),
+  secondChecklist: randomUUID(),
+  thirdChecklist: randomUUID(),
   milestone: randomUUID(),
   version: randomUUID(),
   subject: randomUUID(),
@@ -170,6 +173,7 @@ function startSql(
   expectedRevision = "0",
   body = "note",
   lessonId = ids.lesson,
+  itemId = ids.checklist,
 ) {
   const command = JSON.stringify({
     schemaVersion: 1,
@@ -181,6 +185,7 @@ function startSql(
       "save_note",
       "save_reflection",
       "save_evidence",
+      "set_checklist",
     ].includes(operation)
       ? { versionId: ids.version }
       : {}),
@@ -195,6 +200,9 @@ function startSql(
       : {}),
     ...(operation === "save_reflection"
       ? { body, expectedRevision, itemId: ids.reflection }
+      : {}),
+    ...(operation === "set_checklist"
+      ? { checked: body === "true", expectedRevision, itemId }
       : {}),
     lessonId,
   });
@@ -248,6 +256,13 @@ try {
       values('${ids.course}','${ids.lesson}','${ids.reflection}','reflection');
     insert into public.item_versions(version_id,course_id,lesson_id,item_id,kind,label,position)
       values('${ids.version}','${ids.course}','${ids.lesson}','${ids.reflection}','reflection','Synthetic reflection',0);
+    insert into public.item_identities(course_id,lesson_id,item_id,kind) values
+      ('${ids.course}','${ids.lesson}','${ids.checklist}','checklist'),
+      ('${ids.course}','${ids.lesson}','${ids.secondChecklist}','checklist'),
+      ('${ids.course}','${ids.lesson}','${ids.thirdChecklist}','checklist');
+    insert into public.item_versions(version_id,course_id,lesson_id,item_id,kind,label,position)
+      select '${ids.version}','${ids.course}','${ids.lesson}',item_id,'checklist','Synthetic checklist',position
+      from (values ('${ids.checklist}'::uuid,0),('${ids.secondChecklist}'::uuid,1),('${ids.thirdChecklist}'::uuid,2)) i(item_id,position);
     update public.course_versions set state='ready' where id='${ids.version}';
     update public.course_versions set state='published',published_at=now() where id='${ids.version}';
     update public.courses set active_version_id='${ids.version}' where id='${ids.course}'; commit;`);
@@ -621,6 +636,120 @@ try {
     "2",
   );
 
+  // Start a fresh budget for this synthetic scenario group; rate limits have separate integration coverage.
+  await observer.send(
+    `delete from private.security_counters where user_id='${appId}';`,
+  );
+  // Independent checklist items serialize accounting but both keep their own values.
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const checklistOne = track(
+    first.send(
+      startSql(ids.subject, randomUUID(), "set_checklist", "0", "true"),
+    ),
+  );
+  await observeBlocked(observer, first, [holder], checklistOne);
+  const checklistTwo = track(
+    second.send(
+      startSql(
+        ids.subject,
+        randomUUID(),
+        "set_checklist",
+        "0",
+        "false",
+        ids.lesson,
+        ids.secondChecklist,
+      ),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], checklistTwo);
+  await holder.send("commit;");
+  const checklistResults = [
+    acknowledgement(await checklistOne.result),
+    acknowledgement(await checklistTwo.result),
+  ];
+  assert.ok(checklistResults.every((r) => r.ok && r.data.revision === "1"));
+  assert.deepEqual(
+    checklistResults.map((r) => r.data.checked),
+    [true, false],
+  );
+
+  // Two changed saves against one item revision cannot overwrite each other.
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const checklistEditOne = track(
+    first.send(
+      startSql(ids.subject, randomUUID(), "set_checklist", "1", "false"),
+    ),
+  );
+  await observeBlocked(observer, first, [holder], checklistEditOne);
+  const checklistEditTwo = track(
+    second.send(
+      startSql(ids.subject, randomUUID(), "set_checklist", "1", "false"),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], checklistEditTwo);
+  await holder.send("commit;");
+  const checklistEdits = [
+    acknowledgement(await checklistEditOne.result),
+    acknowledgement(await checklistEditTwo.result),
+  ];
+  assert.equal(checklistEdits.filter((r) => r.ok).length, 1);
+  assert.equal(checklistEdits.find((r) => !r.ok).error.code, "CONFLICT");
+
+  // A new checklist and evidence row compete for the final study-record slot.
+  await observer.send(
+    `update private.user_quotas set study_record_count=9999 where user_id='${appId}';`,
+  );
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const checklistInsert = track(
+    first.send(
+      startSql(
+        ids.subject,
+        randomUUID(),
+        "set_checklist",
+        "0",
+        "false",
+        ids.lesson,
+        ids.thirdChecklist,
+      ),
+    ),
+  );
+  await observeBlocked(observer, first, [holder], checklistInsert);
+  const otherEvidence = track(
+    second.send(
+      startSql(
+        ids.subject,
+        randomUUID(),
+        "save_evidence",
+        "0",
+        "abc",
+        ids.secondLesson,
+      ),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], otherEvidence);
+  await holder.send("commit;");
+  const recordQuotaResults = [
+    acknowledgement(await checklistInsert.result),
+    acknowledgement(await otherEvidence.result),
+  ];
+  assert.equal(recordQuotaResults.filter((r) => r.ok).length, 1);
+  assert.equal(
+    recordQuotaResults.find((r) => !r.ok).error.code,
+    "QUOTA_EXCEEDED",
+  );
+  assert.equal(
+    await observer.send(
+      `select study_record_count from private.user_quotas where user_id='${appId}';`,
+    ),
+    "10000",
+  );
+
   // Deletion's exclusive profile lock must prevent any waiting learner mutation from creating work.
   for (const operation of [
     "start_lesson",
@@ -629,6 +758,7 @@ try {
     "save_note",
     "save_reflection",
     "save_evidence",
+    "set_checklist",
   ]) {
     await holder.send(`begin; select user_id from public.profiles where user_id='${deletingAppId}' for update;
     update public.profiles set account_state='deleting' where user_id='${deletingAppId}';`);
@@ -660,7 +790,7 @@ try {
     );
   }
   console.log(
-    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; note, reflection and evidence quota/CAS races; deletion blocks all six operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
+    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; note, reflection and evidence quota/CAS races; checklist independent-item/CAS/record-quota races; deletion blocks all seven operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
   );
 } finally {
   await Promise.all(

@@ -295,6 +295,8 @@ Update this guide alongside future schema changes so the diagrams continue to de
 
 ```mermaid
 erDiagram
+    enrollments ||--o{ checklist_answers : "contains private checklist state"
+    item_identities ||--o{ checklist_answers : "identifies checklist item"
     enrollments ||--o{ reflection_answers : "contains private answers"
     item_identities ||--o{ reflection_answers : "identifies reflection prompt"
     enrollments ||--o{ lesson_evidence : "contains private evidence"
@@ -344,6 +346,16 @@ erDiagram
         bigint revision
         timestamptz updated_at
     }
+    checklist_answers {
+        uuid user_id PK,FK
+        uuid course_id PK,FK
+        uuid lesson_id PK,FK
+        uuid item_id PK,FK
+        text kind "fixed checklist"
+        boolean checked
+        bigint revision
+        timestamptz updated_at
+    }
     mutation_receipts {
         uuid user_id PK,FK
         uuid mutation_id PK
@@ -365,6 +377,7 @@ erDiagram
 | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `public.reflection_answers` | Stores private text and an independent revision for each stable reflection prompt.                             |
 | `public.lesson_evidence`    | Stores private plain-text self-report with its own revision, separate from notes and completion.               |
+| `public.checklist_answers`  | Stores an explicit boolean and independent revision for each stable checklist item.                            |
 | `public.lesson_notes`       | Stores exact private note text, its revision and update time; clearing retains the row.                        |
 | `public.lesson_progress`    | Records whether this learner has started or completed this stable lesson, plus completion and review metadata. |
 | `private.mutation_receipts` | Remembers a successful request for seven days so retrying it cannot create duplicate work.                     |
@@ -397,3 +410,7 @@ Large notes travel through the authenticated Supabase RPC, as specified, rather 
 ## Private lesson evidence
 
 `public.lesson_evidence` stores one plain-text self-report per application user/course/lesson, with its own revision. It references enrollment and stable lesson identity. `save_evidence` uses the same strict body/envelope validation as notes, accounts for actual UTF-8 byte changes in the shared note/reflection/evidence quota, and uses the common epoch, receipt, lock and rate rules. Clearing retains the row. Evidence does not change notes, completion, review flags or navigation and does not execute attachments or grade work. Self-only RLS, denied direct writes, retained private edits and account-deletion cascades match notes. See [decision 0009](decisions/0009-lesson-evidence.md) and the [RPC/read guide](verification/backend-08/README.md).
+
+## Private checklist answers
+
+`public.checklist_answers` stores one explicit checked/unchecked value per application user/course/lesson/item. Fixed checklist kind and a composite stable-item foreign key prevent wrong-kind and cross-lesson records. `set_checklist` saves one item with independent revision checks, shared workspace epoch and retry rules, and the common enrollment/record quotas. False is stored rather than deleted, consumes one record slot and uses no text bytes. Checklist changes do not set completion or change other records/navigation. New answers require the item in the readable enrolled snapshot; existing answers remain editable after withdrawal. Reads are self-only, direct writes are denied and application-account deletion cascades rows. See [decision 0010](decisions/0010-checklist-answers.md) and the [RPC/read guide](verification/backend-09/README.md).

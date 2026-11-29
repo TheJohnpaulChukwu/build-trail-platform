@@ -1,0 +1,16 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+select plan(10);
+select has_function('public','set_checklist',array['jsonb'],'set_checklist takes one strict command');
+select ok(has_function_privilege('authenticated','public.set_checklist(jsonb)','execute'),'authenticated can save checklists');
+select ok(not has_function_privilege('anon','public.set_checklist(jsonb)','execute'),'anonymous cannot save checklists');
+select ok(not has_function_privilege('authenticated','private.valid_set_checklist_command(jsonb)','execute'),'validator remains private');
+select ok(not has_table_privilege('anon','public.checklist_answers','select'),'anonymous cannot read checklists');
+select ok(not has_table_privilege('authenticated','public.checklist_answers','insert'),'direct insert denied');
+select ok(not has_table_privilege('authenticated','public.checklist_answers','update'),'direct update denied');
+select ok(not has_table_privilege('authenticated','public.checklist_answers','delete'),'direct delete denied');
+select ok((select prosecdef from pg_proc where oid='public.set_checklist(jsonb)'::regprocedure),'save boundary uses controlled privileges');
+select ok((select proconfig @> array['search_path=""'] from pg_proc where oid='public.set_checklist(jsonb)'::regprocedure),'save fixes search path');
+select * from finish();
+rollback;

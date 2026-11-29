@@ -252,8 +252,8 @@ try {
     const reflectionSnapshot =
       "select jsonb_build_object('answers',(select jsonb_agg(to_jsonb(r)) from public.reflection_answers r),'notes',(select jsonb_agg(to_jsonb(n)) from public.lesson_notes n),'quotas',(select jsonb_agg(to_jsonb(q)) from private.user_quotas q))::text;";
     const reflectionBefore = sql(reflectionSnapshot);
-    for (const file of learnerMigrations.filter(
-      (file) => file.slice(0, 8) > "20261203",
+    for (const file of learnerMigrations.filter((file) =>
+      file.startsWith("20261204"),
     )) {
       sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
     }
@@ -261,6 +261,24 @@ try {
       throw new Error(
         "Evidence upgrade changed retained text or quota accounting",
       );
+    sql(`insert into public.lesson_evidence(user_id,course_id,lesson_id,body,revision)
+      values('90000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000001',
+      'e1000000-0000-4000-8000-000000000001','Retained evidence',7);
+      update private.user_quotas set study_record_count=4,text_bytes=59
+      where user_id='90000000-0000-4000-8000-000000000001';`);
+    const evidenceSnapshot =
+      "select jsonb_build_object('evidence',(select jsonb_agg(to_jsonb(e)) from public.lesson_evidence e),'notes',(select jsonb_agg(to_jsonb(n)) from public.lesson_notes n),'answers',(select jsonb_agg(to_jsonb(r)) from public.reflection_answers r),'quotas',(select jsonb_agg(to_jsonb(q)) from private.user_quotas q))::text;";
+    const evidenceBefore = sql(evidenceSnapshot);
+    for (const file of learnerMigrations.filter(
+      (file) => file.slice(0, 8) > "20261204",
+    )) {
+      sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
+    }
+    if (sql(evidenceSnapshot) !== evidenceBefore)
+      throw new Error(
+        "Checklist upgrade changed existing private text or quota accounting",
+      );
+    sql("delete from public.lesson_evidence;");
     sql(`delete from public.reflection_answers;
       update private.user_quotas set study_record_count=2,text_bytes=23
       where user_id='90000000-0000-4000-8000-000000000001';`);
