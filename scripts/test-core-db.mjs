@@ -108,6 +108,41 @@ try {
   )
     throw new Error("Unsafe role attributes were accepted");
   adminSql("drop role buildtrail_user; drop role buildtrail_test_privileged;");
+  const readerMigration = readFileSync(
+    "database/migrations/core/20261128010000_content_reader_role.sql",
+    "utf8",
+  );
+  adminSql("create role buildtrail_reader createrole;");
+  function rejectReaderRole() {
+    const rejected = spawnSync(
+      engine,
+      [
+        "exec",
+        "-i",
+        name,
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+      ],
+      { input: readerMigration, encoding: "utf8" },
+    );
+    if (
+      rejected.status === 0 ||
+      !rejected.stderr.includes("unsafe capabilities")
+    )
+      throw new Error("Unsafe content reader role was accepted");
+  }
+  rejectReaderRole();
+  adminSql(
+    "alter role buildtrail_reader nocreaterole; create role buildtrail_test_privileged bypassrls; grant buildtrail_test_privileged to buildtrail_reader;",
+  );
+  rejectReaderRole();
+  adminSql(
+    "drop role buildtrail_reader; drop role buildtrail_test_privileged;",
+  );
   for (const database of ["postgres", "replay"]) {
     if (database === "replay")
       run(["exec", name, "createdb", "-U", "postgres", "replay"]);
@@ -128,15 +163,42 @@ try {
         ],
         input,
       );
-    for (const file of readdirSync("database/migrations/core")
+    const migrations = readdirSync("database/migrations/core")
       .filter((f) => f.endsWith(".sql"))
-      .sort()) {
+      .sort();
+    const baseline = migrations.filter((f) => f.startsWith("20261127"));
+    const upgrades = migrations.filter((f) => !f.startsWith("20261127"));
+    for (const file of baseline) {
       sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
     }
-    sql(readFileSync("database/tests/core.sql", "utf8"));
+    // Preserve real application data across the first course-schema upgrade.
+    sql(`insert into private.app_users(id) values ('90000000-0000-4000-8000-000000000001');
+      insert into public.user_preferences(user_id,theme,revision)
+      values ('90000000-0000-4000-8000-000000000001','dark',7);`);
+    for (const file of upgrades) {
+      sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
+    }
+    sql(`do $$ begin
+      assert exists(select 1 from public.user_preferences
+        where user_id='90000000-0000-4000-8000-000000000001' and theme='dark' and revision=7),
+        'course migration changed existing preferences';
+      assert exists(select 1 from private.user_quotas where user_id='90000000-0000-4000-8000-000000000001'),
+        'course migration removed application quota';
+      end $$;
+      delete from private.app_users where id='90000000-0000-4000-8000-000000000001';`);
+    for (const file of readdirSync("database/tests")
+      .filter((f) => f.endsWith(".sql"))
+      .sort()) {
+      sql(
+        readFileSync(`database/tests/${file}`, "utf8").replace(
+          "-- CONTENT_FIXTURE",
+          readFileSync("supabase/tests/database/fixtures/content.inc", "utf8"),
+        ),
+      );
+    }
   }
   console.log(
-    "Core migrations and identity invariants passed on vanilla PostgreSQL 18 without Supabase.",
+    "Core migrations, upgrade preservation and database invariants passed on vanilla PostgreSQL 18 without Supabase.",
   );
 } finally {
   spawnSync(engine, ["rm", "-f", name], { stdio: "ignore" });

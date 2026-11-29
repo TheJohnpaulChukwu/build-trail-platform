@@ -49,3 +49,21 @@
 - Reviewed the removal of organization-specific introductory material and repository structure references. Preserved the supplied file contents exactly.
 - Documentation-only change; checked the staged diff for whitespace errors. No runtime tests required. Original snapshot hashes remain historical provenance, not a checksum of this approved revision.
 - Committed locally only; no push or deployment.
+
+## 2026-11-28 — Course contracts and database foundation
+
+- Synced merged foundation commit `75fdb76` and created `feature/course-data-foundation`; local `.idea/` files are unrelated and remain excluded.
+- Confirmed the merged-main GitHub Actions run completed successfully: https://github.com/TheJohnpaulChukwu/build-trail-platform/actions/runs/46213501796.
+- Started the real local Supabase stack successfully. Scope is strict content contracts/fixtures, stable content identities, versioned course records and read authorization; publishing/learner mutations remain later sections.
+- Delegated contract implementation and database implementation under the prior agent authorization, with separate read-only review. Root coordinates shared database execution, integration verification and commits.
+- Manifest tests observed the expected missing-module failure before implementation. Added a vanilla-PostgreSQL upgrade preservation check and serialized integration files to prevent singleton fixture interference.
+
+### Course foundation completed
+
+- Added strict manifest contracts and two synthetic internal bundles. Metadata/UUID/path/version/count/dependency rules are enforced; renderer payload support is deliberately limited and documented until the parser/visual work arrives.
+- Added 83 provider-neutral core and five Supabase statements (142 total assembled migrations). Course identities, routes, versions, milestone/lesson/item snapshots, references, asset metadata and search records enforce composite integrity, read permissions and accepted snapshot immutability.
+- Public reads include retained published snapshots of listed courses. Mapped active owners can read drafts/withdrawn content; direct writes are denied for all browser principals. A regression caught and fixed draft-renamed route disclosure. Historical identity validation now rejects conflicting duplicate history independent of row ordering.
+- Applied migrations to the existing local identity schema, then successfully reset/replayed the complete schema. Vanilla PostgreSQL tests preserve existing application preferences/quotas through upgrades and reject unsafe reader-role capabilities/memberships.
+- Final `npm run verify` passed. Combined run: 105 unit tests and 20 real integration tests; 142 pgTAP assertions; eight tooling tests; both real edit/freeze concurrency orderings. Coverage: 98.06% statements, 94.23% branches, 100% functions, 98.37% lines; per-file gates passed. Database types reproduce byte-for-byte. Static checks were repeated after the final history-validator change.
+- Independent review reported no remaining must-fix findings. Detailed red/green and runtime evidence is in `docs/verification/backend-02/README.md`.
+- Local commit only; no push/deployment. Publishing workflows, full AST/archive validation, original-course adaptation, enrollment and learner writes remain subsequent sections. User-local `.idea/` files are untouched and excluded.
