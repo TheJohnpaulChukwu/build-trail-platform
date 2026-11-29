@@ -189,6 +189,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"lesson_progress": {
+                  Row: {
+                    "completed_at": string | null,"completed_version_id": string | null,"course_id": string,"lesson_id": string,"needs_review": boolean,"revision": number,"status": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string | null,"completed_version_id"?: string | null,"course_id": string,"lesson_id": string,"needs_review"?: boolean,"revision"?: number,"status"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "completed_at"?: string | null,"completed_version_id"?: string | null,"course_id"?: string,"lesson_id"?: string,"needs_review"?: boolean,"revision"?: number,"status"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lesson_progress_course_id_completed_version_id_lesson_id_fkey"
+      columns: ["course_id","completed_version_id","lesson_id"]
+isOneToOne: false
+      referencedRelation: "lesson_versions"
+      referencedColumns: ["course_id","version_id","lesson_id"]
+    },{
+      foreignKeyName: "lesson_progress_course_id_lesson_id_fkey"
+      columns: ["course_id","lesson_id"]
+isOneToOne: false
+      referencedRelation: "lesson_identities"
+      referencedColumns: ["course_id","lesson_id"]
+    },{
+      foreignKeyName: "lesson_progress_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "enrollments"
+      referencedColumns: ["user_id","course_id"]
+    }
+                  ]
                 },"lesson_routes": {
                   Row: {
                     "course_id": string,"lesson_id": string,"slug": string
@@ -355,6 +387,9 @@ isOneToOne: false
           Functions: {
             "account_context":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"start_lesson":
+{ Args: { "command": Json }; Returns: Json
                            }
           }
           Enums: {

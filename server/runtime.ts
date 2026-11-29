@@ -21,6 +21,9 @@ export default async function runtimeHandler(
     response.setHeader("content-type", "application/json; charset=utf-8");
     response.end(
       JSON.stringify({
+        ...(request.url?.split("?")[0] === "/api/v1/lessons/start"
+          ? { ok: false }
+          : {}),
         error: {
           code: "RETRYABLE_FAILURE",
           message: "Service temporarily unavailable",
