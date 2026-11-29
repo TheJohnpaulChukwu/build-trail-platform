@@ -1,0 +1,16 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+select plan(10);
+select has_function('public','save_note',array['jsonb'],'save_note takes one strict command');
+select ok(has_function_privilege('authenticated','public.save_note(jsonb)','execute'),'authenticated can save notes');
+select ok(not has_function_privilege('anon','public.save_note(jsonb)','execute'),'anonymous cannot save notes');
+select ok(not has_function_privilege('authenticated','private.valid_save_note_command(jsonb)','execute'),'validator remains private');
+select ok(not has_table_privilege('anon','public.lesson_notes','select'),'anonymous cannot read notes');
+select ok(not has_table_privilege('authenticated','public.lesson_notes','insert'),'direct insert denied');
+select ok(not has_table_privilege('authenticated','public.lesson_notes','update'),'direct update denied');
+select ok(not has_table_privilege('authenticated','public.lesson_notes','delete'),'direct delete denied');
+select ok((select prosecdef from pg_proc where oid='public.save_note(jsonb)'::regprocedure),'save boundary uses controlled privileges');
+select ok((select proconfig @> array['search_path=""'] from pg_proc where oid='public.save_note(jsonb)'::regprocedure),'save fixes search path');
+select * from finish();
+rollback;

@@ -2,7 +2,7 @@
 
 An online platform for learning software engineering by building projects.
 
-The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing and review flags are implemented. Other learner saves, course publishing, the frontend and hosted deployment are subsequent sections.
+The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing, review flags and private lesson notes are implemented. Other learner saves, course publishing, the frontend and hosted deployment are subsequent sections.
 
 ## Local setup
 

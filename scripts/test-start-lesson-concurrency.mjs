@@ -150,6 +150,7 @@ async function initialize(connection) {
 const ids = {
   course: randomUUID(),
   lesson: randomUUID(),
+  secondLesson: randomUUID(),
   milestone: randomUUID(),
   version: randomUUID(),
   subject: randomUUID(),
@@ -166,20 +167,25 @@ function startSql(
   mutationId,
   operation = "start_lesson",
   expectedRevision = "0",
+  body = "note",
+  lessonId = ids.lesson,
 ) {
   const command = JSON.stringify({
     schemaVersion: 1,
     mutationId,
     courseId: ids.course,
     expectedWorkspaceEpoch: "0",
-    ...(operation !== "set_review_flag" ? { versionId: ids.version } : {}),
+    ...(operation !== "set_review_flag" && operation !== "save_note"
+      ? { versionId: ids.version }
+      : {}),
     ...(operation === "set_lesson_status"
       ? { status: "completed", expectedRevision }
       : {}),
     ...(operation === "set_review_flag"
       ? { needsReview: true, expectedRevision }
       : {}),
-    lessonId: ids.lesson,
+    ...(operation === "save_note" ? { body, expectedRevision } : {}),
+    lessonId,
   });
   const claims = JSON.stringify({
     iss: issuer,
@@ -222,6 +228,11 @@ try {
     insert into public.lesson_versions(version_id,course_id,lesson_id,milestone_id,slug,title,position,required,body_markdown,content_hash,section_mapping,canonical_ast,ast_hash)
       values('${ids.version}','${ids.course}','${ids.lesson}','${ids.milestone}','lesson','Fixture',0,true,'Fixture',repeat('c',64),'[]',
         '{"schemaVersion":1,"blocks":[]}',repeat('d',64));
+    insert into public.lesson_identities(course_id,lesson_id) values('${ids.course}','${ids.secondLesson}');
+    insert into public.lesson_routes(course_id,slug,lesson_id) values('${ids.course}','lesson-two','${ids.secondLesson}');
+    insert into public.lesson_versions(version_id,course_id,lesson_id,milestone_id,slug,title,position,required,body_markdown,content_hash,section_mapping,canonical_ast,ast_hash)
+      select version_id,course_id,'${ids.secondLesson}',milestone_id,'lesson-two',title,1,required,body_markdown,content_hash,section_mapping,canonical_ast,ast_hash
+      from public.lesson_versions where course_id='${ids.course}';
     update public.course_versions set state='ready' where id='${ids.version}';
     update public.course_versions set state='published',published_at=now() where id='${ids.version}';
     update public.courses set active_version_id='${ids.version}' where id='${ids.course}'; commit;`);
@@ -367,11 +378,89 @@ try {
     "IDEMPOTENCY_MISMATCH",
   );
 
-  // Deletion's exclusive profile lock must prevent a waiting start from creating work.
+  // Distinct note records share the aggregate byte budget under the same quota lock.
+  await observer.send(
+    `update private.user_quotas set text_bytes=10485757 where user_id='${appId}';`,
+  );
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const firstNote = track(
+    first.send(startSql(ids.subject, randomUUID(), "save_note", "0", "abc")),
+  );
+  await observeBlocked(observer, first, [holder], firstNote);
+  const secondNote = track(
+    second.send(
+      startSql(
+        ids.subject,
+        randomUUID(),
+        "save_note",
+        "0",
+        "xyz",
+        ids.secondLesson,
+      ),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], secondNote);
+  await holder.send("commit;");
+  const noteResults = [
+    acknowledgement(await firstNote.result),
+    acknowledgement(await secondNote.result),
+  ];
+  assert.equal(noteResults.filter((r) => r.ok).length, 1);
+  assert.equal(noteResults.find((r) => !r.ok).error.code, "QUOTA_EXCEEDED");
+  assert.equal(
+    await observer.send(
+      `select text_bytes from private.user_quotas where user_id='${appId}';`,
+    ),
+    "10485760",
+  );
+  assert.equal(
+    await observer.send(
+      `select count(*) from public.lesson_notes where user_id='${appId}';`,
+    ),
+    "1",
+  );
+
+  // Contending edits to the same note cannot overwrite the first committed revision.
+  const savedLesson = await observer.send(
+    `select lesson_id from public.lesson_notes where user_id='${appId}';`,
+  );
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const editOne = track(
+    first.send(
+      startSql(ids.subject, randomUUID(), "save_note", "1", "a", savedLesson),
+    ),
+  );
+  await observeBlocked(observer, first, [holder], editOne);
+  const editTwo = track(
+    second.send(
+      startSql(ids.subject, randomUUID(), "save_note", "1", "b", savedLesson),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], editTwo);
+  await holder.send("commit;");
+  const noteEdits = [
+    acknowledgement(await editOne.result),
+    acknowledgement(await editTwo.result),
+  ];
+  assert.equal(noteEdits.filter((r) => r.ok).length, 1);
+  assert.equal(noteEdits.find((r) => !r.ok).error.code, "CONFLICT");
+  assert.equal(
+    await observer.send(
+      `select text_bytes from private.user_quotas where user_id='${appId}';`,
+    ),
+    "10485758",
+  );
+
+  // Deletion's exclusive profile lock must prevent any waiting learner mutation from creating work.
   for (const operation of [
     "start_lesson",
     "set_lesson_status",
     "set_review_flag",
+    "save_note",
   ]) {
     await holder.send(`begin; select user_id from public.profiles where user_id='${deletingAppId}' for update;
     update public.profiles set account_state='deleting' where user_id='${deletingAppId}';`);
@@ -403,7 +492,7 @@ try {
     );
   }
   console.log(
-    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; deletion blocks all three operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
+    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; note quota/CAS races; deletion blocks all four operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
   );
 } finally {
   await Promise.all(
