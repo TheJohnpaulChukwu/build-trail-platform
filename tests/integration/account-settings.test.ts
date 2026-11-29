@@ -1,8 +1,7 @@
+import { sql } from "../helpers/local-database.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
 import { AccountContextSchema } from "../../src/contracts/identity.js";
 import {
@@ -23,12 +22,6 @@ if (
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(url, adminKey, options);
 const guest = createClient(url, key, options);
-const exec = promisify(execFile);
-async function sql(input: string): Promise<string> {
-  const process = exec("node", ["scripts/local-db.mjs"], { encoding: "utf8" });
-  process.child.stdin?.end(input);
-  return (await process).stdout.trim();
-}
 const course = "cb000000-0000-4000-8000-000000000001";
 const withdrawn = "cb000000-0000-4000-8000-000000000002";
 const published = "db000000-0000-4000-8000-000000000001";

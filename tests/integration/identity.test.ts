@@ -1,10 +1,9 @@
+import { sql } from "../helpers/local-database.js";
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createServer, type Server } from "node:http";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { loadServerConfig } from "../../server/config.js";
 import { createApplicationHandler } from "../../server/composition.js";
 
@@ -41,15 +40,6 @@ function fixtureId(value: string): string {
   )
     throw new Error("Invalid local fixture ID");
   return `'${value}'`;
-}
-const execFileAsync = promisify(execFile);
-async function sql(statement: string): Promise<string> {
-  const command = execFileAsync(process.execPath, ["scripts/local-db.mjs"], {
-    encoding: "utf8",
-  });
-  command.child.stdin?.end(statement);
-  const { stdout } = await command;
-  return stdout.trim();
 }
 
 async function createFixture(

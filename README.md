@@ -65,3 +65,9 @@ Work is tested, reviewed and committed in sections. Publishing changes to origin
 Resume and expanded milestone groups use independent authenticated RPCs; see the [section 10 usage guide](docs/verification/backend-10/README.md). They do not change lesson progress or completion.
 
 Reading preferences and optional display names have authenticated save APIs; see the [section 11 guide](docs/verification/backend-11/README.md). Preferences use revision checks, and names preserve exact text up to 100 Unicode characters.
+
+## Focused integration tests
+
+Use `npm run test:integration -- tests/integration/account-settings.test.ts` to run one integration file. The runner accepts file filters and optional `--coverage`; without filters it runs all integration tests, and `npm run test:coverage` retains full application/unit/integration coverage.
+
+Fixture SQL uses `tests/helpers/local-database.ts`. The runner discovers local container configuration once; each SQL call still opens a fresh PostgreSQL session, preserving role, temporary-object and unfinished-transaction isolation. Do not replace this helper with a shared mutable session or run integration files in parallel: existing fixtures modify singleton issuer/owner state. The standalone `scripts/local-db.mjs` remains available for trusted local operations.
