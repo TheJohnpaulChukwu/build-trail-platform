@@ -388,6 +388,12 @@ isOneToOne: false
             "account_context":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"set_lesson_status":
+{ Args: { "command": Json }; Returns: Json
+                           },
+"set_review_flag":
+{ Args: { "command": Json }; Returns: Json
+                           },
 "start_lesson":
 { Args: { "command": Json }; Returns: Json
                            }

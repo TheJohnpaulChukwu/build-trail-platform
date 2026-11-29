@@ -206,9 +206,27 @@ try {
     const enrollmentSnapshot =
       "select to_jsonb(e)::text from public.enrollments e;";
     const enrollmentBefore = sql(enrollmentSnapshot);
-    for (const file of learnerMigrations) {
+    for (const file of learnerMigrations.filter((file) =>
+      file.startsWith("20261130"),
+    )) {
       sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
     }
+    sql(`insert into public.lesson_progress(user_id,course_id,lesson_id,status,completed_at,completed_version_id,needs_review,revision)
+      values('90000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000001',
+      'e1000000-0000-4000-8000-000000000001','completed','2026-01-01T00:00:00Z','d1000000-0000-4000-8000-000000000004',true,9);
+      update private.user_quotas set study_record_count=1 where user_id='90000000-0000-4000-8000-000000000001';`);
+    const progressSnapshot =
+      "select jsonb_build_object('progress',(select jsonb_agg(to_jsonb(p)) from public.lesson_progress p),'quotas',(select jsonb_agg(to_jsonb(q)) from private.user_quotas q))::text;";
+    const progressBefore = sql(progressSnapshot);
+    for (const file of learnerMigrations.filter(
+      (file) => !file.startsWith("20261130"),
+    )) {
+      sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
+    }
+    if (sql(progressSnapshot) !== progressBefore)
+      throw new Error(
+        "Progress API upgrade changed existing learner progress or quotas",
+      );
     if (sql(enrollmentSnapshot) !== enrollmentBefore)
       throw new Error("Learner upgrade changed an existing enrollment");
     sql(`do $$ begin

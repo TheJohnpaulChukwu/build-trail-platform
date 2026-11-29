@@ -1,3 +1,7 @@
+import {
+  SetLessonStatusCommandSchema,
+  SetReviewFlagCommandSchema,
+} from "../src/contracts/lesson-progress.js";
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AccountAccess } from "./account-access.js";
@@ -40,11 +44,14 @@ export function createHandler(
   ): Promise<void> => {
     const requestId = randomUUID();
     const started = performance.now();
-    const path = (request.url ?? "").split("?")[0];
+    const path = (request.url ?? "").split("?")[0] ?? "";
+    const isLessonMutation = [
+      "/api/v1/lessons/start",
+      "/api/v1/lessons/status",
+      "/api/v1/lessons/review",
+    ].includes(path);
     const safePath =
-      path === "/api/v1/health" ||
-      path === "/api/v1/me" ||
-      path === "/api/v1/lessons/start"
+      path === "/api/v1/health" || path === "/api/v1/me" || isLessonMutation
         ? path
         : "[unmatched]";
     const safeMethod = [
@@ -78,19 +85,19 @@ export function createHandler(
     response.setHeader("x-content-type-options", "nosniff");
     const fail = (status: number, code: string, message: string) =>
       json(response, status, {
-        ...(path === "/api/v1/lessons/start" ? { ok: false } : {}),
+        ...(isLessonMutation ? { ok: false } : {}),
         error: { code, message, requestId },
       });
     try {
       if (
         path !== "/api/v1/health" &&
         path !== "/api/v1/me" &&
-        path !== "/api/v1/lessons/start"
+        !isLessonMutation
       ) {
         fail(404, "NOT_FOUND", "Not found");
         return;
       }
-      const allowedMethod = path === "/api/v1/lessons/start" ? "POST" : "GET";
+      const allowedMethod = isLessonMutation ? "POST" : "GET";
       if (request.method !== allowedMethod) {
         response.setHeader("allow", allowedMethod);
         fail(405, "METHOD_NOT_ALLOWED", "Method not allowed");
@@ -107,7 +114,7 @@ export function createHandler(
         return;
       }
       const deadline = AbortSignal.timeout(config.requestTimeoutMs);
-      if (path === "/api/v1/lessons/start") {
+      if (isLessonMutation) {
         if (
           !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(
             request.headers["content-type"] ?? "",
@@ -124,7 +131,15 @@ export function createHandler(
           fail(400, "INVALID_INPUT", "Invalid or incomplete JSON request body");
           return;
         }
-        const command = StartLessonCommandSchema.safeParse(body);
+        let schema:
+          | typeof StartLessonCommandSchema
+          | typeof SetLessonStatusCommandSchema
+          | typeof SetReviewFlagCommandSchema = StartLessonCommandSchema;
+        if (path === "/api/v1/lessons/status")
+          schema = SetLessonStatusCommandSchema;
+        else if (path === "/api/v1/lessons/review")
+          schema = SetReviewFlagCommandSchema;
+        const command = schema.safeParse(body);
         if (
           !command.success ||
           request.headers["idempotency-key"] !== command.data.mutationId
@@ -136,11 +151,28 @@ export function createHandler(
           fail(503, "RETRYABLE_FAILURE", "Service temporarily unavailable");
           return;
         }
-        const started = await lessonAccess.start(
-          bearer,
-          command.data,
-          deadline,
-        );
+        let started;
+        if (path === "/api/v1/lessons/start") {
+          started = await lessonAccess.start(
+            bearer,
+            StartLessonCommandSchema.parse(command.data),
+            deadline,
+          );
+        } else if (path === "/api/v1/lessons/status") {
+          started = await lessonAccess.edit(
+            bearer,
+            "set_lesson_status",
+            SetLessonStatusCommandSchema.parse(command.data),
+            deadline,
+          );
+        } else {
+          started = await lessonAccess.edit(
+            bearer,
+            "set_review_flag",
+            SetReviewFlagCommandSchema.parse(command.data),
+            deadline,
+          );
+        }
         if (started.kind !== "result") {
           if (started.kind === "unauthenticated")
             fail(401, "UNAUTHENTICATED", "Sign in required");
@@ -160,6 +192,7 @@ export function createHandler(
           INVALID_INPUT: 400,
           NOT_FOUND: 404,
           WORKSPACE_CHANGED: 409,
+          CONFLICT: 409,
           IDEMPOTENCY_MISMATCH: 409,
           QUOTA_EXCEEDED: 409,
           RATE_LIMITED: 429,
