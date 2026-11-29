@@ -19,8 +19,14 @@ There is no new screen in this change. It is backend groundwork, tested with sma
 
 The SQL is split into small files because the adopted policy requires one statement per migration. Canonical core SQL and Supabase-specific setup are separate; generated copies are checked automatically.
 
+## Design question for review
+
+This PR implements the specified versioned schema. Review whether the first release needs retained older course editions, permanent historical URLs and separate item versions, or whether everyone should see updated content. Simplification has been discussed but is not implemented in this branch. Resolve that product decision before merging the schema.
+
+The [schema guide and ER diagrams](../database-schema-guide.md) explain all 19 application tables and their relationships.
+
 ## Verification
 
 The full local verification run passed: 105 unit tests, 20 real integration tests, 142 database assertions, eight tooling tests, plain PostgreSQL upgrade checks and both edit/freeze concurrency cases. Generated database types reproduce byte-for-byte. Independent review found no remaining must-fix issues after fixes for draft URL visibility and conflicting historical IDs.
 
-These results are local. This file is the prepared PR description; the course branch has not been pushed and its remote CI has not run. No deployment is included.
+These results are local. GitHub Actions results should be reviewed separately on the PR. No deployment is included.

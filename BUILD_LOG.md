@@ -93,3 +93,8 @@
 - Saved the schema explanation and all three Mermaid ER diagrams in `docs/database-schema-guide.md`, linked from README. Included table purposes, account/provider boundaries, a two-release lesson example, access rules and deferred learner/publication work.
 - Reviewed the guide against the schema inspected for the explanation; checked table coverage, local links and Markdown formatting. Documentation only; no runtime behavior changed or runtime tests needed.
 - Local commit only; no push. Unrelated `.idea/` files remain untouched.
+
+### Course foundation pull request preparation
+
+- User authorized pushing the course branch and creating a PR to main. Updated the PR description with the schema guide and the unresolved first-release versioning/simplification decision; no architecture change has been made based on that discussion.
+- Confirmed the branch includes current origin/main, local verification completed successfully, and no existing open PR targets this head branch. Checked documentation formatting and diff hygiene; unrelated `.idea/` files remain excluded.
