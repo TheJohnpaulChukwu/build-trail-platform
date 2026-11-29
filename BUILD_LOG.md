@@ -87,3 +87,9 @@
 - Reviewed the SQL diff and compared ordered SQL tokens and exact string literals against the preceding commit across all 88 canonical course files; they are identical. Formatter helpers stayed outside the repository.
 - `npm run verify` passed: 105 unit tests, 20 real integration tests, 142 database assertions, eight tooling tests, vanilla PostgreSQL fresh/upgrade checks and both concurrency orderings. Final whitespace refinements also passed the token comparison, migration assembly/drift checks and diff checks.
 - Committed locally only; no push or deployment. User-local `.idea/` files remain untouched and uncommitted.
+
+### Schema review guide
+
+- Saved the schema explanation and all three Mermaid ER diagrams in `docs/database-schema-guide.md`, linked from README. Included table purposes, account/provider boundaries, a two-release lesson example, access rules and deferred learner/publication work.
+- Reviewed the guide against the schema inspected for the explanation; checked table coverage, local links and Markdown formatting. Documentation only; no runtime behavior changed or runtime tests needed.
+- Local commit only; no push. Unrelated `.idea/` files remain untouched.
