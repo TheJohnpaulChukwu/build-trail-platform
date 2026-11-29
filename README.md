@@ -2,7 +2,7 @@
 
 An online platform for learning software engineering by building projects.
 
-The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifest contracts and versioned course tables are implemented; course publishing, learner study writes, the frontend, and hosted deployment are subsequent sections.
+The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment and the Start lesson API are implemented. Other learner saves, course publishing, the frontend and hosted deployment are subsequent sections.
 
 ## Local setup
 
@@ -18,6 +18,7 @@ Set `SUPABASE_PUBLISHABLE_KEY` in `.env` to the local anonymous/public key shown
 
 - `GET /api/v1/health`: liveness and release identifier; does not claim database readiness.
 - `GET /api/v1/me`: verified bearer required; returns only the caller's normalized account context.
+- `POST /api/v1/lessons/start`: verified bearer and matching idempotency header required; starts a published lesson, preserves edition/completion and saves resume position. See the [request example and verification guide](docs/verification/backend-04/README.md).
 
 The local stack runs PostgreSQL, Auth and the Data API. Unused Storage, Realtime, Studio, Edge Functions, analytics and mail services are disabled for this section. Local password identities are synthetic integration fixtures; production OAuth setup remains future work.
 
@@ -28,7 +29,7 @@ npm run verify
 npm run db:types
 ```
 
-`verify` checks migration assembly, tooling, formatting, lint, strict types, unit tests, core migrations on vanilla PostgreSQL 18, pgTAP database tests, real snapshot-freeze concurrency checks, real HTTP/Auth/Data API integration tests with per-file coverage thresholds, and compilation. Integration tests refuse non-loopback targets, create disposable identities, and clean them up. They obtain local fixture administrative credentials in memory from CLI status; the application uses only the public project key and caller token.
+`verify` checks migration assembly, tooling, formatting, lint, strict types, unit tests, core migrations on vanilla PostgreSQL 18, pgTAP database tests, real snapshot-freeze and learner-start concurrency checks, real HTTP/Auth/Data API integration tests with per-file coverage thresholds, and compilation. Integration tests refuse non-loopback targets, create disposable identities, and clean them up. They obtain local fixture administrative credentials in memory from CLI status; the application uses only the public project key and caller token.
 
 `npm run db:reset` destroys and recreates this project's local database and applies the repository migrations. Use it only when local data is disposable. `npm run db:stop` stops this project's containers. Database types are generated from the local schema and checked in. CI checks that regeneration does not change them. Run integration/coverage suites serially: they temporarily modify the local authentication configuration.
 

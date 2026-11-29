@@ -118,3 +118,21 @@
 - Final `npm run verify` exited 0: 105 unit tests, 25 real integration tests (five new enrollment scenarios), 160 pgTAP assertions (18 new enrollment), eight tooling tests and both existing content concurrency orderings. Coverage remains 98.06% statements, 94.23% branches, 100% functions and 98.37% lines; static/build gates passed.
 - Updated the schema guide with enrollment relationships, the live roadmap, section verification record and prepared PR description. TOML definitions parsed; the configured role/model choices were exercised through explicit agent delegation. Automatic custom-agent loading in a new session remains unverified.
 - Local commits only, no push/merge/deployment. Learner-facing creation/save RPCs, idempotency, rate/quota accounting, edition switching and UI are not included. Frozen specifications, prior migrations and user-local `.idea/` files remain unchanged.
+
+## Start lesson backend
+
+- Confirmed PR #3 merged at `ec152a5` and created `feature/start-lesson` from origin/main. User-local `.idea/` files remain untouched. No push or deployment is authorized.
+- Assigned SQL implementation, independent integration tests and read-only review to the configured agents; coordinator owns HTTP/contracts, shared database operations and commits.
+- Captured meaningful red tests before implementation: HTTP Start lesson returned 404 instead of authentication-required 401; real anonymous Supabase RPC returned missing-function `PGRST202` instead of permission denial `42501`. Existing 25 integration tests passed in that run.
+- Scope: starting a lesson creates enrollment/progress safely, preserves edition pins and completed work, saves resume/activity, and enforces retry, epoch, quota and rate rules. Other save endpoints and UI remain subsequent slices.
+- Review clarified per-call request IDs on both transports, clearing the section when omitted, and activity-only starts advancing workspace revision without changing an unchanged progress revision. Verification is in progress; no completed checks are implied by this entry.
+
+### Start lesson completed locally
+
+- Added `POST /api/v1/lessons/start`, strict DTOs, bounded JSON/timeout handling, the Vercel route entry and a caller-scoped provider adapter. Added 19 core/four provider migrations (177 assembled total) for progress, successful seven-day receipts, bounded token budgets, prior enrollment quota backfill and transactional start behavior.
+- Starts preserve edition pins and completed work, update resume/activity, count actual inserts and reject stale epochs, wrong content, quota excess and overflow without partial learner writes. Replays preserve the original acknowledgement and indicate subsequent workspace epoch changes.
+- Runtime tests caught an SQL local-variable block-label error that static review missed; fixed it and added real core RPC execution coverage. Test-harness fixes addressed PostgreSQL application-name truncation, repeated cleanup subprocess cost and a rate test that legitimately refilled during setup. Deterministic SQL tests separately prove burst/refill boundaries.
+- Final `npm run verify` exited 0 after fresh local reset/replay: eight tooling tests, 140 unit tests, 44 real integration tests (19 new), 172 pgTAP assertions, vanilla PostgreSQL 18 fresh/upgrade/core-RPC checks, both content concurrency orderings and five controlled learner concurrency scenarios. Coverage: 97.41% statements, 93.75% branches, 100% functions, 97.89% lines; all per-file/static/build gates passed.
+- Fresh replay followed confirmation that local application users/courses were empty. Generated database types reproduced byte-for-byte across upgrade and fresh replay. Independent read-only review found no remaining blocking findings after the runtime fix and receipt constraint hardening; human review remains separate.
+- Updated the ER/schema guide, live roadmap, decision 0005, section verification/request guide and prepared plain-language PR description. Hosted Vercel body handling, edge controls and inactive-account receipt cleanup remain staging work. No frontend or other save APIs are claimed.
+- Completed work is committed locally on `feature/start-lesson`; no push, PR creation, merge or deployment. User-local `.idea/` and frozen specifications remain untouched.

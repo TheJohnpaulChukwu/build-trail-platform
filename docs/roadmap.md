@@ -2,18 +2,18 @@
 
 This is the live checklist for bounded implementation sections. The [delivery specification](specifications/IMPLEMENTATION_DELIVERY_AND_OPERATIONS.md) remains the detailed baseline. Approved refinements belong in [decision documents](decisions); completed evidence belongs in `BUILD_LOG.md` and verification records.
 
-| Order | Section                          | Current status and next outcome                                                                                                                                                            |
-| ----- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1     | Foundation PR and CI             | Complete for the backend foundation: PR #1 merged.                                                                                                                                         |
-| 2     | Content contracts                | Course manifest contracts and fixtures complete; other mutation/import contracts remain later work. PR #2 merged with passing verification.                                                |
-| 3     | Course database foundation       | Course identities and snapshots complete. Enrollment persistence and durable version pinning are complete locally, with verification and agent review; awaiting branch publication/review. |
-| 4     | Learner-save backend             | Next: start/enroll transaction and shared retry/quota rules, then notes, reflections, evidence, checklists, progress and resume in bounded slices.                                         |
-| 5     | Staging deployment               | Pending: separate hosted Supabase, deployment/configuration and real OAuth provider checks.                                                                                                |
-| 6     | Course adaptation and starter    | Pending: original 30-lesson course and portable first-milestone walkthrough.                                                                                                               |
-| 7     | First frontend slice             | Pending: reader using real lessons, responsive layouts, themes and loading/error states. Parser work precedes rendering.                                                                   |
-| 8     | Authentication and saved-work UI | Pending: sign-in, tested save APIs, conflict handling, session expiry and draft recovery.                                                                                                  |
-| 9     | Owner publishing                 | Pending: safe uploads, validation, preview, publication and rollback.                                                                                                                      |
-| 10    | Completion and release           | Pending: remaining search/visuals, transfers, deletion, recovery, backups, accessibility, performance and pilot evidence.                                                                  |
+| Order | Section                          | Current status and next outcome                                                                                                                                       |
+| ----- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Foundation PR and CI             | Complete for the backend foundation: PR #1 merged.                                                                                                                    |
+| 2     | Content contracts                | Course manifest contracts and fixtures complete; other mutation/import contracts remain later work. PR #2 merged with passing verification.                           |
+| 3     | Course database foundation       | Course identities and snapshots complete. Enrollment persistence and durable version pinning are complete. PR #3 merged.                                              |
+| 4     | Learner-save backend             | Start lesson API, enrollment creation and retry/quota rules complete locally and verified. Remaining learner-save APIs follow; this branch awaits publication/review. |
+| 5     | Staging deployment               | Pending: separate hosted Supabase, deployment/configuration and real OAuth provider checks.                                                                           |
+| 6     | Course adaptation and starter    | Pending: original 30-lesson course and portable first-milestone walkthrough.                                                                                          |
+| 7     | First frontend slice             | Pending: reader using real lessons, responsive layouts, themes and loading/error states. Parser work precedes rendering.                                              |
+| 8     | Authentication and saved-work UI | Pending: sign-in, tested save APIs, conflict handling, session expiry and draft recovery.                                                                             |
+| 9     | Owner publishing                 | Pending: safe uploads, validation, preview, publication and rollback.                                                                                                 |
+| 10    | Completion and release           | Pending: remaining search/visuals, transfers, deletion, recovery, backups, accessibility, performance and pilot evidence.                                             |
 
 ## Enrollment foundation acceptance checklist
 
@@ -31,4 +31,13 @@ The coordinator assigns a bounded feature to the coder, tester and reviewer with
 
 Continue without asking about routine choices within the approved section. Stop for a material product ambiguity or missing external input, and report recurring blockers after three unsuccessful repair rounds. Pushing, merging and deployment require the authorization defined in `AGENTS.md`; this checklist does not grant it.
 
-Next bounded section: the learner start/enroll transaction and its shared mutation envelope, retry protection and quota accounting. This requires implementation before a learner can create enrollment through the app.
+Next bounded section: continue learner-save APIs using the tested account lock, receipt, epoch and quota rules. Progress status/review editing, notes, reflections, evidence, checklists and explicit resume/navigation saves remain; staging follows the backend sections.
+
+## Start lesson acceptance checklist
+
+- [x] Start a matching published lesson, creating the learner's enrollment and in-progress record together.
+- [x] Preserve existing edition pins and completed lessons; save resume position and activity.
+- [x] Make repeated and simultaneous requests safe, with receipt replay and epoch checks.
+- [x] Enforce account access, usage limits, rate limits and strict HTTP/RPC contracts.
+- [x] Verify upgrades, fresh migrations, real API concurrency, independent review and full checks.
+- [x] Update the schema guide, verification instructions and build log; commit locally.

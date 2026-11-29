@@ -267,6 +267,9 @@ it("runs deployed adapters and fails closed for missing deployment config", asyn
   const { default: runtime } = await import("../../api/v1/health.js");
   const { default: me } = await import("../../api/v1/me.js");
   expect(me).toBe(runtime);
+  const { default: startLesson } =
+    await import("../../api/v1/lessons/start.js");
+  expect(startLesson).toBe(runtime);
   const server = createServer(runtime);
   servers.push(server);
   server.listen(0, "127.0.0.1");
@@ -285,6 +288,15 @@ it("runs deployed adapters and fails closed for missing deployment config", asyn
     );
     expect(response.status).toBe(503);
     expect(response.headers.get("cache-control")).toBe("no-store");
+    const mutationFailure = await fetch(
+      `http://127.0.0.1:${address.port}/api/v1/lessons/start`,
+      { method: "POST" },
+    );
+    expect(mutationFailure.status).toBe(503);
+    expect(await mutationFailure.json()).toMatchObject({
+      ok: false,
+      error: { code: "RETRYABLE_FAILURE" },
+    });
   } finally {
     for (const key of Object.keys(env)) {
       if (saved[key] === undefined) delete process.env[key];

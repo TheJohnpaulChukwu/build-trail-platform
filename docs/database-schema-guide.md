@@ -1,6 +1,6 @@
 # BuildTrail database schema guide
 
-BuildTrail currently has **20 application tables** covering accounts, course storage and enrollments: 12 course tables, six account tables, one enrollment table and one Supabase configuration table. This describes the implemented backend foundation, not the complete future platform. Supabase-managed internal tables are outside this count.
+BuildTrail currently has **23 application tables** covering accounts, courses and learner starts: 12 course tables, six account tables, enrollment and progress tables, two private retry/rate tables and one Supabase configuration table. This describes the implemented backend foundation, not the complete future platform. Supabase-managed internal tables are outside this count.
 
 The main design decision is that **a course or lesson keeps its identity, while its content can have multiple versions**. That lets us publish updates while retaining older material.
 
@@ -64,7 +64,7 @@ erDiagram
 | `auth_identities`      | `private` | Connects a login provider's identity to that BuildTrail user.                                                                                         |
 | `profiles`             | `public`  | Display name and whether the account is active or being deleted.                                                                                      |
 | `user_preferences`     | `public`  | Reading and appearance settings.                                                                                                                      |
-| `user_quotas`          | `private` | Counters for storage and usage limits. Later learner features will use these.                                                                         |
+| `user_quotas`          | `private` | Counters for storage and usage limits. Start lesson updates enrollment and progress usage.                                                            |
 | `platform_owner`       | `private` | Identifies the single platform owner. Signing up does not make someone the owner.                                                                     |
 | `supabase_auth_config` | `private` | Stores the trusted Supabase issuer for this installation. A standalone configuration table with no foreign-key relationship, so it has no line above. |
 
@@ -198,7 +198,7 @@ There is **one `lesson_identities` row** for L1 and **two `lesson_versions` rows
 
 The URL registry can retain both names for L1. A draft's new URL stays private until it appears in readable published content. A retained URL cannot be reassigned to another lesson.
 
-This identity separation prepares us to attach future learner progress to a recognisable lesson as content evolves. **The learner-progress tables are not implemented yet.** Automated checks protect IDs, parents and kinds; deciding whether rewritten content still means the same task also requires editorial review.
+This identity separation attaches learner progress to a recognisable lesson as content evolves. **Lesson progress and starting a lesson are implemented; other learner-save APIs remain future work.** Automated checks protect IDs, parents and kinds; deciding whether rewritten content still means the same task also requires editorial review.
 
 ## Enrollment and the edition a learner keeps
 
@@ -224,11 +224,11 @@ erDiagram
 
 `public.enrollments` stores one workspace per application user and course. Its `pinned_version_id` identifies a published edition of that same course. If learner A starts edition 1.0.0 and the owner later publishes 1.1.0, A's pin stays on 1.0.0. The course's active pointer and the learner's pin serve different purposes: the first chooses the current edition for new learners, while the second preserves an existing learner's edition.
 
-The row also reserves resume/navigation state and counters for later save APIs. Resume lesson/section and expanded milestones must belong to the pinned edition. Counter values cannot decrease; they will let future operations detect stale workspaces and conflicting changes. They are PostgreSQL bigints; future API adapters must serialize them as decimal strings rather than imprecise JavaScript numbers.
+The row stores resume/navigation state and workspace counters. Resume lesson/section and expanded milestones must belong to the pinned edition. Counter values cannot decrease. Start lesson checks the expected workspace epoch and returns counters as decimal strings, preserving PostgreSQL bigint precision. Separate navigation editing is still future work.
 
 A learner can read only their own enrollment while their account is active. An owner cannot read other learners' enrollments. Withdrawal preserves the private enrollment but still blocks the learner's access to withdrawn content. Provider unlinking preserves the row; deleting the BuildTrail account cascades its removal. Ordinary enrollment deletion and in-place pin changes are blocked.
 
-**This is persistence groundwork.** There is no learner-facing creation/save endpoint yet, and trusted test inserts do not update quota counters. Creation, quota accounting, retries and version choice must be handled together in the next mutation slice. An explicit switch to another edition is not implemented.
+**Start lesson now creates enrollment through an authorized API.** Creation, quota accounting, retries and version choice happen in one transaction. Direct trusted test inserts do not invoke that accounting; production callers must use the RPC. An explicit switch to another edition is not implemented.
 
 ## Rules beyond the diagrams
 
@@ -247,7 +247,7 @@ Enrollment now connects a user to a course and a fixed published edition. Owner 
 
 ## Implemented scope and remaining work
 
-The implemented foundation is **accounts, protected versioned course storage, and enrollment persistence**. Learner-facing enrollment creation, progress, notes, submitted reflections, uploads and the publishing interface are still ahead. The quota counters and content item definitions must not be mistaken for those completed features.
+The implemented backend supports **accounts, protected versioned course storage, durable enrollment and starting a lesson**. Starting creates progress, saves resume position and handles retries. Notes, submitted reflections, evidence, checklists, completion editing, uploads and the publishing interface are still ahead. There is no learner UI yet.
 
 ## How Supabase fits with ordinary PostgreSQL
 
@@ -290,3 +290,53 @@ This separation keeps BuildTrail's data model independent of its first provider.
 - [Course verification record](verification/backend-02/README.md)
 
 Update this guide alongside future schema changes so the diagrams continue to describe implemented behavior.
+
+## Starting lessons and retry records
+
+```mermaid
+erDiagram
+    enrollments ||--o{ lesson_progress : "contains learner progress"
+    lesson_identities ||--o{ lesson_progress : "identifies stable lesson"
+    lesson_versions o|--o{ lesson_progress : "records completion edition"
+    app_users ||--o{ mutation_receipts : "owns retry acknowledgements"
+    app_users ||--o{ security_counters : "has request budgets"
+
+    lesson_progress {
+        uuid user_id PK,FK
+        uuid course_id PK,FK
+        uuid lesson_id PK,FK
+        text status
+        timestamptz completed_at
+        uuid completed_version_id FK
+        boolean needs_review
+        bigint revision
+        timestamptz updated_at
+    }
+    mutation_receipts {
+        uuid user_id PK,FK
+        uuid mutation_id PK
+        text operation
+        text request_hash
+        jsonb result
+        timestamptz created_at
+        timestamptz expires_at
+    }
+    security_counters {
+        uuid user_id PK,FK
+        text action PK
+        numeric tokens
+        timestamptz updated_at
+    }
+```
+
+| Table                       | Plain-English purpose                                                                                          |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `public.lesson_progress`    | Records whether this learner has started or completed this stable lesson, plus completion and review metadata. |
+| `private.mutation_receipts` | Remembers a successful request for seven days so retrying it cannot create duplicate work.                     |
+| `private.security_counters` | Holds each learner's request and study-attempt budgets; clients cannot edit these.                             |
+
+The progress-to-enrollment key includes user and course. The completion reference includes course, edition and lesson; it is absent until completion. A progress row can only exist within an enrollment. Account deletion cascades through enrollment to progress, and directly to the private operational rows.
+
+For example, the first Start lesson request creates one enrollment, one in-progress row and one receipt. If its response is lost, sending the same mutation ID (`mutationId`) again returns the saved acknowledgement. It adds no rows or usage. A different new start advances workspace activity but leaves an already completed lesson completed.
+
+The callable operation is `public.start_lesson`, used by `POST /api/v1/lessons/start` and available as a caller-scoped Supabase RPC. Ordinary clients cannot write these tables directly. See [the start lesson decision](decisions/0005-start-lesson.md) for locking, quota, expiry and response rules.

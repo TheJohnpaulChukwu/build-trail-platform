@@ -190,9 +190,32 @@ try {
       'lessons', (select jsonb_agg(to_jsonb(l) order by version_id, lesson_id) from public.lesson_versions l)
     )::text;`;
     const beforeUpgrade = sql(snapshotQuery);
-    for (const file of laterMigrations) {
+    const enrollmentMigrations = laterMigrations.filter((f) =>
+      f.startsWith("20261129"),
+    );
+    const learnerMigrations = laterMigrations.filter(
+      (f) => !f.startsWith("20261129"),
+    );
+    for (const file of enrollmentMigrations) {
       sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
     }
+    sql(`insert into public.enrollments(user_id, course_id, pinned_version_id, workspace_revision)
+      values ('90000000-0000-4000-8000-000000000001',
+        'c1000000-0000-4000-8000-000000000001',
+        'd1000000-0000-4000-8000-000000000004', 7);`);
+    const enrollmentSnapshot =
+      "select to_jsonb(e)::text from public.enrollments e;";
+    const enrollmentBefore = sql(enrollmentSnapshot);
+    for (const file of learnerMigrations) {
+      sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
+    }
+    if (sql(enrollmentSnapshot) !== enrollmentBefore)
+      throw new Error("Learner upgrade changed an existing enrollment");
+    sql(`do $$ begin
+      assert (select enrollment_count = 1 from private.user_quotas
+        where user_id = '90000000-0000-4000-8000-000000000001'),
+        'learner upgrade did not account for the existing enrollment';
+      end $$;`);
     if (sql(snapshotQuery) !== beforeUpgrade)
       throw new Error("Enrollment upgrade changed existing course snapshots");
     // This cluster is disposable and contains only the synthetic fixture above.

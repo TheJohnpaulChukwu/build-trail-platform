@@ -1,4 +1,5 @@
 import { createSupabaseAccountAccess } from "./adapters/supabase/account-access.js";
+import { createSupabaseLessonAccess } from "./adapters/supabase/lesson-access.js";
 import type { ServerConfig } from "./config.js";
 import {
   createHandler,
@@ -16,5 +17,6 @@ export function createApplicationHandler(
     config,
     createSupabaseAccountAccess(config, fetcher),
     logger,
+    createSupabaseLessonAccess(config, fetcher),
   );
 }
