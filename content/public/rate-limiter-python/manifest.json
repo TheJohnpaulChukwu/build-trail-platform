@@ -1,0 +1,5301 @@
+{
+  "schemaVersion": 1,
+  "course": {
+    "id": "9e0e6113-fb20-490c-b6a1-55775e79316f",
+    "slug": "rate-limiter-python",
+    "title": "Build a Rate Limiter in Python",
+    "summary": "Build, test and explain a rate limiter, from a counter through algorithms, HTTP, shared Redis state and operating tradeoffs.",
+    "language": "python",
+    "prerequisites": [
+      "Python functions, dictionaries and loops; reading a traceback."
+    ],
+    "learningOutcomes": [
+      "Implement and compare rate-limiting algorithms.",
+      "Test boundaries, concurrency and shared-state failures.",
+      "Explain operational tradeoffs with reproducible evidence."
+    ],
+    "tools": [
+      "Python 3.10+",
+      "Standard-library unittest",
+      "Redis in milestone 4"
+    ]
+  },
+  "version": "1.0.0",
+  "milestones": [
+    {
+      "id": "ce82f3f7-c5ac-4370-bf66-5b1651f551ca",
+      "title": "Your first useful limiter",
+      "lessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb"
+      ]
+    },
+    {
+      "id": "20cec0fc-63dd-456f-b6ce-e58ee142c23c",
+      "title": "Understand the algorithms by building them",
+      "lessonIds": [
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e"
+      ]
+    },
+    {
+      "id": "bf6d705c-dbfc-4a62-8edd-5804ec1bc483",
+      "title": "Put the limiter into an application",
+      "lessonIds": [
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "de919603-d01e-4178-929f-202b61060e43"
+      ]
+    },
+    {
+      "id": "239fe84f-e192-4d84-aa3b-16edd5d8c109",
+      "title": "Share limits across workers",
+      "lessonIds": [
+        "17f0dd83-1024-48df-8681-92e6309609ad",
+        "9d2da8b5-12ce-4365-8268-1fe988362a52",
+        "43e3e0c6-c4e3-40d4-a9f7-f5f1794d0f19",
+        "b6d13369-1ee2-436e-8a18-2f95ee4570e9",
+        "263c0598-3ae2-4f6c-a434-add1b2540d35"
+      ]
+    },
+    {
+      "id": "e02beb01-c0d2-459b-b5c6-4b0faafc3eb3",
+      "title": "Measure and operate your design",
+      "lessonIds": [
+        "48ed44de-2ae5-43e2-860c-5e47f2bd9756",
+        "f856619c-5357-4d41-9205-dec994e517a4",
+        "150013c2-2449-4b19-95f4-7324b6635c47",
+        "48d3b25b-d772-4304-ba5e-5a798c19ef7e",
+        "7becff09-4c07-4975-9668-b3263b3ae762"
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+      "slug": "01-count-requests-and-make-a-decision",
+      "title": "Lesson 1 Count requests and make a decision",
+      "path": "lessons/01-count-requests-and-make-a-decision.md",
+      "required": true,
+      "prerequisiteLessonIds": [],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "48ad2778-3373-40d5-b422-6bb56a8cdee5",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "128d9e89-3391-4255-8d0c-d75d5f785479",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "94355340-5f73-4f15-af17-4b4abefeb567",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "80242c1c-74c4-4b8b-9fc0-f41c2c733eb0",
+          "stage": "understand",
+          "anchor": "trace",
+          "heading": "Trace",
+          "role": "example"
+        },
+        {
+          "id": "371cc12a-1b51-472e-bac1-40733cd5545e",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "c7e59d03-f829-40c1-bdb3-c541ea0c046a",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "a149c0a8-4a8d-4fc9-a3c0-b253664845a4",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "94e8d74a-433e-4dd4-bbe6-7b587f172fb8",
+          "stage": "reflect",
+          "anchor": "explain-before-moving-on",
+          "heading": "Explain before moving on",
+          "role": "reflection"
+        },
+        {
+          "id": "122fe1dd-fea4-44ed-9b28-4735ae86bea3",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "99cd1d6e-ac70-4e9d-9582-cd2f7986436c",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "332c9fde-606a-4536-abf1-4a77f9b5619c",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "be750ace-d39b-4369-833e-0b1cc50ab37e",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "c139df42-1582-449e-9223-ce8de064e012",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "3643b875-fb57-41f0-a3ae-7397fcefcaae",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "0fb6005a-0b4d-4f43-b93f-66800fa0e7ea",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "97ee1d9a-22e4-4577-8e60-7c2bc2e9dd11",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "1077234b-54c4-4f50-ac9e-8f552f787d50",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "dad9ba2b-a25c-443c-a9f1-dc87117734f5",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "83a412de-ea84-4110-a46b-0bc4969f7829",
+          "prompt": "Why does incrementing before the comparison often produce an off-by-one error? What limitation makes this unusable for a customer who returns tomorrow?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "afae09fc-2489-4d9f-8e77-544e5ac5db54",
+          "rendererId": "state-ledger",
+          "sectionId": "99cd1d6e-ac70-4e9d-9582-cd2f7986436c",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "a seven-row trace with five acceptances, two rejections, and a final count of five.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 1 Count requests and make a decision",
+                "a seven-row trace with five acceptances, two rejections, and a final count of five."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+      "slug": "02-give-each-client-their-own-allowance",
+      "title": "Lesson 2 Give each client their own allowance",
+      "path": "lessons/02-give-each-client-their-own-allowance.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "2525e064-d524-44d2-ba80-69f48f5cf52d",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "019867d9-e216-4795-97a0-ad29183704b3",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "f9353d06-7013-4841-9073-f0d4568909f8",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "120fae15-f2a1-4035-b695-c59293259640",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "e93ecb74-5445-4b82-9bc5-19bfc683deec",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "9d726c49-f170-45f4-b299-0174ecff1750",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "12c809fe-ea1c-4eb9-8b09-949225ae9814",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "62e85166-2407-4122-b2af-26db9c0bb003",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "96f184c3-e649-4003-af6d-3a11f05f8883",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "0b02153a-1f29-4bea-a400-ffb41e2e5d56",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "b0afb75b-2b45-4812-8e42-93b070804f7a",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "30e9c7d4-4dff-41f4-b6f4-5b3b493a8a04",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "2afa7660-5ac6-4a0a-92e8-58194e9cd7d7",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "942340ae-7376-44c0-8fde-d8ae7fa3b09b",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "984350b9-24fb-430d-8dc7-4b25a5e06da5",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "bdfeca12-60e8-46cf-9479-5eef96f4d5fa",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "a89fbaf2-265e-4f1e-ab94-5783e1069e4e",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "267e87f7-b57f-4a9a-9100-5dbbb5d5a56e",
+          "prompt": "If every anonymous visitor shares one key, who else suffers when one visitor exhausts it? Why will accepting arbitrary, unverified client names eventually let someone evade the limiter?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "a2788ff3-b965-4649-b9fa-7ef529153105",
+          "rendererId": "state-ledger",
+          "sectionId": "96f184c3-e649-4003-af6d-3a11f05f8883",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "one test for an interleaved sequence and one for a previously unseen client after Alice exhausts her allowance.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 2 Give each client their own allowance",
+                "one test for an interleaved sequence and one for a previously unseen client after Alice exhausts her allowance."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+      "slug": "03-make-time-an-input",
+      "title": "Lesson 3 Make time an input",
+      "path": "lessons/03-make-time-an-input.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "795b1ce4-16db-4a99-8bc8-d7bd8ac91c86",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "a00a7c8a-84ae-4af5-bb6f-317a69418870",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "0bdd2134-0683-47c8-ab3e-f51a88418712",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "76920ee2-19e9-4cfc-aa94-a195432ad0bc",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "deadf755-bc58-488e-ac90-68dda9b4c976",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "b10fc203-a5d3-417b-b6a7-7e3c729644c4",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "a72ffe54-f4f6-4f39-b7e1-d74cf415dbaa",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "007c98e0-2c0d-4abc-afc0-c05c85cd3e67",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "44ef34c1-5edf-4697-aa2d-9d1a3091abc0",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "2be6b419-b37d-45f8-93ce-d649e0826660",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "026b333d-f403-4753-b89f-0eeff8e51769",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "9f2ca392-a8fa-4bcb-ae03-82e92f947022",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "2b4d56e0-bead-4a2c-bb85-f46e28ab51aa",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "366f07f8-b3b4-4ba8-8445-8fedac1e7c63",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "453980df-73c9-4536-a921-fd943a47b3e5",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "c2a1116f-ebef-4119-8f73-bec9e06a7b51",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "c7bc6ed1-8160-436b-a086-a9e7b1edc870",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "250ab166-c992-4c50-a91e-a7345f3ad377",
+          "prompt": "A user first arrives at time 47. Why does their allowance reset at 60 rather than 107? Draw both policies and describe which one you implemented."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "628f6ab5-ea29-4366-8101-90b9bdb5ad88",
+          "rendererId": "state-ledger",
+          "sectionId": "44ef34c1-5edf-4697-aa2d-9d1a3091abc0",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "deterministic tests with no `sleep` call.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 3 Make time an input",
+                "deterministic tests with no `sleep` call."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "7849d9c3-8a87-428f-a27b-4069eb741707",
+      "slug": "04-reset-a-fixed-window-correctly",
+      "title": "Lesson 4 Reset a fixed window correctly",
+      "path": "lessons/04-reset-a-fixed-window-correctly.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "e68d9d40-c3c8-4d20-8876-1848b0ebc9f8",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "f642154f-4eba-4eb8-9a0c-5a6790586678",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "05857bb1-691c-4f07-9b4b-fba09784bb97",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "cf61db24-9336-4a3a-b6c0-c6f1747d67ef",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "4ee348fb-bcb2-4cba-b906-22928e60b946",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "8d3d4735-c678-4f58-be76-d972441471a1",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "5399d13e-8770-44b4-b075-0207630b0863",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "ac22ce4b-4aed-48db-bedf-e22fec3f7a2e",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "f735e9f3-7d18-4731-b229-73579519691a",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "606c3011-da97-4c42-bac4-d9d9a5a346ca",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "85a6b5c4-9ecd-4051-b9f1-7aa48a212382",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "e41f64ed-5e9f-4946-86e9-ba667969c99f",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "496cce41-a769-4657-b2e1-71a47201bc64",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "22f4bd1b-7a1b-405a-8e1d-fd8e947429f7",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "2ce62967-3577-46e9-8b35-7932e2c646b6",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "dc1c9526-b381-4172-b2e5-aacf091dafb8",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "6818678e-bfd8-43c5-a53f-b6a5fd3b9ce7",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "653f9a1b-ca8b-4b4f-ba73-4097c5bc8714",
+          "prompt": "Why would updating the window start on every rejected request let repeated retries postpone recovery forever?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "d8059ade-cf8c-469e-bf7f-911b492eb30a",
+          "rendererId": "state-ledger",
+          "sectionId": "f735e9f3-7d18-4731-b229-73579519691a",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "the boundary call has remaining four; the next has remaining three.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 4 Reset a fixed window correctly",
+                "the boundary call has remaining four; the next has remaining three."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "48527339-c4c4-4e46-87d1-98651ca1dd97",
+      "slug": "05-tell-the-client-when-to-try-again",
+      "title": "Lesson 5 Tell the client when to try again",
+      "path": "lessons/05-tell-the-client-when-to-try-again.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "811b7b3e-4e34-4f14-a6e0-2ec576a2f453",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "4e8796da-905f-4665-845c-f7171adab84a",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "800d695a-d06c-42e4-9e6b-f32ce91dc9ef",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "4eadc9be-436a-478c-95c4-4f5b04ff5022",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "bec593ae-ff91-4c30-918f-41281ccf1d8c",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "208bea05-7f8a-47ba-bd6b-6dfd044e6b69",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "0c217050-ad53-4d9b-b671-c11c284eb27d",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "3ec12bae-a42f-45a4-825e-478ef043727c",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "d50bcd72-544b-4f0f-bc17-8d915a3886c2",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "54407627-f9b8-4e89-9c0e-904be9fa142f",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "33dceec6-bd6c-486b-89c7-80bd4748ec91",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "4e5e5139-f1a7-444e-bf77-e39f7082770a",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "a708b7a9-d6f4-445f-b8a9-e79f036b543a",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "881716e9-6d37-432f-b208-6440f73dad42",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "140fcd0f-ea7d-4ec9-b54d-30aaeb6a93e5",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "fa73e5a7-8fb8-487c-b1ef-11944d5a4c72",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "df0a8746-2783-4bc5-8b7a-841ebc3b7bbc",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "862eab41-2ffe-4294-8449-9cdd9d84ea28",
+          "prompt": "Why would rounding 0.8 down to zero lead to a client retrying too early? Why is retry advice not a guarantee if other requests arrive first?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "03afdb9a-588c-4a43-811f-73e8e78175d7",
+          "rendererId": "state-ledger",
+          "sectionId": "d50bcd72-544b-4f0f-bc17-8d915a3886c2",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "independent arithmetic and formatting tests, including an accepted request with delay zero.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 5 Tell the client when to try again",
+                "independent arithmetic and formatting tests, including an accepted request with delay zero."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+      "slug": "06-refactor-without-changing-behaviour",
+      "title": "Lesson 6 Refactor without changing behaviour",
+      "path": "lessons/06-refactor-without-changing-behaviour.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97"
+      ],
+      "newTools": [],
+      "verification": "mixed",
+      "sections": [
+        {
+          "id": "33a65c8d-9d89-45e2-8175-98d6bd43b23f",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "db275ed8-2a5e-4b4b-ad7a-52c690c4da2d",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "fb7602ee-9b96-4de7-9142-f84587700913",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "e9fe9223-aaf6-4d73-8c10-e14d1c31c8e7",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "63bf086f-c4a6-4c89-b8c0-db781973e6d4",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "8fea04ed-d192-4230-ac0c-28373d384274",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "cc9b8055-a775-455e-bb91-f6a9e9453d2a",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "b1da468c-7b58-4f42-b52f-09509b7499bd",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "73b316c7-111b-4426-b883-83c88ad2adf1",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "46ca9df5-5674-47cb-9d97-31d956d79ae4",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "d68e0009-d72e-4f37-a5fa-690a23f2153c",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "cb04a759-b804-49f8-9533-5eb7c11e0fb2",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "01122445-78cd-4351-9c8a-cef8de2047cb",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "ed3eea2b-b310-46f6-bf50-f57a19152ee4",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "f7257112-19ed-4067-b4fe-4d139d033771",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "1d383c51-9ce4-42ca-929a-e86a7a3e3bc3",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "3cbef4f5-f14d-475e-86c4-d0c135d8a97e",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "3a61ae78-83ca-4aac-acb3-721329c4fed8",
+          "prompt": "Which tests would catch accidentally leaving the dictionary at class scope, shared by all instances?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "abd789b6-66b6-4773-bc82-21f11ae50457",
+          "rendererId": "state-ledger",
+          "sectionId": "73b316c7-111b-4426-b883-83c88ad2adf1",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "instance-isolation tests and unchanged results for earlier traces.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 6 Refactor without changing behaviour",
+                "instance-isolation tests and unchanged results for earlier traces."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+      "slug": "07-build-a-repeatable-local-feedback-loop",
+      "title": "Lesson 7 Build a repeatable local feedback loop",
+      "path": "lessons/07-build-a-repeatable-local-feedback-loop.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90"
+      ],
+      "newTools": [],
+      "verification": "mixed",
+      "sections": [
+        {
+          "id": "c4546400-685e-45b2-b50c-628070d0e81a",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "8dd07e24-7788-4ba9-a76a-ed45fd70e09e",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "45b6a0b6-8453-4660-a823-8509b115008c",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "cfa62aef-1d71-48fa-b767-45573b854260",
+          "stage": "verify",
+          "anchor": "run",
+          "heading": "Run",
+          "role": "commands"
+        },
+        {
+          "id": "7d5e0d6e-fc53-4376-845f-74a921f7db94",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "28cdfb1b-9ad7-4297-b140-541ffc7eb427",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "ac96b24e-2a0e-4a47-ba30-f589e0948697",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "ece607cf-1d37-4e2b-91c1-767bb444d314",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "b86b0519-74ad-4f38-a155-9932fd687f84",
+          "stage": "verify",
+          "anchor": "milestone-demonstration",
+          "heading": "Milestone demonstration",
+          "role": "milestone"
+        },
+        {
+          "id": "0eb8915a-7125-4da4-bee2-50083ccecca2",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "6122cd30-eb1a-4682-a554-b786218026c9",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "6951e265-adbe-4e18-9db0-9a9b07141098",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "41e5c88d-a9eb-429e-8652-6ed65759216b",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "caf99883-d078-4949-b379-61c7ee7d01c0",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "90a9827a-91d4-4aa2-bc48-8b83487d4a10",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "5d2c8ee9-af81-4324-b674-9b598524998b",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "9de2646a-2e09-4fff-8e0a-9767d705e53a",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "94c9c505-9f79-4e1d-bf20-b045da9e8430",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "2095415a-ddbf-492d-b585-fc6671ed349b",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "026b7f8c-0727-4ff4-86f8-fb3f5181068e",
+          "prompt": "What can a passing public fixture prove? What can it not prove about concurrent requests, malformed inputs, or an unknown hidden test?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "825c50f4-78f0-4e3b-9d89-ec1968cdb45b",
+          "rendererId": "state-ledger",
+          "sectionId": "6122cd30-eb1a-4682-a554-b786218026c9",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "both test categories run locally, with their different responsibilities explained in your journal.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 7 Build a repeatable local feedback loop",
+                "both test categories run locally, with their different responsibilities explained in your journal."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "c930468f-6a06-4494-b545-86b7a78bc465",
+      "slug": "08-break-your-fixed-window-on-purpose",
+      "title": "Lesson 8 Break your fixed window on purpose",
+      "path": "lessons/08-break-your-fixed-window-on-purpose.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "7e0e5029-5fd7-43aa-b832-3d6ccc4dd2f7",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "9cd0aee2-c254-42ae-afca-3b03ca2d7d0b",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "08d128eb-994d-4a12-850f-deaeeec310ca",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "f593844d-9918-4af2-a655-6982bc7e6665",
+          "stage": "build",
+          "anchor": "experiment",
+          "heading": "Experiment",
+          "role": "task"
+        },
+        {
+          "id": "6deea115-7065-46ac-b36d-2769cf55ebcf",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "759aecc7-f8f4-494f-a1b4-03d727d9d75f",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "e140821b-d9e0-44a9-abb1-66240e16c01d",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "8b5902a1-10b1-4bd6-afaa-6df5b978ebcf",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "b68bdd10-30ec-4db9-8f3c-08c86930c2f1",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "90510817-bd3a-450d-8748-5d0e7229de80",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "47054287-7aa8-44a6-a784-0b7e5913e5ee",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "6ac51ea9-773b-4cfd-b90b-ad2eb0e8fca4",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "08a25210-c047-4e67-b890-96f094e65eef",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "0c29c0fe-ba7d-4746-a83e-bead1491cc86",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "33764fd3-9d28-435d-a64e-393e30b0723b",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "19854659-cad5-475b-8c3f-bab966e2249f",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "79efe311-a0e4-4cde-87bc-39d31fafbbe9",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "16914918-c7cc-4388-8fde-d6fa1661508c",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "a22e7ebe-157e-4f22-b884-222f0b90fae8",
+          "prompt": "What does “five per minute” mean to a product owner? Rewrite it precisely as either five per aligned minute or five in any rolling sixty seconds."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "844f976f-7e57-4b5b-a442-0831c988471f",
+          "rendererId": "state-ledger",
+          "sectionId": "90510817-bd3a-450d-8748-5d0e7229de80",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "ten admissions under fixed-window rules and a written statement of the actual promise.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 8 Break your fixed window on purpose",
+                "ten admissions under fixed-window rules and a written statement of the actual promise."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+      "slug": "09-enforce-an-exact-sliding-window",
+      "title": "Lesson 9 Enforce an exact sliding window",
+      "path": "lessons/09-enforce-an-exact-sliding-window.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "d565bc08-8e6f-4c32-afb3-09e0e68f49cb",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "254e4253-2b86-4e68-a1fb-e96e31fd5518",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "59fbb7a8-24ae-4d0e-b7e1-b99f01f57094",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "7f566473-1a7d-4e32-9635-c94897f92c92",
+          "stage": "understand",
+          "anchor": "worked-example",
+          "heading": "Worked example",
+          "role": "example"
+        },
+        {
+          "id": "fbf77b95-e616-4950-8c7f-c98ce5746148",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "353de223-25e1-4ad8-9519-85eb4425ed30",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "4f1a3469-2046-4970-9506-8b277f06b7bd",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "67a3cf72-6c64-46ae-9cd1-43fe3aecc90e",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "aaff7535-8de4-4867-b4bc-f0f6fd5fefa0",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "29739697-1cc9-4747-92cd-fdee7a8525c4",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "cc26ab48-ce32-41e6-ac3a-a792fb8c82b0",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "4ef6ebe5-69e9-4d7b-bc61-498e88d4547d",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "18227d99-0bd9-4b71-8ea7-3efac682bf3d",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "a1777a1d-ae96-4737-b7a8-259594cf3e42",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "bb99fc30-903b-451e-88c9-68cf18a94cfc",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "8e6b9572-5ff2-43b9-bcb8-dd4ecbbafdb1",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "21cf023b-958b-4b17-b9fc-cf3a445d4f54",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "5ab76f2c-d6e5-4ab0-951f-be6929d19afa",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "3fb9a8a2-7df4-4ef3-9a90-f23ecea558c7",
+          "prompt": "Why does this need more memory than a counter? For unit-cost requests and a limit L, why can each client's live queue be bounded by L?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "7744cee5-ca20-492d-aebf-93f6b9949552",
+          "rendererId": "state-ledger",
+          "sectionId": "29739697-1cc9-4747-92cd-fdee7a8525c4",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "retained queue values and rejection delays match the worked example.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 9 Enforce an exact sliding window",
+                "retained queue values and rejection delays match the worked example."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+      "slug": "10-trade-exactness-for-smaller-state",
+      "title": "Lesson 10 Trade exactness for smaller state",
+      "path": "lessons/10-trade-exactness-for-smaller-state.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "37f039f4-fd39-41b0-8e10-dd3b0efaaccf",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "c22452a9-cc2e-4492-b0ec-16b3612354e3",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "35d469cc-9ee3-4740-9026-bf04b95b18bc",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "1e0dc17d-8256-4f03-b971-99a7cc7f3263",
+          "stage": "understand",
+          "anchor": "worked-example",
+          "heading": "Worked example",
+          "role": "example"
+        },
+        {
+          "id": "7907c4f6-a8af-4e3d-8877-b97b54eec33d",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "33156555-871b-4c88-bc8f-8730fb550be8",
+          "stage": "build",
+          "anchor": "retry-exercise",
+          "heading": "Retry exercise",
+          "role": "task"
+        },
+        {
+          "id": "ab718271-a3c0-4669-95e3-d356b5d8757f",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "f7572df0-b65a-49fd-ba95-18b8029a27e8",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "9023ae7e-481b-4f23-9acb-d7a31fdb25ef",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "b8363fdd-674a-49d4-a034-1ad8209ea116",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "d01bff10-dca6-421b-9364-b8b34868541f",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "bc500caa-f5a0-4504-8ad5-c6fdfaac61cc",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "aab9960e-49a3-4b87-a9d2-e56e8a5d3150",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "cb2bd25f-9d43-4765-8234-7b094a4b6f1d",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "56da99ed-6b1e-487a-ad75-a669d006d1cc",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "25bdc52f-d2dc-4472-be4d-aeafd2f95e14",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "fefd6d23-ef40-462c-8b3f-e8695c257841",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "8e8cd6ef-0e64-4fec-996a-0d48e7bab720",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "cb2194a7-5008-499f-bdd4-6ccadb5e1b5c",
+          "prompt": "Construct one trace where the counter underestimates live usage and another where it overestimates it. Keep the exact sliding log as your reference implementation."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "13ee6561-dcaa-4b7a-a5c6-743a17ce7aea",
+          "rendererId": "state-ledger",
+          "sectionId": "b8363fdd-674a-49d4-a034-1ad8209ea116",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "a comparison table showing both overestimation and underestimation.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 10 Trade exactness for smaller state",
+                "a comparison table showing both overestimation and underestimation."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+      "slug": "11-build-a-token-bucket",
+      "title": "Lesson 11 Build a token bucket",
+      "path": "lessons/11-build-a-token-bucket.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "306b116f-2ce6-4aba-ba2d-9dccedcf6c4b",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "f7fffc41-6e27-4a3b-b173-20c25c67f412",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "ef6697b0-f5fc-4ee7-8fcb-3ae8ac35e459",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "580e9149-0b9d-4722-840b-77b61501d4e0",
+          "stage": "understand",
+          "anchor": "worked-example",
+          "heading": "Worked example",
+          "role": "example"
+        },
+        {
+          "id": "ab96356b-8f1c-48e3-a382-5ad00967e6b5",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "44c3d9a0-93cb-4656-a28e-9c53b2eb67d6",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "adf074b6-78ba-41d0-88d4-38dce1f9d17f",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "cebee856-2588-45d4-90af-b5ec2d468e3c",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "909da374-8bb3-4002-af1b-da1e9a0e9222",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "5fcc2982-59d9-4eb1-8790-571f5c9e8a32",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "1844f212-a557-4536-830c-396df83e89c5",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "41d2ffeb-f880-4298-a7ac-efca8c02e39e",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "6575994e-f84c-4683-bb94-ff7df0ac0010",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "4c988715-c798-4caa-8d27-9e19f273fe32",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "856fc620-dd2a-4460-bbf1-483aa28b9a74",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "b0cc7698-38bc-4e9e-af7d-6602d5271e2a",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "2ccb9530-9ffd-4535-811a-9fc1eaa4cf79",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "4a24c6ee-2510-4bbe-9777-1094506dfb1d",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "2bf7975d-143b-4cf8-829b-1c34ec336036",
+          "prompt": "Capacity controls burst size; refill rate controls sustained usage. Which changes if the app needs to permit larger page loads without increasing its long-term request budget?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "30d74c57-e5c9-4a70-ba7b-6ce836b763e0",
+          "rendererId": "state-ledger",
+          "sectionId": "5fcc2982-59d9-4eb1-8790-571f5c9e8a32",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "the long-idle call begins with no more than five tokens.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 11 Build a token bucket",
+                "the long-idle call begins with no more than five tokens."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+      "slug": "12-charge-different-amounts-for-different-work",
+      "title": "Lesson 12 Charge different amounts for different work",
+      "path": "lessons/12-charge-different-amounts-for-different-work.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "865e4098-0115-4e5b-9c28-4ff099907278",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "dda5c16c-924d-4c57-be4c-a87eb6b34365",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "f1b58a82-cd91-4668-a7b0-9454be22f00b",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "c58210e5-1a01-47cb-b003-6dd496dfcbd8",
+          "stage": "understand",
+          "anchor": "worked-example",
+          "heading": "Worked example",
+          "role": "example"
+        },
+        {
+          "id": "bccaec16-4dfa-49b4-9022-9427f2ae8c7e",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "ea0ff14c-9ffb-4c93-a8b9-1a06982fb921",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "d38baa85-c480-4c44-a8e7-bc52ff4152c6",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "3176086f-5682-41c0-8561-b58a04e4a10c",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "4b0efb85-643a-45ae-bf4b-0f151599c383",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "9a889248-4510-4f01-8d61-72d8804efe96",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "bb4a7444-23ef-4284-bb2d-4085578d959d",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "6ac27003-31d1-472e-9d99-3cf96d203305",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "c16b6e5e-5e27-4eb3-ab19-bfb54aa5bc0d",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "6664179d-0683-4c8f-84c6-59e7b4a4258b",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "f4bb84e1-df41-4117-ab7a-f488788fa46f",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "551adb21-90dd-45b3-8cd0-b892d0a1b361",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "b26a7b8f-fd97-44ed-af0b-4a2254660dc1",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "74087c0d-372b-4974-ac27-886c10778bab",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "c7ed5508-0052-4a62-b337-0a45fb27cbe1",
+          "prompt": "Should failed downstream work refund tokens? Describe the abuse and accounting consequences of each choice. For this course, admission consumes quota even if later application work fails."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "daaa3956-9999-4765-861d-79b8ae84dae6",
+          "rendererId": "state-ledger",
+          "sectionId": "9a889248-4510-4f01-8d61-72d8804efe96",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "the weighted trace in the lesson and invalid-input tests.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 12 Charge different amounts for different work",
+                "the weighted trace in the lesson and invalid-input tests."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+      "slug": "13-build-a-leaky-queue-and-observe-backpressure",
+      "title": "Lesson 13 Build a leaky queue and observe backpressure",
+      "path": "lessons/13-build-a-leaky-queue-and-observe-backpressure.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "7f4ef7b8-655b-409c-8acb-22f1d4cc84f2",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "05cc9778-52c6-466d-82b9-71cca4db8499",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "2dca96df-7628-4f6e-a502-a2fed1736023",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "6ea729be-e531-4415-aad1-50c3e56d0ca0",
+          "stage": "understand",
+          "anchor": "trace",
+          "heading": "Trace",
+          "role": "example"
+        },
+        {
+          "id": "24316d59-a76d-4417-8587-1bf07f42efdb",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "a84895c3-50e0-4c29-a46d-b0db0e5d734e",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "09056019-26b3-48d5-a5f7-14232b0b1cf3",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "eb30c596-e1cc-4b0b-9aaf-93bc5568a6cb",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "fb89d8c7-4a1d-4a2f-bc6c-2f72cec719af",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "a0d9b330-52bb-4b0f-891a-e8b0e46e2d9e",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "f83e787d-645d-4eb9-9a80-0f206a214720",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "75cd8a40-078a-4661-a921-b2ea4413f116",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "568092a1-b50b-427e-916f-b67cc1016de3",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "d74b7e71-e728-4d84-b29d-4038b683f2d9",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "e7a5affe-d3fe-43e6-a7f0-9ec71529f611",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "90e0e92b-82e6-4080-9512-defea8395c5f",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "1cea65bf-09f9-4fd0-ac2a-b17d667a5557",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "1e4f01d3-b6a2-4834-9533-8e3b8f2a7c0f",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "53c9e356-a0ad-4d6f-a960-e0f87b46b458",
+          "prompt": "Why should an HTTP request not hold a worker asleep for a long queue delay? Design a job-ID response and polling endpoint as a stretch exercise."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "6ceec768-8a74-4c6d-935a-35961e23a236",
+          "rendererId": "state-ledger",
+          "sectionId": "a0d9b330-52bb-4b0f-891a-e8b0e46e2d9e",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "queue capacity counts only future reservations after the drain step, and the fifth request gets delay two.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 13 Build a leaky queue and observe backpressure",
+                "queue capacity counts only future reservations after the drain step, and the fifth request gets delay two."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+      "slug": "14-compare-algorithms-with-one-experiment-harness",
+      "title": "Lesson 14 Compare algorithms with one experiment harness",
+      "path": "lessons/14-compare-algorithms-with-one-experiment-harness.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "b934476a-e975-4b4a-b720-cf889656c2f3",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "f72eb74e-59a9-4fde-a0eb-77a563770334",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "8b57daed-f5c3-4f6a-b3fd-1704de2e35b6",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "e58787f2-4198-4be9-b539-a51101f43028",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "7ac6db7c-a3f3-42d6-a6a4-51cc96eee313",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "648ac5f4-40d5-4181-822d-b8051245f1c2",
+          "stage": "verify",
+          "anchor": "expected-conclusions",
+          "heading": "Expected conclusions",
+          "role": "acceptance"
+        },
+        {
+          "id": "c95e95a6-3662-4285-9171-e4626b6e9c48",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "2870fe89-05e2-42a4-9714-c695e69ff16b",
+          "stage": "verify",
+          "anchor": "milestone-demonstration",
+          "heading": "Milestone demonstration",
+          "role": "milestone"
+        },
+        {
+          "id": "a36b5f7c-87be-4914-b94f-3a7aa42e9cca",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "0b0e616a-c47d-4a97-ae96-9f0dc77799d5",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "553a58c7-b259-4871-994e-5a1b4be31f33",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "d26197c0-0be9-4f93-ba18-5468dfa7b573",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "b9c89c88-b0c4-408c-8c52-bdf9b293082f",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "36bdc6cb-5131-4e8e-85e5-ad846f30ab2c",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "6d5e3b90-2cd1-4ddb-9457-b09ebff541de",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "4425bdd2-9746-4eb1-97ed-27cc5cfbbe0f",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "c71ed37a-cd33-47e0-978c-29a55f1622a9",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "fcb7bf97-32a8-40f3-af99-3f930a4ef5d9",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "df020834-2226-4e00-9dba-8a330f0ddf31",
+          "prompt": "Choose an algorithm for search, paid quiz generation, and a single slow email sender. Support each choice with an observed trace."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "304bf6ef-8333-4127-a839-69d3cdb2e8ed",
+          "rendererId": "state-ledger",
+          "sectionId": "0b0e616a-c47d-4a97-ae96-9f0dc77799d5",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "four workloads, reproducible inputs, and three short product recommendations supported by traces.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 14 Compare algorithms with one experiment harness",
+                "four workloads, reproducible inputs, and three short product recommendations supported by traces."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "09e8e556-f76d-404c-b088-9cc9c2504584",
+      "slug": "15-separate-identity-and-policy-from-the-algorithm",
+      "title": "Lesson 15 Separate identity and policy from the algorithm",
+      "path": "lessons/15-separate-identity-and-policy-from-the-algorithm.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "50506d40-5fe2-42d0-b395-03ba717fce83",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "4c5f8545-dc40-486e-a40f-aece3daca443",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "8e77f278-6346-422a-ba97-7da1715d0d56",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "0a74df83-c946-4355-bea4-3815e8a0b75f",
+          "stage": "understand",
+          "anchor": "course-policy",
+          "heading": "Course policy",
+          "role": "explanation"
+        },
+        {
+          "id": "bba1c6cd-5d8e-4449-a003-b743b1c86e11",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "cdc0a74c-b290-4d37-b863-b9d5df81f494",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "0e250b46-e8a9-40d7-bda6-5208e2295fc1",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "c8f55832-2f9f-4942-856f-6cfed937f273",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "b1a6b15a-6132-4505-be81-b3a3ca933778",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "09cf1f21-a1dc-4189-8d0d-dae6d4e345f8",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "a11a7da4-aaa1-485c-b4c7-e1b6b56a2373",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "ec1cba9c-c9cf-428b-b19f-44745f395bd5",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "1f062965-3b98-42a1-baf3-01c5cebd6828",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "ff4876dd-0125-40f8-98fb-99533390658b",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "bf54d3ee-492e-4414-8781-6884f40cdcd6",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "299a1a6b-7c42-42d8-bdf8-e6954554eb8c",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "f603e392-059b-492c-b9ad-d426b6fd3ba2",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "d5b123bc-0650-4cd2-bc91-7429fe39ba57",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "6bc9012d-e6c0-4605-8370-32d71408187a",
+          "prompt": "Why does a client-supplied plan header work in a toy fixture but fail as a real authorisation boundary?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "fb685b1c-1ec9-40b7-afa6-65bcfeb98e98",
+          "rendererId": "state-ledger",
+          "sectionId": "09cf1f21-a1dc-4189-8d0d-dae6d4e345f8",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "query strings cannot evade a route's allowance and callers cannot promote themselves.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 15 Separate identity and policy from the algorithm",
+                "query strings cannot evade a route's allowance and callers cannot promote themselves."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+      "slug": "16-combine-user-and-shared-limits",
+      "title": "Lesson 16 Combine user and shared limits",
+      "path": "lessons/16-combine-user-and-shared-limits.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "d770bf2e-2da7-4ed7-8193-a3376f061de6",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "b677a23b-ea8d-4ca4-8b54-b2e8d4d4e83c",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "7663c014-85f1-421a-aac9-7c69da9cb7ce",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "6e3f17b1-a274-4e01-8ffa-081e9327310a",
+          "stage": "understand",
+          "anchor": "trace",
+          "heading": "Trace",
+          "role": "example"
+        },
+        {
+          "id": "8da9b133-4bba-41f3-88c7-655270307d66",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "f8c627d9-f478-4815-93eb-b844bf501ce3",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "c1d65e48-5955-4aae-a925-72fda7fd98e5",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "7e74b3f5-d062-4337-b4d2-6b52de027a8e",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "451c421b-9b44-4c3a-ae9a-661377c06149",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "aa8d4b5f-9b91-47aa-a3a6-cfee95b09cc9",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "65ba6095-919c-4874-98f8-872e892df8e8",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "8b3980c2-03d8-464b-8246-a30daf68f3b2",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "e7c15e85-3c17-4f10-acd7-f476f56ed3f8",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "85fc87b5-3c4b-4b52-af22-f440b33d652b",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "e1f67616-bedd-4438-800c-b2c1a84baba4",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "5d29da97-3a4f-450a-b1b8-a2604da02b9d",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "274deb3a-7a09-4cd1-83bf-29d1dc835374",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "9559033a-6c16-4ef4-b84d-ce229bb7528c",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "c0600d63-8120-4c2a-9494-9aac56360b02",
+          "prompt": "Counting all attempts is also a valid abuse-control policy. How would its results differ? The original tiered fixtures appear to count attempts differently; keep that exercise's compatibility behaviour separate from this course contract."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "f797b5e4-7d22-4856-bfff-0969b6ab4f49",
+          "rendererId": "state-ledger",
+          "sectionId": "aa8d4b5f-9b91-47aa-a3a6-cfee95b09cc9",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "one rejection cannot partially consume accepted-work budgets.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 16 Combine user and shared limits",
+                "one rejection cannot partially consume accepted-work budgets."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "cdee5174-f8fe-4460-b269-82b4301ededf",
+      "slug": "17-clean-up-old-state-without-giving-away-quota",
+      "title": "Lesson 17 Clean up old state without giving away quota",
+      "path": "lessons/17-clean-up-old-state-without-giving-away-quota.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "8c808db8-9141-4616-b111-1be42a3fcb42",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "49acaee9-be58-4c83-b618-0f883e2c8158",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "16e2aa9e-86c6-4820-8bf3-2ed377b6da6c",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "ca80ba85-6119-419e-896c-e953d068faeb",
+          "stage": "understand",
+          "anchor": "worked-example",
+          "heading": "Worked example",
+          "role": "example"
+        },
+        {
+          "id": "7a8d08a7-f85c-4bc6-9dd0-bed5a95a4fbc",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "fb5191fe-3916-4968-a745-e52e879c30c8",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "16ef6748-c1e0-4084-bbdb-565fc654e191",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "3a8a2279-39ba-4de2-9fe9-177a800a069c",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "87b42055-9525-4908-ad03-6f844c3c719f",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "04605e06-9028-48a2-b75b-d5a32715a4b6",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "88bb1c9a-0f6b-4738-bcb1-ff7dd26b0ae5",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "d5efe648-6756-4926-af30-227222b49ac1",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "890f96ff-3b13-4c5a-a2ec-f4350eed2dcf",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "491087ef-d6cc-44f5-9125-635f19b98d80",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "1dbe3a00-3414-43f4-afde-7ce60a79c431",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "0f1acecd-414a-4420-837d-a0e5fd6355e1",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "38d37d46-30bb-4bb9-8dfc-44614af5e668",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "71614b5a-168a-4f29-a457-ee9e95e91c59",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "fa65c881-a807-4f37-87e9-d170b962aff4",
+          "prompt": "What happens if attackers constantly introduce new identities before they expire? Add a configured state limit and document whether reaching it rejects new keys or uses a conservative fallback. Evicting active keys blindly grants fresh quota."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "bdc0660d-bbbc-47c7-99e6-342541a31c9a",
+          "rendererId": "state-ledger",
+          "sectionId": "04605e06-9028-48a2-b75b-d5a32715a4b6",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "equivalent decisions before and after cleanup, plus a recorded decrease in inactive keys.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 17 Clean up old state without giving away quota",
+                "equivalent decisions before and after cleanup, plus a recorded decrease in inactive keys."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+      "slug": "18-make-concurrent-decisions-safe",
+      "title": "Lesson 18 Make concurrent decisions safe",
+      "path": "lessons/18-make-concurrent-decisions-safe.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "e0436892-b510-48ac-8d4b-f805605349fe",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "393c39e3-2335-4cc8-9570-c9330ea6a9e2",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "cdb47f13-bab5-4fa0-bea1-000c68759239",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "fedbdb22-a9d5-4bec-9d7f-dbe7f69a17e1",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "be05ab9b-ba34-431d-9fa8-140169ead1f0",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "08276775-5248-4933-a387-649bb1788d36",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "23aed436-eb1a-4d83-9df1-4bfea30637b9",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "e386fe37-1ace-4f9d-af32-8aede7b7c64b",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "8b3acdc8-45ac-45b6-91ac-4b4d9140ded5",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "efa456d5-d31d-4174-a8ec-a9671c01626c",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "49ce0def-7c2d-40a8-adf7-bbf6c9c39aec",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "e81e4d08-c893-46bf-8c41-98f65a5dfda9",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "4ebdda30-e47d-435d-a028-5f3215e5f5c5",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "05334bd8-d790-4833-9f86-7be69e89ec51",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "a79e99dd-000f-4890-9259-8d8704338aa2",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "7bfcae3d-bc4c-479a-95b4-b191c3c84b95",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "f711520d-9ce9-4b97-ba86-a014256d2c42",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "0b46f594-394b-469a-a0e8-275d038aab3c",
+          "prompt": "Why does this protect threads in one process but not several independent server processes? As a stretch, compare a single lock with striped locks; keep multiple-policy lock acquisition in a consistent order."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "7e123937-a7bf-430a-93e5-886a93fe1725",
+          "rendererId": "state-ledger",
+          "sectionId": "8b3acdc8-45ac-45b6-91ac-4b4d9140ded5",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "five successful admissions out of 100 attempts at frozen time, plus a deterministic demonstration of the unsafe version.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 18 Make concurrent decisions safe",
+                "five successful admissions out of 100 attempts at frozen time, plus a deterministic demonstration of the unsafe version."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+      "slug": "19-serve-a-real-http-request",
+      "title": "Lesson 19 Serve a real HTTP request",
+      "path": "lessons/19-serve-a-real-http-request.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "e0d42125-772d-4a27-90b5-8289cef9b962",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "b78b07ad-2a37-49d6-845d-c55fe08cda9f",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "06a3be74-a9f4-47af-aab8-9e171de8edd0",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "0e4a057c-ca52-4b34-844b-ed96573141ed",
+          "stage": "understand",
+          "anchor": "response-contract",
+          "heading": "Response contract",
+          "role": "explanation"
+        },
+        {
+          "id": "b5e033b4-9d59-4b9b-b057-fd72e35f9ad0",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "3db2c854-0352-476b-bd29-a061ab7f9650",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "a77d4f56-b4f0-40e4-8406-0dcc84449f72",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "a36e862c-03cc-4d65-8dc9-255d9d0cc8e7",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "cd8b297a-7725-4dc6-926e-7ef1a13ff91a",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "0a1b0ffd-6faa-42f6-bf40-4a123ce30f1f",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "22ff6ca7-4f37-470f-86b3-82ed7e3a11d3",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "549d161f-8e43-4ab1-b930-3d11e89bd3c7",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "4df72706-f0d9-4c4f-820a-551986f2b588",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "d6280ba4-34f0-4bfb-8e98-2abfc037a5d5",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "3e055214-f960-4968-b479-325a0d41c178",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "11e0ea7f-334d-4ac5-8d56-37c0bf9c4a5d",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "e6dbe869-f879-45f0-9ffc-7a1cdd92626c",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "23731cbf-c26e-4f75-8ddd-95af84a03036",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "8dbedaf8-2e29-4ab9-97af-477d81d3b6dc",
+          "prompt": "What can your limiter protect once a request reaches the application? Why does it not by itself solve network-level overload?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "9545e1be-ecd7-4cb2-af3d-0b17b73b4157",
+          "rendererId": "state-ledger",
+          "sectionId": "0a1b0ffd-6faa-42f6-bf40-4a123ce30f1f",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "actual localhost requests receive the expected status, body, and headers.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 19 Serve a real HTTP request",
+                "actual localhost requests receive the expected status, body, and headers."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "de919603-d01e-4178-929f-202b61060e43",
+      "slug": "20-build-a-client-that-behaves-well",
+      "title": "Lesson 20 Build a client that behaves well",
+      "path": "lessons/20-build-a-client-that-behaves-well.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "a4c04047-6dd3-41ce-b6b4-b10a61c1c971",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "e334cc8c-709e-4bf8-93b3-a603ecb9fc4e",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "db936587-23bc-4cdc-a24c-49b55dbcd0b5",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "d2234fa7-b44d-4e18-8cb8-1b2b8ea33b0a",
+          "stage": "understand",
+          "anchor": "example",
+          "heading": "Example",
+          "role": "example"
+        },
+        {
+          "id": "282a81fd-a2a9-461e-b816-34a076a7d3e7",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "8e36bb5c-90b4-4dac-b9b6-d0459f3f7e1a",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "5afda2a4-bb6a-4e3a-aaec-f96174ad0a7e",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "2d69f7ff-faa0-4de0-bf07-8bb523379e26",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "9b2a02ab-8e10-4402-a524-0deb3ea7f9d0",
+          "stage": "verify",
+          "anchor": "milestone-demonstration",
+          "heading": "Milestone demonstration",
+          "role": "milestone"
+        },
+        {
+          "id": "aca20ef0-f29b-41cf-960b-fff7cd78720a",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "76e2663a-912a-40f3-be98-1556a0fef700",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "dab63bae-d03f-4528-ba7b-db8e7a8112f8",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "5ed09686-3edc-49cc-91ca-eb66c3301aa5",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "1f52f578-ba86-4c4d-b732-8c90f94fbc2f",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "1dcc8ede-405f-438f-81a8-619087908daa",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "3ad2c9d0-0af5-4d03-8494-3bb2dc8fa318",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "ccbe623a-b61c-40d9-8c73-b13121a37baa",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "fe36730a-c204-4828-a20b-c61fd975059c",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "25cf6847-cbfb-44bf-9fd0-d32fcfc07add",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "c9ee0d71-b8dd-41ce-817c-bb22f234c052",
+          "prompt": "What is the difference between throttling average arrival rate and limiting simultaneous in-flight work? As a short lab, use a semaphore to cap two concurrently executing expensive tasks, independently of the rate limiter."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "b8d45a74-b553-425f-871a-66714eac6eea",
+          "rendererId": "state-ledger",
+          "sectionId": "76e2663a-912a-40f3-be98-1556a0fef700",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "no real sleep in the retry unit tests, and no retry before valid server advice permits it.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 20 Build a client that behaves well",
+                "no real sleep in the retry unit tests, and no retry before valid server advice permits it."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "17f0dd83-1024-48df-8681-92e6309609ad",
+      "slug": "21-prove-that-local-memory-is-insufficient",
+      "title": "Lesson 21 Prove that local memory is insufficient",
+      "path": "lessons/21-prove-that-local-memory-is-insufficient.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "de919603-d01e-4178-929f-202b61060e43"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "860b6a5c-8a2c-4282-805a-5786b26c50c6",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "8b75c1e0-ed43-49c4-bacc-28404be692ad",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "42f4ba32-cb96-48b0-8bed-13373ba2a2b2",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "bdcb705c-0055-4f42-aff4-b93909c410a6",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "6fca57ce-d052-4d8b-8fdb-8966bd0cd759",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "d6d0749c-b1ea-47f6-a1b5-2d547ca56f80",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "d0ea1e6a-2e53-442b-93c4-2d3642cdac1e",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "26d96de2-83da-4cab-8d7f-b9695929c4e4",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "6cf95dee-ea53-44cb-a53a-9804ae504245",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "bc5b8456-1a50-4e77-b617-5a41678b16f4",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "eb12a417-f19f-40ca-bdde-6b1b8eef63b1",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "c238afcc-8250-48b0-8443-6dadaef45a25",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "445b401c-0453-4083-97b3-3203911a46ec",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "572e71e0-e3de-4c9d-afb2-3cd61b5327cd",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "30bb4bee-9bc5-4875-a93a-c4eb5fd0c994",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "bf0c4a64-352e-43a6-9f53-cc7ac907a75f",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "ab9b6cfc-1d35-4308-9fc7-23a7fa2ea93b",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "32640d04-ab06-40cb-8e5e-df67e75e4822",
+          "prompt": "What guarantee could you make if each of the three instances received a fixed share of the total budget? What happens when one instance is idle and another is busy?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "f3ceadeb-e037-4baa-8443-dcf846b1e72b",
+          "rendererId": "state-ledger",
+          "sectionId": "6cf95dee-ea53-44cb-a53a-9804ae504245",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "a before-and-after admission count of fifteen versus five.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 21 Prove that local memory is insufficient",
+                "a before-and-after admission count of fifteen versus five."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "9d2da8b5-12ce-4365-8268-1fe988362a52",
+      "slug": "22-implement-an-atomic-redis-fixed-window",
+      "title": "Lesson 22 Implement an atomic Redis fixed window",
+      "path": "lessons/22-implement-an-atomic-redis-fixed-window.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "de919603-d01e-4178-929f-202b61060e43",
+        "17f0dd83-1024-48df-8681-92e6309609ad"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "fa07e3f3-d4b1-4a82-b8f5-fded05c4c1a3",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "8d816250-9793-4270-b0e2-ba41792c28e4",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "218ad16a-3e64-47ab-9032-ca77b49b9054",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "4f0fed01-a246-4769-b3e4-238cac34dcc5",
+          "stage": "build",
+          "anchor": "setup",
+          "heading": "Setup",
+          "role": "task"
+        },
+        {
+          "id": "2d45cb29-8fd1-4f11-bdf4-ab35bc37d8d1",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "2320a47e-4475-4e2e-a4a6-2204371b1aa3",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "688f7ba8-0b79-441d-ba8e-3c3a6463ac2f",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "27e5043c-7a88-4f25-afd2-4e16359cb1bc",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "733d9095-06ba-4cb9-99a4-c8872d2e704e",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "42447bdc-5046-457f-8813-a36905d44263",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "38ab4922-688a-4540-9009-ca23605375bf",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "4bfebdcc-8706-4242-9a1c-6e0c08ea9de8",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "ba8c7a36-cd94-474f-aadb-f8eddc13df28",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "9feb7158-8e00-47ea-b51b-d5c4128b5ffc",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "2f6de6d4-466d-47c7-8501-e2fcb19f2385",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "75ba0d5e-13df-4fa9-a63d-9a562cf53ff9",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "bbbfb093-a1ee-444b-8b6c-8b638dc4a698",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "c6188f06-364a-46ba-b5c7-747b155263ac",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "35a7c13c-559d-4f47-8abd-6e421e3deab6",
+          "prompt": "What can happen if a process increments a count and crashes before sending a separate expiry command? Why does atomic execution not mean failed scripts automatically roll back earlier writes?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "7fb81c52-c3fa-4c7d-b6d6-f58b11515386",
+          "rendererId": "state-ledger",
+          "sectionId": "42447bdc-5046-457f-8813-a36905d44263",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "two independent Redis clients share the same fixed-window state and stale keys expire.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 22 Implement an atomic Redis fixed window",
+                "two independent Redis clients share the same fixed-window state and stale keys expire."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "43e3e0c6-c4e3-40d4-a9f7-f5f1794d0f19",
+      "slug": "23-move-the-token-bucket-to-shared-storage",
+      "title": "Lesson 23 Move the token bucket to shared storage",
+      "path": "lessons/23-move-the-token-bucket-to-shared-storage.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "de919603-d01e-4178-929f-202b61060e43",
+        "17f0dd83-1024-48df-8681-92e6309609ad",
+        "9d2da8b5-12ce-4365-8268-1fe988362a52"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "74dc0237-d966-47d7-a722-0165d4183318",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "7eaf1d7d-982b-41e2-ac63-178b5154663b",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "b705d2ab-43b4-4777-a9c6-d461f24cbdd2",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "a0db00f2-87cd-4d08-8da3-7d04c0531f6c",
+          "stage": "build",
+          "anchor": "numeric-exercise",
+          "heading": "Numeric exercise",
+          "role": "task"
+        },
+        {
+          "id": "68f09e2a-2434-42d7-b276-b962e2e0cb63",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "a06d8193-4116-46da-ba24-7b19d094643d",
+          "stage": "build",
+          "anchor": "expiry-exercise",
+          "heading": "Expiry exercise",
+          "role": "task"
+        },
+        {
+          "id": "ebe061d3-0bee-4f8c-b33c-33dfcbfe5786",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "5ac5b62f-3eeb-4c1b-9278-3e785e425be8",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "c5f4bbd6-3430-4e2f-9fbe-849bf30d6d9c",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "725842a5-8f46-40c0-8f22-1aa793555044",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "f67ad865-42ac-4704-a7e5-bc90f6379d85",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "0b2fd42a-2ea3-4752-8699-04b837da385f",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "70bb2e30-6d6a-405d-b5e2-2c06aaaf6e4e",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "13f56c93-f176-4650-9dff-25c054ac5a45",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "48f2c58c-a7d0-4731-b83e-3a758a4658f3",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "c96170ba-c55a-4a58-8b77-d28fa14a00ec",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "d410f323-b07d-40ab-81a7-fcb9934e9849",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "6359818a-3db2-41a1-b278-6f1e474fb92f",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "16396f38-edd5-4b16-9cde-68c69d6fa4eb",
+          "prompt": "Why does an application-side pipeline reduce round trips without necessarily making a conditional decision atomic? How would you test precision loss after thousands of tiny refills?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "5451993a-9676-472c-afd7-7635e1a42c93",
+          "rendererId": "state-ledger",
+          "sectionId": "725842a5-8f46-40c0-8f22-1aa793555044",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "matching deterministic traces and correct weighted costs under concurrency.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 23 Move the token bucket to shared storage",
+                "matching deterministic traces and correct weighted costs under concurrency."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "b6d13369-1ee2-436e-8a18-2f95ee4570e9",
+      "slug": "24-decide-what-an-outage-means",
+      "title": "Lesson 24 Decide what an outage means",
+      "path": "lessons/24-decide-what-an-outage-means.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "de919603-d01e-4178-929f-202b61060e43",
+        "17f0dd83-1024-48df-8681-92e6309609ad",
+        "9d2da8b5-12ce-4365-8268-1fe988362a52",
+        "43e3e0c6-c4e3-40d4-a9f7-f5f1794d0f19"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "f9ac590e-b5be-45f1-89c8-96356a7f64a2",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "06fc106c-147b-40da-93ee-6d906a98d435",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "6791764c-6b73-4c0b-bf3b-3e80cb0526dc",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "4fbb525c-048f-47f2-80fd-ed626bfd8566",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "0e2f65b9-e651-41d2-a62b-34eb3aff7f25",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "7445ff09-aa83-400d-8510-2a49a9d3ac0f",
+          "stage": "build",
+          "anchor": "circuit-breaker-exercise",
+          "heading": "Circuit-breaker exercise",
+          "role": "task"
+        },
+        {
+          "id": "8a1c21b5-537e-49cc-a685-66cefd095eef",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "844b594d-d465-4778-8e3f-43f0c745af00",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "bc3e1494-cba0-4c0a-9b65-081826a96db3",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "ffd216db-130b-4cd8-8c4c-1360a4a94591",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "415ec7f2-19e9-4922-a8b7-d91515f0a05c",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "a2c7ff69-9395-49ac-b8ce-e2f83040d246",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "6cb4ece9-b728-40b8-8533-92718d932bdc",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "743f2221-ed9f-4438-94e4-a7afdaec9eae",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "ecef3fa5-abdd-4b1e-b5c6-05ac8169b33d",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "e9b547be-cb95-4214-a10d-5dbf907690eb",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "3b52b177-372d-4024-8b55-176cdb7db449",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "c65253bf-f1ff-4af4-a6fc-061389a5de49",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "3605f05a-8aa1-4b5c-9c3d-1b3acb65b2dc",
+          "prompt": "Which customer harm is worse for search, quiz creation, and a login endpoint: admitting excess traffic or rejecting valid work? Document your answer per operation."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "e00042d2-0374-411c-a93a-cf04f30de953",
+          "rendererId": "state-ledger",
+          "sectionId": "ffd216db-130b-4cd8-8c4c-1360a4a94591",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "all requests remain bounded by deadlines and fallback admissions are identifiable.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 24 Decide what an outage means",
+                "all requests remain bounded by deadlines and fallback admissions are identifiable."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "263c0598-3ae2-4f6c-a434-add1b2540d35",
+      "slug": "25-handle-duplicate-operations-deliberately",
+      "title": "Lesson 25 Handle duplicate operations deliberately",
+      "path": "lessons/25-handle-duplicate-operations-deliberately.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "de919603-d01e-4178-929f-202b61060e43",
+        "17f0dd83-1024-48df-8681-92e6309609ad",
+        "9d2da8b5-12ce-4365-8268-1fe988362a52",
+        "43e3e0c6-c4e3-40d4-a9f7-f5f1794d0f19",
+        "b6d13369-1ee2-436e-8a18-2f95ee4570e9"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "6f5f5d17-f2a5-4ceb-b967-71f1bc376e8d",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "1dc65ea3-8b52-46ab-946a-a7c6872de953",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "91b2a0d0-5403-488a-825c-7cb02d527443",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "296e408d-04b9-4f6f-8c88-5950cc0dfc07",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "99ed3285-39d0-4fdb-8bfc-60e6771cf267",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "075afb6f-6d23-475e-a7ba-bf6a5205190a",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "509e42fb-9b95-43f8-9c7c-7183574f2e63",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "dc21acfb-d57b-4aea-8b39-e29376547427",
+          "stage": "verify",
+          "anchor": "milestone-demonstration",
+          "heading": "Milestone demonstration",
+          "role": "milestone"
+        },
+        {
+          "id": "0d9ded84-f872-46cf-a886-457192bd45d5",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "d34a1d0b-6104-47f8-9018-e262f457bf59",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "560f938b-e45d-46fd-9e8b-b908adeb550b",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "45feb754-9794-4e06-8867-fc2946984c0b",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "5d69c041-f4ca-4e6b-951f-f81098972125",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "f99f8ed3-747b-481d-8ffd-59f6eb9e658c",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "3d415ef9-96e2-44c9-808e-9f3f2e5b68e0",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "52ebb4ec-aaf0-43f5-927e-7d1e9e7166ff",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "7a6922b2-be17-4a4c-859f-84db33f21541",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "a81e34a9-f069-4895-a951-8152a9369909",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "39c6d739-9866-44de-94d1-de71a98342d1",
+          "prompt": "Draw the failure gap between “quota admitted” and “job persisted.” Propose an application-owned operation state machine: received, admitted, job created, completed. Identify the step that needs durable coordination instead of claiming exactly-once execution."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "fb00e078-8583-4cb6-8ef7-ca558dfce20d",
+          "rendererId": "state-ledger",
+          "sectionId": "d34a1d0b-6104-47f8-9018-e262f457bf59",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "one charge, repeatable result, conflict for changed payload, and documented retention expiry.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 25 Handle duplicate operations deliberately",
+                "one charge, repeatable result, conflict for changed payload, and documented retention expiry."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "48ed44de-2ae5-43e2-860c-5e47f2bd9756",
+      "slug": "26-make-decisions-observable",
+      "title": "Lesson 26 Make decisions observable",
+      "path": "lessons/26-make-decisions-observable.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "de919603-d01e-4178-929f-202b61060e43",
+        "17f0dd83-1024-48df-8681-92e6309609ad",
+        "9d2da8b5-12ce-4365-8268-1fe988362a52",
+        "43e3e0c6-c4e3-40d4-a9f7-f5f1794d0f19",
+        "b6d13369-1ee2-436e-8a18-2f95ee4570e9",
+        "263c0598-3ae2-4f6c-a434-add1b2540d35"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "d847b465-640d-4ff3-a0d6-3da7ce2fce39",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "08299e55-385f-4d92-8c48-7a63867d4a30",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "0ae6ecc1-aa0b-4785-b174-542fd244bef3",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "9c398a57-ed91-4f1a-9dea-9bdf8cd6dcbb",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "4523c791-3e57-4689-a9c9-99513bca9ed0",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "303fbe0a-d0ac-471f-843a-c6949213b680",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "418cb77d-a82a-4476-9a4e-fac7bc02ad9f",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "ed056e34-379d-4eb8-aba2-b14b2d61f684",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "7bd5e20c-b440-4c58-9d5b-6e29c04d941d",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "bf2d8a03-1289-4d8a-abc9-a8606ab934de",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "dbb455d7-b1fd-4395-952c-852dce435e40",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "7dadaf62-c489-4b20-9d36-5e3604bae260",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "d9ec0b24-412b-4b53-90e6-3783c1eb0efc",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "f7824a0f-765e-409e-9c9f-5119c973dc28",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "d484a449-fb6e-40e3-8a78-db9afac09d81",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "8d719cc2-d1a8-46c5-9cfc-6e5c240ccf88",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "613a5602-0b2d-4c5d-a0e1-f304d367d6d1",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "95e1a1cc-2588-4436-a439-d5f0ba3ddcb1",
+          "prompt": "What would a high rejection rate mean during an abusive burst? Why could that be healthy protection rather than an incident? Choose an additional signal that would reveal harm to normal users."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "5a1d686a-a81b-4049-be12-cf4c73e974c6",
+          "rendererId": "state-ledger",
+          "sectionId": "7bd5e20c-b440-4c58-9d5b-6e29c04d941d",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "accurate decision categories and no credentials in diagnostic output.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 26 Make decisions observable",
+                "accurate decision categories and no credentials in diagnostic output."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "f856619c-5357-4d41-9205-dec994e517a4",
+      "slug": "27-test-invariants-and-measure-performance",
+      "title": "Lesson 27 Test invariants and measure performance",
+      "path": "lessons/27-test-invariants-and-measure-performance.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "de919603-d01e-4178-929f-202b61060e43",
+        "17f0dd83-1024-48df-8681-92e6309609ad",
+        "9d2da8b5-12ce-4365-8268-1fe988362a52",
+        "43e3e0c6-c4e3-40d4-a9f7-f5f1794d0f19",
+        "b6d13369-1ee2-436e-8a18-2f95ee4570e9",
+        "263c0598-3ae2-4f6c-a434-add1b2540d35",
+        "48ed44de-2ae5-43e2-860c-5e47f2bd9756"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "39ca1974-46e8-4674-bc56-aa0542e2582a",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "d6e086dc-aef6-46df-a5f9-bb922e8bbe96",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "b40f5de8-c4b4-44bb-a16f-fe2f90b0bb92",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "ba75ee0c-8f4c-4111-8457-a2763f354935",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "58e7d71d-b1de-4441-8545-de1cf41c3650",
+          "stage": "build",
+          "anchor": "benchmark-exercise",
+          "heading": "Benchmark exercise",
+          "role": "task"
+        },
+        {
+          "id": "c7c6792e-fe34-4a4c-aa51-c8281dcc0847",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "438d957f-eeb6-41ab-8d28-23e1878f4aec",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "5811538d-e273-441e-bfbd-b8b424fca341",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "a2b23db2-b73b-4244-866d-1f9797b7eeb1",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "c482e344-dedf-4a33-886d-5a5313af416d",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "9a3c438a-086c-40f2-a867-d8dd21f1042a",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "b1eb5ffe-ea62-411c-9d12-f508e56cebe3",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "d3a75689-9265-4357-bc12-5146a294c576",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "b6b86c23-095c-4f92-8e04-510929006a2c",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "ce9667fd-b0c0-4c69-8445-e92e98cc3571",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "bbb060e6-4ded-4098-9473-704ba98a095e",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "4d557df7-2805-4fc7-a36c-f2a07681268c",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "275a63d2-4da1-4c45-a4de-e504f714b026",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "f9abb81f-5b6d-40af-b2e6-0f8312a83b34",
+          "prompt": "Can a very fast implementation still be wrong? Produce a deliberately unlocked version that is fast but violates the quota invariant under controlled concurrency."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "c292cfd8-9739-4691-a3ac-b0b2d460014e",
+          "rendererId": "state-ledger",
+          "sectionId": "c482e344-dedf-4a33-886d-5a5313af416d",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "at least 1,000 events, reproducible seeds, invariants, and a benchmark table with setup details.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 27 Test invariants and measure performance",
+                "at least 1,000 events, reproducible seeds, invariants, and a benchmark table with setup details."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "150013c2-2449-4b19-95f4-7324b6635c47",
+      "slug": "28-change-configuration-without-resetting-everybody",
+      "title": "Lesson 28 Change configuration without resetting everybody",
+      "path": "lessons/28-change-configuration-without-resetting-everybody.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "de919603-d01e-4178-929f-202b61060e43",
+        "17f0dd83-1024-48df-8681-92e6309609ad",
+        "9d2da8b5-12ce-4365-8268-1fe988362a52",
+        "43e3e0c6-c4e3-40d4-a9f7-f5f1794d0f19",
+        "b6d13369-1ee2-436e-8a18-2f95ee4570e9",
+        "263c0598-3ae2-4f6c-a434-add1b2540d35",
+        "48ed44de-2ae5-43e2-860c-5e47f2bd9756",
+        "f856619c-5357-4d41-9205-dec994e517a4"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "654bf802-0881-4a1d-92ad-d921b26dce91",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "8b9441f5-cc89-46dd-9458-516f751b3cf6",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "6553b29f-0ec3-40ed-a0ba-f0e1d452e65f",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "382fde1b-2180-4b9d-8c17-0534ea9487af",
+          "stage": "understand",
+          "anchor": "worked-example",
+          "heading": "Worked example",
+          "role": "example"
+        },
+        {
+          "id": "4c7e7a8e-c6fb-4033-bf6e-40d10b1f3d9a",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "63c89a25-6584-4db8-9289-40dad7c6a807",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "43ab6265-d58d-41d4-9185-f33a8fe07ff1",
+          "stage": "build",
+          "anchor": "hint",
+          "heading": "Hint",
+          "role": "hint"
+        },
+        {
+          "id": "85e6c6fb-8c2f-4cc3-ad07-1d3db0ac5194",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "cfbd26e2-4f6a-480e-a492-d454bd96be4b",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "6a66fd61-ab1b-4968-8b83-54bea408968a",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "4ac8de35-3343-4f48-8f0e-7b35b507627d",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "efc61fac-2dcf-4de0-9429-b8b4fa6680e0",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "ff2a46fe-f39c-477d-9ced-a6674c29b2c5",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "6c7b9b11-fe58-4f9c-aabd-bc9e37082e71",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "a9338326-f38e-4e83-8bc9-d96563ed557a",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "357b78a4-dc81-42e5-896e-f32ecbc345ec",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "8f1fb390-9b9b-44e7-8b4a-bc3168c17440",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "d2d888a3-6ea8-45c9-85a8-5da07fa40910",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "e9ba7481-909a-4e79-9130-2ca18b932053",
+          "prompt": "How would you roll back the configuration without silently restoring spent quota? Which product changes intentionally require a new allowance and which do not?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "20a5f509-7024-4a92-925e-02e09762ea71",
+          "rendererId": "state-ledger",
+          "sectionId": "6a66fd61-ab1b-4968-8b83-54bea408968a",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "tested migration semantics and visible policy versions.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 28 Change configuration without resetting everybody",
+                "tested migration semantics and visible policy versions."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "48d3b25b-d772-4304-ba5e-5a798c19ef7e",
+      "slug": "29-explore-regional-limits-and-virtual-scheduling",
+      "title": "Lesson 29 Explore regional limits and virtual scheduling",
+      "path": "lessons/29-explore-regional-limits-and-virtual-scheduling.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "de919603-d01e-4178-929f-202b61060e43",
+        "17f0dd83-1024-48df-8681-92e6309609ad",
+        "9d2da8b5-12ce-4365-8268-1fe988362a52",
+        "43e3e0c6-c4e3-40d4-a9f7-f5f1794d0f19",
+        "b6d13369-1ee2-436e-8a18-2f95ee4570e9",
+        "263c0598-3ae2-4f6c-a434-add1b2540d35",
+        "48ed44de-2ae5-43e2-860c-5e47f2bd9756",
+        "f856619c-5357-4d41-9205-dec994e517a4",
+        "150013c2-2449-4b19-95f4-7324b6635c47"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "ae983163-0ae1-4aa4-9773-99f78bf3b36e",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "b4b576f3-171b-49a8-8592-7010ae33c78b",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "7fd8cc56-0ae3-4df4-8041-08deef7f4574",
+          "stage": "build",
+          "anchor": "build-a-simulator",
+          "heading": "Build a simulator",
+          "role": "task"
+        },
+        {
+          "id": "1f8835b5-a5fb-449b-b917-083a751a3c64",
+          "stage": "verify",
+          "anchor": "acceptance",
+          "heading": "Acceptance",
+          "role": "acceptance"
+        },
+        {
+          "id": "f6a3b5ea-99d8-43f5-a1cd-27f1a4d0b850",
+          "stage": "understand",
+          "anchor": "technique",
+          "heading": "Technique",
+          "role": "explanation"
+        },
+        {
+          "id": "94d62666-2aa2-4f8e-89aa-f0abc0cdeb5d",
+          "stage": "build",
+          "anchor": "advanced-algorithm-lab",
+          "heading": "Advanced algorithm lab",
+          "role": "task"
+        },
+        {
+          "id": "e88f9998-dfec-420a-b085-46e922ca76c2",
+          "stage": "reflect",
+          "anchor": "explain",
+          "heading": "Explain",
+          "role": "reflection"
+        },
+        {
+          "id": "55affc15-c7d3-41f9-ac7a-599cd8de8c7d",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "64a315ce-8d1b-476f-8c41-abed6ed65293",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "98a9452b-94ca-4925-a2c9-343800568af3",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "8199bcfc-4d4c-46ff-8088-127525c8d593",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "75ec7573-e744-4b3d-b41a-db454f66d46b",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "7d86c4b0-4600-452e-ba4f-181ac9982575",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "9efab721-4e8f-4a20-ac34-7d1f945c6068",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "0aac6afb-28e5-4b73-bc31-8a8b19201b99",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "e9c68933-b4e2-4f49-8f2e-04f3341398cf",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "bef1223e-e539-4468-b5c2-864308b42c5a",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "eedc427c-516b-4cd7-855b-3f36522bd32e",
+          "prompt": "How can one virtual timestamp represent burst tolerance? What must be coordinated when moving a leased regional budget?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "8f77ee62-3a23-4322-a670-36b19bf38fb9",
+          "rendererId": "state-ledger",
+          "sectionId": "64a315ce-8d1b-476f-8c41-abed6ed65293",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "the three policies' outcomes and the GCRA trace of three admissions at zero, rejection, then acceptance at two.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 29 Explore regional limits and virtual scheduling",
+                "the three policies' outcomes and the GCRA trace of three admissions at zero, rejection, then acceptance at two."
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "7becff09-4c07-4975-9668-b3263b3ae762",
+      "slug": "30-build-and-defend-the-final-system",
+      "title": "Lesson 30 Build and defend the final system",
+      "path": "lessons/30-build-and-defend-the-final-system.md",
+      "required": true,
+      "prerequisiteLessonIds": [
+        "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "c930468f-6a06-4494-b545-86b7a78bc465",
+        "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "de919603-d01e-4178-929f-202b61060e43",
+        "17f0dd83-1024-48df-8681-92e6309609ad",
+        "9d2da8b5-12ce-4365-8268-1fe988362a52",
+        "43e3e0c6-c4e3-40d4-a9f7-f5f1794d0f19",
+        "b6d13369-1ee2-436e-8a18-2f95ee4570e9",
+        "263c0598-3ae2-4f6c-a434-add1b2540d35",
+        "48ed44de-2ae5-43e2-860c-5e47f2bd9756",
+        "f856619c-5357-4d41-9205-dec994e517a4",
+        "150013c2-2449-4b19-95f4-7324b6635c47",
+        "48d3b25b-d772-4304-ba5e-5a798c19ef7e"
+      ],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "c2b5f83e-89f2-4272-ba0c-6003261ebdb6",
+          "stage": "understand",
+          "anchor": "before-you-begin",
+          "heading": "Before you begin",
+          "role": "objective"
+        },
+        {
+          "id": "4d8b5094-8f03-48bf-998e-5780ea9af08e",
+          "stage": "understand",
+          "anchor": "situation",
+          "heading": "Situation",
+          "role": "situation"
+        },
+        {
+          "id": "9c9414f7-7e32-4877-9c9a-708d75ca41ae",
+          "stage": "build",
+          "anchor": "build",
+          "heading": "Build",
+          "role": "task"
+        },
+        {
+          "id": "72335f20-adb2-433b-a4bf-eca957b8bafc",
+          "stage": "verify",
+          "anchor": "final-acceptance-demonstration",
+          "heading": "Final acceptance demonstration",
+          "role": "milestone"
+        },
+        {
+          "id": "5c8550e5-fefd-4868-b64d-a52ba0056fa5",
+          "stage": "build",
+          "anchor": "write-your-readme",
+          "heading": "Write your README",
+          "role": "task"
+        },
+        {
+          "id": "47b09c49-dfbd-4245-8e0b-7199cadb64eb",
+          "stage": "reflect",
+          "anchor": "oral-review",
+          "heading": "Oral review",
+          "role": "reflection"
+        },
+        {
+          "id": "8c8ebcce-b3d1-4bb2-bc01-34f89807a495",
+          "stage": "verify",
+          "anchor": "completion-standard",
+          "heading": "Completion standard",
+          "role": "acceptance"
+        },
+        {
+          "id": "e53a97d6-c886-4155-b2ea-0508c0f8fdb0",
+          "stage": "build",
+          "anchor": "guided-exercise",
+          "heading": "Guided exercise",
+          "role": "guided-exercise"
+        },
+        {
+          "id": "b784ca70-bb56-4424-966c-f2bbaffed04e",
+          "stage": "verify",
+          "anchor": "pass-evidence",
+          "heading": "Pass evidence",
+          "role": "acceptance"
+        },
+        {
+          "id": "cd033c0e-313d-4841-a949-41fcd13a0ec2",
+          "stage": "reflect",
+          "anchor": "stretch",
+          "heading": "Stretch",
+          "role": "stretch"
+        },
+        {
+          "id": "a77a067e-2b1b-44ff-88ec-6da3d606b8fe",
+          "stage": "verify",
+          "anchor": "completion-checklist",
+          "heading": "Completion checklist",
+          "role": "checklist"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "e7592ffb-6127-452b-bdec-908087c40fc2",
+          "label": "I predicted the worked example before running it."
+        },
+        {
+          "id": "bd773a9e-c774-4f42-9b18-35672a39ebe3",
+          "label": "I implemented the required behaviour and ran the acceptance cases."
+        },
+        {
+          "id": "093fcd49-18e7-4e3b-aaa1-624a654eb56a",
+          "label": "I completed the guided exercise and saved the evidence."
+        },
+        {
+          "id": "dbdc5c6c-af8b-43e8-ad8b-c3f9c0f91e08",
+          "label": "I added at least one edge case of my own."
+        },
+        {
+          "id": "451dae78-085f-4270-8a5d-0bd4f432c369",
+          "label": "I can answer the explanation question in my own words."
+        },
+        {
+          "id": "190b20c8-d1bb-488c-b8ca-46595078e16a",
+          "label": "I saved a small commit or a clear progress note."
+        }
+      ],
+      "reflections": [
+        {
+          "id": "398c7763-3a0c-40b5-9094-542d0291f543",
+          "prompt": "Answer: why this algorithm; what causes boundary bursts; what atomicity protects; why TTL changes correctness; what a timeout leaves unknown; how clients avoid retry storms; and what you would change for several regions."
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "68b1fc2d-7c8a-4d08-aea7-a6b1d1b72f0c",
+          "rendererId": "state-ledger",
+          "sectionId": "b784ca70-bb56-4424-966c-f2bbaffed04e",
+          "sourceExample": "The lesson’s pass-evidence exercise.",
+          "caption": "Evidence to produce in this lesson (a study checklist, not a simulation result).",
+          "alternative": "a reproducible project plus a written architecture explanation supported by tests and measurements.",
+          "data": {
+            "columns": [
+              "Exercise",
+              "Evidence to save"
+            ],
+            "rows": [
+              [
+                "Lesson 30 Build and defend the final system",
+                "a reproducible project plus a written architecture explanation supported by tests and measurements."
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "id": "81d40b21-cb25-46c7-86a6-ffc66af584c3",
+      "slug": "overview",
+      "path": "references/overview.md",
+      "title": "Build a Rate Limiter in Python",
+      "sections": [
+        {
+          "id": "3748f519-770f-4e7f-ab69-cbd6b4e1fe0f",
+          "anchor": "build-a-rate-limiter-in-python",
+          "heading": "Build a Rate Limiter in Python"
+        },
+        {
+          "id": "29ad851a-3485-4f4c-aca1-0e2d9a21303a",
+          "anchor": "how-to-study",
+          "heading": "How to study"
+        },
+        {
+          "id": "cc039e97-de47-4850-8d11-7a5c6452dbe8",
+          "anchor": "your-route-through-the-project",
+          "heading": "Your route through the project"
+        }
+      ]
+    },
+    {
+      "id": "41358289-7727-470f-a0de-bebdfba9e042",
+      "slug": "setup",
+      "path": "references/setup.md",
+      "title": "Preparation",
+      "sections": [
+        {
+          "id": "6899a54a-5ad7-4d31-a921-88e7a121f2d8",
+          "anchor": "preparation",
+          "heading": "Preparation"
+        }
+      ]
+    },
+    {
+      "id": "bee9bb45-a77e-43dc-ad4f-a556c87addb1",
+      "slug": "shared-rules",
+      "path": "references/shared-rules.md",
+      "title": "The shared rules",
+      "sections": [
+        {
+          "id": "c12ee0fb-8eb8-4037-9dad-7a9e667b7bfb",
+          "anchor": "the-shared-rules",
+          "heading": "The shared rules"
+        }
+      ]
+    },
+    {
+      "id": "cae17a18-1000-4305-a3d8-57963cb964f0",
+      "slug": "algorithm-comparison",
+      "path": "references/algorithm-comparison.md",
+      "title": "Algorithm comparison",
+      "sections": [
+        {
+          "id": "ba564880-e166-4a44-ac0a-fa2517153aa0",
+          "anchor": "algorithm-comparison",
+          "heading": "Algorithm comparison"
+        }
+      ]
+    },
+    {
+      "id": "fe7f0395-42e9-4ce9-839b-b79c526d0857",
+      "slug": "python-techniques",
+      "path": "references/python-techniques.md",
+      "title": "Python techniques and where they become useful",
+      "sections": [
+        {
+          "id": "b28f07fc-3f0b-4273-ab71-6af59164a143",
+          "anchor": "python-techniques-and-where-they-become-useful",
+          "heading": "Python techniques and where they become useful"
+        }
+      ]
+    },
+    {
+      "id": "a48797c7-2507-4816-9c3c-0cdeec48dc97",
+      "slug": "debugging",
+      "path": "references/debugging.md",
+      "title": "A practical debugging routine",
+      "sections": [
+        {
+          "id": "dcbaef7b-a896-40a5-aaaa-e8b265b48674",
+          "anchor": "a-practical-debugging-routine",
+          "heading": "A practical debugging routine"
+        }
+      ]
+    },
+    {
+      "id": "137069fd-8774-4ca2-98b9-7252ae233682",
+      "slug": "optional-legacy",
+      "path": "references/optional-legacy.md",
+      "title": "Reusing the original ShipThatCode exercises",
+      "sections": [
+        {
+          "id": "ef8f58a4-c316-43cc-9e5e-731bd12e3beb",
+          "anchor": "reusing-the-original-shipthatcode-exercises",
+          "heading": "Reusing the original ShipThatCode exercises"
+        }
+      ]
+    },
+    {
+      "id": "305d846c-68c8-4e26-a25f-1268e077adf1",
+      "slug": "shared-storage-limitations",
+      "path": "references/shared-storage-limitations.md",
+      "title": "Shared storage limitations to include in your design",
+      "sections": [
+        {
+          "id": "11327a12-643c-472e-beca-c993825988d7",
+          "anchor": "shared-storage-limitations-to-include-in-your-design",
+          "heading": "Shared storage limitations to include in your design"
+        }
+      ]
+    },
+    {
+      "id": "f3c961be-f4ff-4b39-98c1-8431b331aed7",
+      "slug": "study-journal",
+      "path": "references/study-journal.md",
+      "title": "Study journal template",
+      "sections": [
+        {
+          "id": "a21d2c1b-a56d-4165-8fa3-07db54bb17ad",
+          "anchor": "study-journal-template",
+          "heading": "Study journal template"
+        }
+      ]
+    },
+    {
+      "id": "7810780c-d194-4586-b29c-1689c0a53fa9",
+      "slug": "review-rubric",
+      "path": "references/review-rubric.md",
+      "title": "Final review rubric",
+      "sections": [
+        {
+          "id": "4d871b91-4c8e-49f5-a506-739d3944311b",
+          "anchor": "final-review-rubric",
+          "heading": "Final review rubric"
+        }
+      ]
+    },
+    {
+      "id": "e4d0936c-b022-4853-9881-fee78c9dcc98",
+      "slug": "primary-references",
+      "path": "references/primary-references.md",
+      "title": "Primary references",
+      "sections": [
+        {
+          "id": "0da51dbe-02e2-4b6a-b0ab-40a0b85b5edc",
+          "anchor": "primary-references",
+          "heading": "Primary references"
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "starter": {
+    "files": [
+      {
+        "id": "db58dafc-d218-48e4-9160-0387af6f3a4a",
+        "path": "starter/LICENSE.txt",
+        "sha256": "f4a78b7a81870f53ecf3e13ef078e94e2744b23e7f451fece2bc8b30f7815b27",
+        "purpose": "Standalone course starter: LICENSE.txt",
+        "license": {
+          "kind": "original",
+          "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+        }
+      },
+      {
+        "id": "7df7fd74-c34d-4f90-8bc3-b382ab966c2a",
+        "path": "starter/README.md",
+        "sha256": "1a46b6d300e11e7d3ea238234efc2c13071262e98672e644a074a31e79936fb4",
+        "purpose": "Standalone course starter: README.md",
+        "license": {
+          "kind": "original",
+          "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+        }
+      },
+      {
+        "id": "3a654abf-11bd-41cd-87fc-c7513a75655a",
+        "path": "starter/course_tests/test_fixed_window.py",
+        "sha256": "335860d7dd6bfda5053617310af982d2349fbe2b42f7104ef3f5cecde3fe1eea",
+        "purpose": "Standalone course starter: course_tests/test_fixed_window.py",
+        "license": {
+          "kind": "original",
+          "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+        }
+      },
+      {
+        "id": "5211107e-6df6-486e-a7cc-41d4de08e0d1",
+        "path": "starter/fixtures/01_cases.json",
+        "sha256": "67898df3f8817e817bbd0dd8d09acf8f8fd575967bba9a302d19ace80d2a5a77",
+        "purpose": "Standalone course starter: fixtures/01_cases.json",
+        "license": {
+          "kind": "original",
+          "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+        }
+      },
+      {
+        "id": "69ba8cf7-49a5-4eaa-bd62-82dd32300718",
+        "path": "starter/fixtures/01_expected.json",
+        "sha256": "475b2a3b4d98ae0410a73ca1fb71ad2e349a47bb6652df9143ccda74356db707",
+        "purpose": "Standalone course starter: fixtures/01_expected.json",
+        "license": {
+          "kind": "original",
+          "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+        }
+      },
+      {
+        "id": "f69f85b6-4e7d-413b-b947-dac1f6138ee8",
+        "path": "starter/harness.py",
+        "sha256": "5b0e28a70c626ccd90febbf3bdbb56d3811e6f6d796c45f7b0da526669a4547d",
+        "purpose": "Standalone course starter: harness.py",
+        "license": {
+          "kind": "original",
+          "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+        }
+      },
+      {
+        "id": "01df9ab2-d7a2-4ead-8286-f9c95e50972a",
+        "path": "starter/integration_tests/test_adapter.py",
+        "sha256": "f43a9f0eaa93bda918080af91a61e2297d61a6c2523d060cbd53cb5fb4931800",
+        "purpose": "Standalone course starter: integration_tests/test_adapter.py",
+        "license": {
+          "kind": "original",
+          "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+        }
+      },
+      {
+        "id": "f25ed05d-1e88-4712-af99-624cd4b47937",
+        "path": "starter/integration_tests/test_transport.py",
+        "sha256": "c02e71a933efb2ca1bf851b4287af0269088d886082cd450e1abc58cdae55fb5",
+        "purpose": "Standalone course starter: integration_tests/test_transport.py",
+        "license": {
+          "kind": "original",
+          "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+        }
+      },
+      {
+        "id": "cc4431e9-f9e1-42ac-8157-720e57570738",
+        "path": "starter/limiter.py",
+        "sha256": "29d65bf1edee3039f80610dbb089f9e2ff3cd225e47798963f33a1b22d9592a7",
+        "purpose": "Standalone course starter: limiter.py",
+        "license": {
+          "kind": "original",
+          "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+        }
+      },
+      {
+        "id": "4b599ed6-eb50-4055-bf53-93636b262e7b",
+        "path": "starter/main.py",
+        "sha256": "3492b1d22a7e2b242eb6c04684e069e54f9ee921804ca5e55c972b35becd6d63",
+        "purpose": "Standalone course starter: main.py",
+        "license": {
+          "kind": "original",
+          "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+        }
+      },
+      {
+        "id": "1cb30eeb-ddbb-4dd6-abc8-12f7087ad969",
+        "path": "starter/run_tests.sh",
+        "sha256": "b7d7bd57c2fb218e9878129a0ad051afc1367584e45078507a7f68475aec38a4",
+        "purpose": "Standalone course starter: run_tests.sh",
+        "license": {
+          "kind": "original",
+          "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+        }
+      }
+    ],
+    "readme": "starter/README.md",
+    "license": {
+      "kind": "original",
+      "statement": "Original BuildTrail starter prepared for the owner’s personal study. All rights reserved; public distribution terms remain unconfirmed. No third-party fixtures redistributed."
+    }
+  }
+}

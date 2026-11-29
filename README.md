@@ -2,11 +2,11 @@
 
 An online platform for learning software engineering by building projects.
 
-The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing, review flags, private lesson notes, reflection answers, lesson evidence, checklist answers and explicit resume/navigation saves, reading preferences and profile-name saves are implemented. A trusted course importer is also implemented. The study frontend, browser publishing UI and hosted deployment are subsequent sections.
+The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing, review flags, private lesson notes, reflection answers, lesson evidence, checklist answers and explicit resume/navigation saves, reading preferences and profile-name saves are implemented. A trusted course importer and the complete 30-lesson rate-limiter bundle are also implemented. See [course setup and content evidence](content/README.md). The study frontend, browser publishing UI and hosted deployment are subsequent sections.
 
 ## Local setup
 
-Use the Node version in `.nvmrc`, npm 11, and a running Docker-compatible container engine. The Supabase wrapper automatically detects the current user's rootless Podman socket when Docker is unavailable.
+Use the Node version in `.nvmrc`, npm 11, Python 3.10+ (for the course starter verification), and a running Docker-compatible container engine. The Supabase wrapper automatically detects the current user's rootless Podman socket when Docker is unavailable.
 
 ```sh
 npm ci

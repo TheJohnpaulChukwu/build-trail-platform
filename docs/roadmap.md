@@ -13,6 +13,8 @@ The user-approved [study-first delivery decision](decisions/0013-study-first-del
 | 3 — Save and resume   | Login, progress, notes, checklists, reflections/evidence, preferences and resume. | Existing API integration with reload persistence, privacy, save/error states, retries, conflict handling and draft recovery verified.                                                                          |
 | 4 — Use it online     | Hosted application and verified end-to-end study flow.                            | Real OAuth, accessibility checks, fixes and practical backup/recovery; hosting preparation starts alongside earlier stages. Deploy only with explicit authorization.                                           |
 
+**Budget:** target $0/month using free hosting/database/storage allowances. Do not provision a paid service or upgrade without explicit approval. Verify actual quotas during hosting preparation; local content preparation incurs no hosting charge.
+
 **Timing is unresolved.** The user accepted this four-stage direction but explicitly rejected the proposed 25–45-hour/35-hour-midpoint timeline. Those numbers are not agreed estimates or commitments. Do not substitute another unsupported calendar range. Report implementation evidence and remaining work before proposing a revised estimate.
 
 The initial upload mechanism is a documented trusted command accepting the supported format. A browser upload screen is not required for first use. The importer must not be a hardcoded one-off seed for the rate-limiter course. Test with that course and a differently sized synthetic course. Import the full 30-lesson course once its bundle validates; no separate milestone exists for adding the remaining lessons.
@@ -54,7 +56,7 @@ Single-agent mode is the default: one agent performs coding, testing and self-re
 
 Continue without asking about routine choices within the approved section. Stop for a material product ambiguity or missing external input, and report recurring blockers after three unsuccessful repair rounds. Pushing, merging and deployment require the authorization defined in `AGENTS.md`; this checklist does not grant it.
 
-The [read-contract audit](backend-read-audit.md) remains a gap inventory, not a pre-staging gate. Workspace reads merged in PR #13. Build remaining lesson/content reads with the screens that need them; defer general discovery/dashboard/archive packages. **Stage 1 importer is implemented and verified; next convert the original course bundle. Stage 2 delivers the shared reader.**
+The [read-contract audit](backend-read-audit.md) remains a gap inventory, not a pre-staging gate. Workspace reads merged in PR #13. Build remaining lesson/content reads with the screens that need them; defer general discovery/dashboard/archive packages. **Stage 1 importer and the complete local study-course bundle are implemented; stage 2 delivers the shared reader.**
 
 ## Start lesson acceptance checklist
 
@@ -140,6 +142,6 @@ The [read-contract audit](backend-read-audit.md) remains a gap inventory, not a 
 - [x] Preserve existing learner edition pins and historical course/lesson routes.
 - [x] Document the trusted command and local file storage boundaries.
 - [x] Finish final verification and self-review of the importer (410 unit/integration tests; full verification passed).
-- [ ] Convert and validate the original 30-lesson course separately; preserve teaching content and provenance.
+- [x] Convert and validate the original 30-lesson course separately; preserve teaching content and provenance.
 
-The importer implementation is described in [decision 0014](decisions/0014-trusted-course-importer.md). Stage 1 is not complete until content conversion is verified. Next: prepare the original course bundle, then build the shared reader.
+The importer implementation is described in [decision 0014](decisions/0014-trusted-course-importer.md). The complete bundle and adaptation evidence are in [content/README.md](../content/README.md). Next: build the shared reader; public distribution terms remain a release input.

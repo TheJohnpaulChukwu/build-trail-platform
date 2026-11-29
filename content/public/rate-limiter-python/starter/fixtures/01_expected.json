@@ -1,0 +1,655 @@
+{
+  "first": [
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    }
+  ],
+  "exhaust": [
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 429,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "24",
+        "Cache-Control": "no-store",
+        "Retry-After": "50"
+      },
+      "body": "{\"error\":\"rate_limited\"}"
+    }
+  ],
+  "isolation": [
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 429,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "24",
+        "Cache-Control": "no-store",
+        "Retry-After": "50"
+      },
+      "body": "{\"error\":\"rate_limited\"}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 429,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "24",
+        "Cache-Control": "no-store",
+        "Retry-After": "50"
+      },
+      "body": "{\"error\":\"rate_limited\"}"
+    }
+  ],
+  "boundary": [
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 429,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "24",
+        "Cache-Control": "no-store",
+        "Retry-After": "1"
+      },
+      "body": "{\"error\":\"rate_limited\"}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    }
+  ],
+  "fraction": [
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 429,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "24",
+        "Cache-Control": "no-store",
+        "Retry-After": "1"
+      },
+      "body": "{\"error\":\"rate_limited\"}"
+    }
+  ],
+  "no-postponement": [
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 429,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "24",
+        "Cache-Control": "no-store",
+        "Retry-After": "40"
+      },
+      "body": "{\"error\":\"rate_limited\"}"
+    },
+    {
+      "status": 429,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "24",
+        "Cache-Control": "no-store",
+        "Retry-After": "30"
+      },
+      "body": "{\"error\":\"rate_limited\"}"
+    },
+    {
+      "status": 429,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "24",
+        "Cache-Control": "no-store",
+        "Retry-After": "1"
+      },
+      "body": "{\"error\":\"rate_limited\"}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    }
+  ],
+  "idle-jump": [
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    }
+  ],
+  "anonymous": [
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 429,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "24",
+        "Cache-Control": "no-store",
+        "Retry-After": "50"
+      },
+      "body": "{\"error\":\"rate_limited\"}"
+    }
+  ],
+  "route-does-not-spend": [
+    {
+      "status": 404,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "21",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"error\":\"not_found\"}"
+    },
+    {
+      "status": 404,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "21",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"error\":\"not_found\"}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    }
+  ],
+  "bad-input-does-not-spend": [
+    {
+      "status": 400,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "23",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"error\":\"bad_request\"}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    }
+  ],
+  "case-insensitive": [
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "11",
+        "Cache-Control": "no-store"
+      },
+      "body": "{\"ok\":true}"
+    },
+    {
+      "status": 429,
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "24",
+        "Cache-Control": "no-store",
+        "Retry-After": "60"
+      },
+      "body": "{\"error\":\"rate_limited\"}"
+    }
+  ]
+}
