@@ -165,3 +165,8 @@
 - Fresh Supabase reset/replay succeeded after confirming zero application users, Auth users and courses. Generated types reproduced byte-for-byte across upgrade and fresh replay. Existing upgrade checks preserved prior content, enrolled edition, completion/review state and quotas. No prior migrations or frozen specifications changed.
 - Completed final diff self-review; no remaining actionable findings. Updated decision 0007, request guide, schema diagram, README and roadmap. Self-review is not independent or human review. Existing integration-filter/duplicate-unit tooling behavior remains deferred.
 - Local commit only; no push, PR creation, merge or deployment for this slice. Reflection answers, evidence, checklists, explicit resume/navigation saves and editor UI remain subsequent work. Try the authenticated RPC using `docs/verification/backend-06/README.md`.
+
+## 2026-11-28 — PR description policy
+
+- Recorded the user-requested PR description structure in the branching and commit policy, with links to PRs #4–#6 and a reusable template. Feature PRs must explain behavior, changes, verification evidence, review focus, scope and runnable documentation.
+- Documentation-only update; reviewed the diff and checked Markdown formatting and whitespace. No runtime or database checks were needed.
