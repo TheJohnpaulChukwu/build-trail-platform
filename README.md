@@ -76,4 +76,8 @@ The standalone PostgreSQL verification runner batches migrations within each upg
 
 ## Workspace read contract
 
-Authenticated learners can read an exact workspace snapshot before saving. See [backend section 12](docs/verification/backend-12/README.md) for virtual defaults, durable edition pins, errors and commands, and the [remaining read-contract audit](docs/backend-read-audit.md) for the six bounded slices before staging.
+Authenticated learners can read an exact workspace snapshot before saving. See [backend section 12](docs/verification/backend-12/README.md) for virtual defaults, durable edition pins, errors and commands, and the [remaining read-contract audit](docs/backend-read-audit.md) for the read gaps, now delivered alongside screens under the study-first roadmap.
+
+## Current delivery priority
+
+BuildTrail is now prioritizing personal study: a real reader for preparation and lessons 1–7, saved work using the existing backend, hosted access, then the complete 30-lesson course. Owner publishing, broad discovery and other platform workflows follow later. See the [short- and long-term roadmap](docs/roadmap.md) and [study-first decision](docs/decisions/0013-study-first-delivery.md). The first reader is the next implementation slice; it is not built yet.
