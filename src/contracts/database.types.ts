@@ -353,6 +353,32 @@ isOneToOne: false
       referencedColumns: ["course_id","id"]
     }
                   ]
+                },"reflection_answers": {
+                  Row: {
+                    "body": string,"course_id": string,"item_id": string,"kind": string,"lesson_id": string,"revision": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"course_id": string,"item_id": string,"kind"?: string,"lesson_id": string,"revision"?: number,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"course_id"?: string,"item_id"?: string,"kind"?: string,"lesson_id"?: string,"revision"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reflection_answers_course_id_lesson_id_item_id_kind_fkey"
+      columns: ["course_id","lesson_id","item_id","kind"]
+isOneToOne: false
+      referencedRelation: "item_identities"
+      referencedColumns: ["course_id","lesson_id","item_id","kind"]
+    },{
+      foreignKeyName: "reflection_answers_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "enrollments"
+      referencedColumns: ["user_id","course_id"]
+    }
+                  ]
                 },"search_documents": {
                   Row: {
                     "course_id": string,"document_id": string,"kind": string,"lesson_id": string | null,"plain_text": string,"reference_id": string | null,"section_id": string | null,"section_kind": string,"title": string,"version_id": string
@@ -415,6 +441,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "save_note":
+{ Args: { "command": Json }; Returns: Json
+                           },
+"save_reflection":
 { Args: { "command": Json }; Returns: Json
                            },
 "set_lesson_status":

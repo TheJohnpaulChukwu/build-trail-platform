@@ -151,6 +151,7 @@ const ids = {
   course: randomUUID(),
   lesson: randomUUID(),
   secondLesson: randomUUID(),
+  reflection: randomUUID(),
   milestone: randomUUID(),
   version: randomUUID(),
   subject: randomUUID(),
@@ -175,7 +176,7 @@ function startSql(
     mutationId,
     courseId: ids.course,
     expectedWorkspaceEpoch: "0",
-    ...(operation !== "set_review_flag" && operation !== "save_note"
+    ...(!["set_review_flag", "save_note", "save_reflection"].includes(operation)
       ? { versionId: ids.version }
       : {}),
     ...(operation === "set_lesson_status"
@@ -185,6 +186,9 @@ function startSql(
       ? { needsReview: true, expectedRevision }
       : {}),
     ...(operation === "save_note" ? { body, expectedRevision } : {}),
+    ...(operation === "save_reflection"
+      ? { body, expectedRevision, itemId: ids.reflection }
+      : {}),
     lessonId,
   });
   const claims = JSON.stringify({
@@ -233,6 +237,10 @@ try {
     insert into public.lesson_versions(version_id,course_id,lesson_id,milestone_id,slug,title,position,required,body_markdown,content_hash,section_mapping,canonical_ast,ast_hash)
       select version_id,course_id,'${ids.secondLesson}',milestone_id,'lesson-two',title,1,required,body_markdown,content_hash,section_mapping,canonical_ast,ast_hash
       from public.lesson_versions where course_id='${ids.course}';
+    insert into public.item_identities(course_id,lesson_id,item_id,kind)
+      values('${ids.course}','${ids.lesson}','${ids.reflection}','reflection');
+    insert into public.item_versions(version_id,course_id,lesson_id,item_id,kind,label,position)
+      values('${ids.version}','${ids.course}','${ids.lesson}','${ids.reflection}','reflection','Synthetic reflection',0);
     update public.course_versions set state='ready' where id='${ids.version}';
     update public.course_versions set state='published',published_at=now() where id='${ids.version}';
     update public.courses set active_version_id='${ids.version}' where id='${ids.course}'; commit;`);
@@ -455,12 +463,90 @@ try {
     "10485758",
   );
 
+  // Note and reflection inserts compete for the same remaining account bytes.
+  const emptyLesson =
+    savedLesson === ids.lesson ? ids.secondLesson : ids.lesson;
+  await observer.send(
+    `update private.user_quotas set text_bytes=10485757 where user_id='${appId}';`,
+  );
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const mixedNote = track(
+    first.send(
+      startSql(ids.subject, randomUUID(), "save_note", "0", "abc", emptyLesson),
+    ),
+  );
+  await observeBlocked(observer, first, [holder], mixedNote);
+  const mixedReflection = track(
+    second.send(
+      startSql(ids.subject, randomUUID(), "save_reflection", "0", "xyz"),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], mixedReflection);
+  await holder.send("commit;");
+  const mixedResults = [
+    acknowledgement(await mixedNote.result),
+    acknowledgement(await mixedReflection.result),
+  ];
+  assert.equal(mixedResults.filter((r) => r.ok).length, 1);
+  assert.equal(mixedResults.find((r) => !r.ok).error.code, "QUOTA_EXCEEDED");
+  assert.equal(
+    await observer.send(
+      `select text_bytes from private.user_quotas where user_id='${appId}';`,
+    ),
+    "10485760",
+  );
+
+  // Ensure an answer exists, then observe same-prompt CAS under contention.
+  await observer.send(
+    `update private.user_quotas set text_bytes=100 where user_id='${appId}';`,
+  );
+  const reflectionCount = await observer.send(
+    `select count(*) from public.reflection_answers where user_id='${appId}';`,
+  );
+  if (reflectionCount === "0") {
+    const inserted = await first.send(
+      startSql(ids.subject, randomUUID(), "save_reflection", "0", "xyz"),
+    );
+    assert.equal(acknowledgement({ value: inserted }).ok, true);
+  }
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const reflectionOne = track(
+    first.send(
+      startSql(ids.subject, randomUUID(), "save_reflection", "1", "a"),
+    ),
+  );
+  await observeBlocked(observer, first, [holder], reflectionOne);
+  const reflectionTwo = track(
+    second.send(
+      startSql(ids.subject, randomUUID(), "save_reflection", "1", "b"),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], reflectionTwo);
+  await holder.send("commit;");
+  const reflectionEdits = [
+    acknowledgement(await reflectionOne.result),
+    acknowledgement(await reflectionTwo.result),
+  ];
+  assert.equal(reflectionEdits.filter((r) => r.ok).length, 1);
+  assert.equal(reflectionEdits.find((r) => !r.ok).error.code, "CONFLICT");
+  assert.equal(
+    await observer.send(
+      `select revision from public.reflection_answers where user_id='${appId}';`,
+    ),
+    "2",
+  );
+
   // Deletion's exclusive profile lock must prevent any waiting learner mutation from creating work.
   for (const operation of [
     "start_lesson",
     "set_lesson_status",
     "set_review_flag",
     "save_note",
+    "save_reflection",
   ]) {
     await holder.send(`begin; select user_id from public.profiles where user_id='${deletingAppId}' for update;
     update public.profiles set account_state='deleting' where user_id='${deletingAppId}';`);
@@ -492,7 +578,7 @@ try {
     );
   }
   console.log(
-    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; note quota/CAS races; deletion blocks all four operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
+    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; note and reflection quota/CAS races; deletion blocks all five operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
   );
 } finally {
   await Promise.all(
@@ -509,6 +595,8 @@ try {
         delete from auth.users where id in ('${ids.subject}','${ids.deletingSubject}');
         delete from private.app_users where id in ('${appId}','${deletingAppId}');
         set local session_replication_role=replica;
+        delete from public.item_versions where course_id='${ids.course}';
+        delete from public.item_identities where course_id='${ids.course}';
         delete from public.lesson_versions where course_id='${ids.course}';
         delete from public.milestone_versions where course_id='${ids.course}';
         delete from public.course_versions where course_id='${ids.course}';

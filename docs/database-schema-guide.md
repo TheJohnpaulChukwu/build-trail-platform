@@ -295,6 +295,8 @@ Update this guide alongside future schema changes so the diagrams continue to de
 
 ```mermaid
 erDiagram
+    enrollments ||--o{ reflection_answers : "contains private answers"
+    item_identities ||--o{ reflection_answers : "identifies reflection prompt"
     enrollments ||--o{ lesson_notes : "contains private notes"
     lesson_identities ||--o{ lesson_notes : "identifies stable lesson"
     enrollments ||--o{ lesson_progress : "contains learner progress"
@@ -322,6 +324,16 @@ erDiagram
         bigint revision
         timestamptz updated_at
     }
+    reflection_answers {
+        uuid user_id PK,FK
+        uuid course_id PK,FK
+        uuid lesson_id PK,FK
+        uuid item_id PK,FK
+        text kind "fixed reflection"
+        text body
+        bigint revision
+        timestamptz updated_at
+    }
     mutation_receipts {
         uuid user_id PK,FK
         uuid mutation_id PK
@@ -341,6 +353,7 @@ erDiagram
 
 | Table                       | Plain-English purpose                                                                                          |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `public.reflection_answers` | Stores private text and an independent revision for each stable reflection prompt.                             |
 | `public.lesson_notes`       | Stores exact private note text, its revision and update time; clearing retains the row.                        |
 | `public.lesson_progress`    | Records whether this learner has started or completed this stable lesson, plus completion and review metadata. |
 | `private.mutation_receipts` | Remembers a successful request for seven days so retrying it cannot create duplicate work.                     |
@@ -365,3 +378,7 @@ No new tables are introduced. A private transaction helper and two public RPCs a
 `public.save_note` validates text and epoch/note revision, adjusts account text bytes by the actual UTF-8 delta, and counts only new records. It uses the existing retry receipts, account locks and rate budgets. Receipts and acknowledgements exclude private text. New notes require readable pinned content; existing notes remain editable after withdrawal. Progress and navigation are unchanged.
 
 Large notes travel through the authenticated Supabase RPC, as specified, rather than the HTTP metadata routes. See [decision 0007](decisions/0007-lesson-notes.md) and the [local request guide](verification/backend-06/README.md).
+
+## Private reflection answers
+
+`public.reflection_answers` adds an item ID to the learner/course/lesson key. A fixed reflection kind and composite stable-item foreign key prevent cross-lesson or wrong-kind answers. `save_reflection` creates answers only for reflection prompts in readable enrolled snapshots, keeps retained answers editable after withdrawal, and shares the account text quota with notes. Each answer has an independent revision; saving never changes progress or navigation. Reads are self-only, direct writes are denied, and application deletion cascades answers. See [decision 0008](decisions/0008-lesson-reflections.md) and the [RPC/read guide](verification/backend-07/README.md).
