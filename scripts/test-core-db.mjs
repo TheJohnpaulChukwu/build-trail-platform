@@ -232,11 +232,8 @@ try {
     const noteSnapshot =
       "select jsonb_build_object('notes',(select jsonb_agg(to_jsonb(n)) from public.lesson_notes n),'quotas',(select jsonb_agg(to_jsonb(q)) from private.user_quotas q))::text;";
     const noteBefore = sql(noteSnapshot);
-    for (const file of learnerMigrations.filter(
-      (file) =>
-        !file.startsWith("20261130") &&
-        !file.startsWith("20261201") &&
-        !file.startsWith("20261202"),
+    for (const file of learnerMigrations.filter((file) =>
+      file.startsWith("20261203"),
     )) {
       sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
     }
@@ -244,6 +241,29 @@ try {
       throw new Error(
         "Reflection upgrade changed existing notes or quota accounting",
       );
+    sql(`insert into public.item_identities(course_id,lesson_id,item_id,kind)
+      values('c1000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000001',
+      'a1000000-0000-4000-8000-000000000020','reflection');
+      insert into public.reflection_answers(user_id,course_id,lesson_id,item_id,body,revision)
+      values('90000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000001',
+      'e1000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000020','Retained reflection',6);
+      update private.user_quotas set study_record_count=3,text_bytes=42
+      where user_id='90000000-0000-4000-8000-000000000001';`);
+    const reflectionSnapshot =
+      "select jsonb_build_object('answers',(select jsonb_agg(to_jsonb(r)) from public.reflection_answers r),'notes',(select jsonb_agg(to_jsonb(n)) from public.lesson_notes n),'quotas',(select jsonb_agg(to_jsonb(q)) from private.user_quotas q))::text;";
+    const reflectionBefore = sql(reflectionSnapshot);
+    for (const file of learnerMigrations.filter(
+      (file) => file.slice(0, 8) > "20261203",
+    )) {
+      sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
+    }
+    if (sql(reflectionSnapshot) !== reflectionBefore)
+      throw new Error(
+        "Evidence upgrade changed retained text or quota accounting",
+      );
+    sql(`delete from public.reflection_answers;
+      update private.user_quotas set study_record_count=2,text_bytes=23
+      where user_id='90000000-0000-4000-8000-000000000001';`);
     sql(`delete from public.lesson_notes;
       update private.user_quotas set study_record_count=1,text_bytes=0
       where user_id='90000000-0000-4000-8000-000000000001';`);

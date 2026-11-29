@@ -176,7 +176,12 @@ function startSql(
     mutationId,
     courseId: ids.course,
     expectedWorkspaceEpoch: "0",
-    ...(!["set_review_flag", "save_note", "save_reflection"].includes(operation)
+    ...(![
+      "set_review_flag",
+      "save_note",
+      "save_reflection",
+      "save_evidence",
+    ].includes(operation)
       ? { versionId: ids.version }
       : {}),
     ...(operation === "set_lesson_status"
@@ -185,7 +190,9 @@ function startSql(
     ...(operation === "set_review_flag"
       ? { needsReview: true, expectedRevision }
       : {}),
-    ...(operation === "save_note" ? { body, expectedRevision } : {}),
+    ...(["save_note", "save_evidence"].includes(operation)
+      ? { body, expectedRevision }
+      : {}),
     ...(operation === "save_reflection"
       ? { body, expectedRevision, itemId: ids.reflection }
       : {}),
@@ -540,6 +547,80 @@ try {
     "2",
   );
 
+  // Evidence and reflection edits must share the same aggregate text budget.
+  await observer.send(
+    `update private.user_quotas set text_bytes=10485757 where user_id='${appId}';`,
+  );
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const evidenceInsert = track(
+    first.send(
+      startSql(ids.subject, randomUUID(), "save_evidence", "0", "abc"),
+    ),
+  );
+  await observeBlocked(observer, first, [holder], evidenceInsert);
+  const reflectionGrow = track(
+    second.send(
+      startSql(ids.subject, randomUUID(), "save_reflection", "2", "abcd"),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], reflectionGrow);
+  await holder.send("commit;");
+  const evidenceQuotaResults = [
+    acknowledgement(await evidenceInsert.result),
+    acknowledgement(await reflectionGrow.result),
+  ];
+  assert.equal(evidenceQuotaResults.filter((r) => r.ok).length, 1);
+  assert.equal(
+    evidenceQuotaResults.find((r) => !r.ok).error.code,
+    "QUOTA_EXCEEDED",
+  );
+  assert.equal(
+    await observer.send(
+      `select text_bytes from private.user_quotas where user_id='${appId}';`,
+    ),
+    "10485760",
+  );
+
+  // Ensure evidence exists before observing same-record compare-and-swap contention.
+  await observer.send(
+    `update private.user_quotas set text_bytes=100 where user_id='${appId}';`,
+  );
+  const evidenceCount = await observer.send(
+    `select count(*) from public.lesson_evidence where user_id='${appId}';`,
+  );
+  if (evidenceCount === "0") {
+    const inserted = await first.send(
+      startSql(ids.subject, randomUUID(), "save_evidence", "0", "abc"),
+    );
+    assert.equal(acknowledgement({ value: inserted }).ok, true);
+  }
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const evidenceOne = track(
+    first.send(startSql(ids.subject, randomUUID(), "save_evidence", "1", "a")),
+  );
+  await observeBlocked(observer, first, [holder], evidenceOne);
+  const evidenceTwo = track(
+    second.send(startSql(ids.subject, randomUUID(), "save_evidence", "1", "b")),
+  );
+  await observeBlocked(observer, second, [holder, first], evidenceTwo);
+  await holder.send("commit;");
+  const evidenceEdits = [
+    acknowledgement(await evidenceOne.result),
+    acknowledgement(await evidenceTwo.result),
+  ];
+  assert.equal(evidenceEdits.filter((r) => r.ok).length, 1);
+  assert.equal(evidenceEdits.find((r) => !r.ok).error.code, "CONFLICT");
+  assert.equal(
+    await observer.send(
+      `select revision from public.lesson_evidence where user_id='${appId}';`,
+    ),
+    "2",
+  );
+
   // Deletion's exclusive profile lock must prevent any waiting learner mutation from creating work.
   for (const operation of [
     "start_lesson",
@@ -547,6 +628,7 @@ try {
     "set_review_flag",
     "save_note",
     "save_reflection",
+    "save_evidence",
   ]) {
     await holder.send(`begin; select user_id from public.profiles where user_id='${deletingAppId}' for update;
     update public.profiles set account_state='deleting' where user_id='${deletingAppId}';`);
@@ -578,7 +660,7 @@ try {
     );
   }
   console.log(
-    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; note and reflection quota/CAS races; deletion blocks all five operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
+    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; note, reflection and evidence quota/CAS races; deletion blocks all six operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
   );
 } finally {
   await Promise.all(

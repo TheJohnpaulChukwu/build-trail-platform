@@ -169,6 +169,32 @@ isOneToOne: false
       referencedColumns: ["course_id","version_id","lesson_id"]
     }
                   ]
+                },"lesson_evidence": {
+                  Row: {
+                    "body": string,"course_id": string,"lesson_id": string,"revision": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"course_id": string,"lesson_id": string,"revision"?: number,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"course_id"?: string,"lesson_id"?: string,"revision"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lesson_evidence_course_id_lesson_id_fkey"
+      columns: ["course_id","lesson_id"]
+isOneToOne: false
+      referencedRelation: "lesson_identities"
+      referencedColumns: ["course_id","lesson_id"]
+    },{
+      foreignKeyName: "lesson_evidence_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "enrollments"
+      referencedColumns: ["user_id","course_id"]
+    }
+                  ]
                 },"lesson_identities": {
                   Row: {
                     "course_id": string,"lesson_id": string
@@ -439,6 +465,9 @@ isOneToOne: false
           Functions: {
             "account_context":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"save_evidence":
+{ Args: { "command": Json }; Returns: Json
                            },
 "save_note":
 { Args: { "command": Json }; Returns: Json
