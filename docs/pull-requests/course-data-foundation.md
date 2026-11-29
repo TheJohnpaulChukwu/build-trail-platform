@@ -15,6 +15,7 @@ There is no new screen in this change. It is backend groundwork, tested with sma
 - Preserve historical lesson URLs without revealing unpublished renamed URLs.
 - Add internal sample bundles and real database/API tests.
 - Document KISS, readability and useful class/function comments as coding standards.
+- Lay out course SQL with one column or constraint per line and indented conditions and function bodies, so the rules are easy to review. This formatting preserves the existing SQL tokens and behavior.
 
 The SQL is split into small files because the adopted policy requires one statement per migration. Canonical core SQL and Supabase-specific setup are separate; generated copies are checked automatically.
 

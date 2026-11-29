@@ -1,1 +1,14 @@
-grant select on public.courses, public.course_routes, public.course_versions, public.lesson_identities, public.item_identities, public.lesson_routes, public.milestone_versions, public.lesson_versions, public.item_versions, public.reference_versions, public.asset_versions, public.search_documents to buildtrail_reader,buildtrail_user;
+grant select on
+  public.courses,
+  public.course_routes,
+  public.course_versions,
+  public.lesson_identities,
+  public.item_identities,
+  public.lesson_routes,
+  public.milestone_versions,
+  public.lesson_versions,
+  public.item_versions,
+  public.reference_versions,
+  public.asset_versions,
+  public.search_documents
+to buildtrail_reader, buildtrail_user;

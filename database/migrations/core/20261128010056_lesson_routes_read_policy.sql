@@ -1,1 +1,3 @@
-create policy content_read on public.lesson_routes for select to buildtrail_reader,buildtrail_user using (private.can_read_lesson_identity(course_id,lesson_id));
+create policy content_read on public.lesson_routes
+  for select to buildtrail_reader, buildtrail_user
+  using (private.can_read_lesson_identity(course_id, lesson_id));

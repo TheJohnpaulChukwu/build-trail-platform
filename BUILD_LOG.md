@@ -79,3 +79,11 @@
 - Added the user's requirement that PR descriptions explain the practical purpose, visible behavior and remaining scope before technical details.
 - Prepared `docs/pull-requests/course-data-foundation.md` for the next PR. It describes course storage/privacy/version safety and clearly states that no reader UI or full course import is included. No remote PR was created or updated; this branch remains local.
 - Documentation formatting and diff checks passed; no runtime changes or tests required.
+
+### Course SQL readability
+
+- Reformatted the current branch's course migrations with two-space indentation, separate columns/constraints, readable query clauses and expanded function branches. Regenerated the Supabase copies. Earlier merged identity migrations are unchanged.
+- Added concrete SQL layout rules to `docs/coding-standards.md` and updated the prepared PR description to explain the readability changes. No schema, permission or application behavior changes were intended.
+- Reviewed the SQL diff and compared ordered SQL tokens and exact string literals against the preceding commit across all 88 canonical course files; they are identical. Formatter helpers stayed outside the repository.
+- `npm run verify` passed: 105 unit tests, 20 real integration tests, 142 database assertions, eight tooling tests, vanilla PostgreSQL fresh/upgrade checks and both concurrency orderings. Final whitespace refinements also passed the token comparison, migration assembly/drift checks and diff checks.
+- Committed locally only; no push or deployment. User-local `.idea/` files remain untouched and uncommitted.

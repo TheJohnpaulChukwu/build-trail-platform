@@ -21,6 +21,16 @@ Use precise types and validate untrusted values at boundaries. Prefer straightfo
 
 Format SQL with visible columns, constraints, joins and branches. One top-level statement per migration file does not mean one line per file. Name constraints and helpers clearly. Keep authorization conditions and transaction/lock order easy to inspect; do not bury them in oversized functions or opaque dynamic SQL.
 
+For SQL layout:
+
+- Use two-space indentation and lowercase SQL keywords, matching the migrations.
+- Put each table column and table-level constraint on its own line.
+- Split long conditions across lines; indent nested conditions and subqueries so their grouping is visible.
+- Keep `if`, `then`, branch statements and `end if` readable on separate lines. Never pack a whole branch onto one line.
+- Separate function options, joins and query clauses where that makes their purpose easier to scan.
+- Preserve literal values, expression grouping, statement order and security behavior during formatting changes.
+- Edit canonical migrations and regenerate Supabase copies with `npm run db:prepare`; review both through `npm run db:check`.
+
 Tests should describe behavior, show the important setup and assert the actual outcome. Avoid test helpers that hide the scenario being tested. Tooling should expose its inputs, side effects and failure conditions clearly.
 
 ## Comments and class documentation
