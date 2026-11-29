@@ -247,7 +247,7 @@ Enrollment now connects a user to a course and a fixed published edition. Owner 
 
 ## Implemented scope and remaining work
 
-The implemented backend supports **accounts, protected versioned course storage, durable enrollment, starting lessons and editing status/review flags**. Starting creates progress, saves resume position and handles retries. Notes, submitted reflections, evidence, checklists, navigation saves, uploads and the publishing interface are still ahead. There is no learner UI yet.
+The implemented backend supports **accounts, protected versioned course storage, durable enrollment, starting lessons and editing status/review flags**. Starting creates progress, saves resume position and handles retries. Submitted reflections, evidence, checklists, navigation saves, uploads and the publishing interface are still ahead. There is no learner UI yet.
 
 ## How Supabase fits with ordinary PostgreSQL
 
@@ -291,10 +291,12 @@ This separation keeps BuildTrail's data model independent of its first provider.
 
 Update this guide alongside future schema changes so the diagrams continue to describe implemented behavior.
 
-## Starting lessons and retry records
+## Learner records and safe retries
 
 ```mermaid
 erDiagram
+    enrollments ||--o{ lesson_notes : "contains private notes"
+    lesson_identities ||--o{ lesson_notes : "identifies stable lesson"
     enrollments ||--o{ lesson_progress : "contains learner progress"
     lesson_identities ||--o{ lesson_progress : "identifies stable lesson"
     lesson_versions o|--o{ lesson_progress : "records completion edition"
@@ -309,6 +311,14 @@ erDiagram
         timestamptz completed_at
         uuid completed_version_id FK
         boolean needs_review
+        bigint revision
+        timestamptz updated_at
+    }
+    lesson_notes {
+        uuid user_id PK,FK
+        uuid course_id PK,FK
+        uuid lesson_id PK,FK
+        text body
         bigint revision
         timestamptz updated_at
     }
@@ -331,6 +341,7 @@ erDiagram
 
 | Table                       | Plain-English purpose                                                                                          |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `public.lesson_notes`       | Stores exact private note text, its revision and update time; clearing retains the row.                        |
 | `public.lesson_progress`    | Records whether this learner has started or completed this stable lesson, plus completion and review metadata. |
 | `private.mutation_receipts` | Remembers a successful request for seven days so retrying it cannot create duplicate work.                     |
 | `private.security_counters` | Holds each learner's request and study-attempt budgets; clients cannot edit these.                             |
@@ -346,3 +357,11 @@ The start operation is `public.start_lesson`, used by `POST /api/v1/lessons/star
 `set_lesson_status` and `set_review_flag` now edit `lesson_progress` through caller-scoped RPCs. Both compare the workspace epoch and progress revision, share the existing receipt/rate/quota protocol, and preserve course edition pins. Status edits preserve review flags; review edits preserve status and completion. Completion sets database time and edition; reversing it clears both. No-op saves preserve revisions and timestamps. These operations leave enrollment navigation/activity unchanged.
 
 No new tables are introduced. A private transaction helper and two public RPCs are added through forward core migrations, with separate Supabase grants. See [decision 0006](decisions/0006-lesson-progress.md) for retained-work rules and the [request guide](verification/backend-05/README.md) to try the endpoints.
+
+## Private lesson notes
+
+`public.lesson_notes` stores one exact text body per application user/course/lesson, referencing the enrollment and stable lesson identity. Its revision starts at 1; clearing retains the row and increases revision. Self-only RLS protects reads and all direct browser writes are denied. Application-account deletion cascades notes.
+
+`public.save_note` validates text and epoch/note revision, adjusts account text bytes by the actual UTF-8 delta, and counts only new records. It uses the existing retry receipts, account locks and rate budgets. Receipts and acknowledgements exclude private text. New notes require readable pinned content; existing notes remain editable after withdrawal. Progress and navigation are unchanged.
+
+Large notes travel through the authenticated Supabase RPC, as specified, rather than the HTTP metadata routes. See [decision 0007](decisions/0007-lesson-notes.md) and the [local request guide](verification/backend-06/README.md).

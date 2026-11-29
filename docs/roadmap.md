@@ -2,18 +2,18 @@
 
 This is the live checklist for bounded implementation sections. The [delivery specification](specifications/IMPLEMENTATION_DELIVERY_AND_OPERATIONS.md) remains the detailed baseline. Approved refinements belong in [decision documents](decisions); completed evidence belongs in `BUILD_LOG.md` and verification records.
 
-| Order | Section                          | Current status and next outcome                                                                                                             |
-| ----- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Foundation PR and CI             | Complete for the backend foundation: PR #1 merged.                                                                                          |
-| 2     | Content contracts                | Course manifest contracts and fixtures complete; other mutation/import contracts remain later work. PR #2 merged with passing verification. |
-| 3     | Course database foundation       | Course identities and snapshots complete. Enrollment persistence and durable version pinning are complete. PR #3 merged.                    |
-| 4     | Learner-save backend             | Start lesson merged in PR #4. Status/review APIs complete locally and verified. Remaining learner-save APIs follow.                         |
-| 5     | Staging deployment               | Pending: separate hosted Supabase, deployment/configuration and real OAuth provider checks.                                                 |
-| 6     | Course adaptation and starter    | Pending: original 30-lesson course and portable first-milestone walkthrough.                                                                |
-| 7     | First frontend slice             | Pending: reader using real lessons, responsive layouts, themes and loading/error states. Parser work precedes rendering.                    |
-| 8     | Authentication and saved-work UI | Pending: sign-in, tested save APIs, conflict handling, session expiry and draft recovery.                                                   |
-| 9     | Owner publishing                 | Pending: safe uploads, validation, preview, publication and rollback.                                                                       |
-| 10    | Completion and release           | Pending: remaining search/visuals, transfers, deletion, recovery, backups, accessibility, performance and pilot evidence.                   |
+| Order | Section                          | Current status and next outcome                                                                                                              |
+| ----- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Foundation PR and CI             | Complete for the backend foundation: PR #1 merged.                                                                                           |
+| 2     | Content contracts                | Course manifest contracts and fixtures complete; other mutation/import contracts remain later work. PR #2 merged with passing verification.  |
+| 3     | Course database foundation       | Course identities and snapshots complete. Enrollment persistence and durable version pinning are complete. PR #3 merged.                     |
+| 4     | Learner-save backend             | Start lesson merged in PR #4. Status/review merged in PR #5. Lesson notes complete locally and verified; remaining learner-save APIs follow. |
+| 5     | Staging deployment               | Pending: separate hosted Supabase, deployment/configuration and real OAuth provider checks.                                                  |
+| 6     | Course adaptation and starter    | Pending: original 30-lesson course and portable first-milestone walkthrough.                                                                 |
+| 7     | First frontend slice             | Pending: reader using real lessons, responsive layouts, themes and loading/error states. Parser work precedes rendering.                     |
+| 8     | Authentication and saved-work UI | Pending: sign-in, tested save APIs, conflict handling, session expiry and draft recovery.                                                    |
+| 9     | Owner publishing                 | Pending: safe uploads, validation, preview, publication and rollback.                                                                        |
+| 10    | Completion and release           | Pending: remaining search/visuals, transfers, deletion, recovery, backups, accessibility, performance and pilot evidence.                    |
 
 ## Enrollment foundation acceptance checklist
 
@@ -31,7 +31,7 @@ Single-agent mode is the default: one agent performs coding, testing and self-re
 
 Continue without asking about routine choices within the approved section. Stop for a material product ambiguity or missing external input, and report recurring blockers after three unsuccessful repair rounds. Pushing, merging and deployment require the authorization defined in `AGENTS.md`; this checklist does not grant it.
 
-Next bounded section: continue learner-save APIs using the tested account lock, receipt, epoch and quota rules. Notes, reflections, evidence, checklists and explicit resume/navigation saves remain; staging follows the backend sections.
+Next bounded section: continue learner-save APIs using the tested account lock, receipt, epoch and quota rules. Reflections, evidence, checklists and explicit resume/navigation saves remain; staging follows the backend sections.
 
 ## Start lesson acceptance checklist
 
@@ -50,3 +50,11 @@ Next bounded section: continue learner-save APIs using the tested account lock, 
 - [x] Enforce account access, quotas, shared rate budgets and strict HTTP/RPC contracts.
 - [x] Complete fresh/upgrade checks, controlled concurrency, full verification and self-review.
 - [x] Update documentation and build log; commit locally.
+
+## Lesson notes acceptance checklist
+
+- [x] Save exact Unicode text and empty notes with strict size limits and private reads.
+- [x] Enforce epoch/note revisions, safe retries, byte/record quotas and retained editions.
+- [x] Verify maximum escaped bodies through real authenticated Data API calls.
+- [x] Complete focused tests, concurrency, migrations, full verification and self-review.
+- [x] Update documentation/build log and commit locally.
