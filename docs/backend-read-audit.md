@@ -27,4 +27,4 @@ This audit maps the frozen data/API specification section 6 to the implemented b
 
 ## Study-first selection
 
-Use the merged workspace read in the saved-work UI. Add one-lesson private state and the minimum course lookup/pinned outline/lesson reads with S1/S2. Do not require a general catalogue, all search endpoints, a multi-course dashboard or an archived-work browser before studying the known course. Keep all existing privacy, version pinning, exact revision and unavailable-versus-absent requirements. The [roadmap](roadmap.md) is the current delivery order.
+Use the merged workspace read in the saved-work UI. Add one-lesson private state and the minimum course lookup/pinned outline/lesson reads with P1/P2. Do not require a general catalogue, all search endpoints, a multi-course dashboard or an archived-work browser before first study use. Basic selection of imported courses and generic course/version lookup are required; they must not hardcode one course. Keep all existing privacy, version pinning, exact revision and unavailable-versus-absent requirements. The [roadmap](roadmap.md) is the current delivery order.

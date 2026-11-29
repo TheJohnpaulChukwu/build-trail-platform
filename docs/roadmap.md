@@ -2,27 +2,32 @@
 
 This is the live checklist for bounded implementation sections. The [delivery specification](specifications/IMPLEMENTATION_DELIVERY_AND_OPERATIONS.md) remains the detailed baseline. Approved refinements belong in [decision documents](decisions); completed evidence belongs in `BUILD_LOG.md` and verification records.
 
-## Immediate goal: study in BuildTrail
+## Immediate goal: import courses and study in BuildTrail
 
-The user-approved [study-first delivery decision](decisions/0013-study-first-delivery.md) replaces backend-first sequencing. Deliver a usable study flow with the existing course, then expand the platform. The full 30-lesson source and starter exist in the source workspace; importing them and building the reader is now the priority.
+The user-approved [study-first delivery decision](decisions/0013-study-first-delivery.md) prioritizes a reusable platform flow: **import a supported course → browse/read → study/save → resume**. Course length is data, not a sequence of platform implementation milestones. Reuse the existing backend and build only the missing capabilities needed for that flow.
 
-| Checkpoint                   | Outcome the user can try                                                                  | Completion evidence                                                                                                                                                                                              |
-| ---------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1 — next                    | Read preparation and lessons 1–7 in the actual app; navigate lessons and use the starter. | Real content, safe rendering, outline/previous-next/hints/code, working links, keyboard and mobile checks; application builds without parent-folder dependencies.                                                |
-| S2                           | Sign in, save work and return to the same lesson.                                         | Real backend integration for completion, notes, checklist, reflections/evidence and resume; reload persistence, privacy, failures/retries/conflicts and draft recovery verified. Add only screen-required reads. |
-| S3 — prepare alongside S1/S2 | Open a hosted study version with real login.                                              | Hosting and Supabase configured, one supported OAuth flow verified, backup/recovery path and browser smoke test; deploy only with explicit authorization. Local study is not blocked by provider setup.          |
-| S4                           | Study the complete existing 30-lesson course.                                             | All five milestones, preparation/references/starter and learning prompts preserved; reading preferences and saved-work flows usable across the course.                                                           |
+| Checkpoint                   | Outcome the user can try                                                                    | Completion evidence                                                                                                                                                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1 — next                    | Import a supported course with a trusted command, select it and study in the shared reader. | Validated versioned import; safe publication/repeat/failure behavior; basic course selection, outline, previous/next, hints/code/references/starter links, safe rendering, mobile/keyboard checks. Different course sizes work without per-course code changes. |
+| P2                           | Sign in, save work, change reading preferences and resume studying.                         | Real backend integration for completion, notes, checklist, reflections/evidence and resume; reload persistence, privacy, failures/retries/conflicts and draft recovery verified. Add only screen-required reads.                                                |
+| P3 — prepare alongside P1/P2 | Use the same flow in the hosted app.                                                        | Hosting/Supabase, one real OAuth flow, backup/recovery and import-to-study browser smoke test; deploy only with explicit authorization.                                                                                                                         |
 
-S1 is an early usable preview, not a reduction of the course to seven lessons. Deliver remaining lessons in order while the user studies. Full custom visuals/demos and general platform administration do not block first use. Estimate dates after the first reader increment and deployment prerequisites are checked, rather than treating an unmeasured weeks-long estimate as a commitment.
+The initial upload mechanism is a documented trusted command accepting the supported format. A browser upload screen is not required for first use. The importer must not be a hardcoded one-off seed for the rate-limiter course. Test with that course and a differently sized synthetic course. Import the full 30-lesson course once its bundle validates; no separate milestone exists for adding the remaining lessons.
+
+## Separate content preparation track
+
+The existing source course and starter are available. Convert/package them into the supported manifest/content format with stable IDs, provenance, preserved teaching material and verified links/assets. Runtime/build must not depend on the parent workspace. Selected lessons may exercise the reader during development; they do not limit the delivered platform to seven lessons.
+
+Estimate content conversion and QA separately from platform work. Lesson volume affects validation, import and performance within supported limits; new content types or custom demonstrations are separate capability work. Do not promise a date from lesson count or an unmeasured weeks-long estimate. The delivery estimate must cover importer, reader, saved-work UI, deployment and verification, plus a clearly separated content-preparation estimate.
 
 ## Longer-term goals
 
-| Area                              | Deferred deliverable                                                                                                                                                  |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Course administration             | Owner uploads, validation reports, previews, publication/rollback UI and durable operation management. Use an explicit trusted import for the known course initially. |
-| Discovery and library             | General catalogue pagination, richer multi-course My Learning, archived-work browser and additional-course authoring tools.                                           |
-| Enhanced learning                 | Full search, bespoke per-lesson visuals, three interactive demonstrations and further UX polish.                                                                      |
-| Data lifecycle and public release | User-facing import/export, automated deletion/recovery, broader operational hardening and public-pilot acceptance evidence.                                           |
+| Area                              | Deferred deliverable                                                                                                                                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Course administration             | Owner uploads, validation reports, previews, publication/rollback UI and durable operation management. A supported-format trusted import command is included in P1; the browser administration UI follows later. |
+| Discovery and library             | General catalogue pagination, richer multi-course My Learning, archived-work browser and advanced course-authoring tools; basic selection of imported courses is included in P1.                                 |
+| Enhanced learning                 | Full search, bespoke per-lesson visuals, three interactive demonstrations and further UX polish.                                                                                                                 |
+| Data lifecycle and public release | User-facing import/export, automated deletion/recovery, broader operational hardening and public-pilot acceptance evidence.                                                                                      |
 
 Deferral does not remove privacy, safe saves, basic accessibility or backup needs from shipped features. The full release specification still governs the eventual public platform.
 
@@ -46,7 +51,7 @@ Single-agent mode is the default: one agent performs coding, testing and self-re
 
 Continue without asking about routine choices within the approved section. Stop for a material product ambiguity or missing external input, and report recurring blockers after three unsuccessful repair rounds. Pushing, merging and deployment require the authorization defined in `AGENTS.md`; this checklist does not grant it.
 
-The [read-contract audit](backend-read-audit.md) remains a gap inventory, not a pre-staging gate. Workspace reads merged in PR #13. Build remaining lesson/content reads with the screens that need them; defer general discovery/dashboard/archive packages. **Next bounded slice: S1, the real-course reader and first-milestone content.**
+The [read-contract audit](backend-read-audit.md) remains a gap inventory, not a pre-staging gate. Workspace reads merged in PR #13. Build remaining lesson/content reads with the screens that need them; defer general discovery/dashboard/archive packages. **Next bounded slice: P1, a reusable trusted course importer and shared reader, exercised with representative content.**
 
 ## Start lesson acceptance checklist
 
