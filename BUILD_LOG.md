@@ -269,3 +269,9 @@ Historical plan: the lesson-count checkpoints below were superseded by the platf
 - Defined separate content conversion/validation work, retained stable IDs/provenance and existing limits, and required differently sized course fixtures. Selected lessons are test inputs, not study-access restrictions. Import all 30 lessons through the same supported path once the bundle validates. New content types/custom demonstrations remain separately scoped capability work.
 - Clarified importer acceptance: safe input validation, repeat/failure behavior, immutable publication, durable learner pins and trusted-only credentials. Estimates now cover platform capabilities and verification, with content work reported separately; no new date promise was made.
 - Documentation-only update: formatting, whitespace, active-plan consistency and relative links checked. No backend tests required, no implementation or deployment claimed. Committed locally; no push performed for this clarification.
+
+## 2026-11-29 — four-stage scope accepted; timeline rejected
+
+- User retained the reusable import-to-study direction rather than the suggested repository-only simplification: (1) trusted importer/course conversion, (2) shared reader, (3) saved work/resume, (4) hosted use. Updated the roadmap, decision, README and read-audit stage references accordingly.
+- User explicitly rejected the proposed timings before they were recorded as agreed. The 25–45-hour range and 35-hour midpoint are not accepted estimates or commitments; timing remains unresolved. No replacement estimate is invented. Next implementation task is the importer.
+- Documentation-only consistency, link, formatting and whitespace checks completed; no backend rerun or push required/performed.
