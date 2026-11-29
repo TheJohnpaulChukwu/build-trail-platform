@@ -12,3 +12,15 @@ export const RevisionSchema = z
     "Revision exceeds bigint",
   );
 export const UuidSchema = z.uuid();
+
+/** Match PostgreSQL's character count while preserving the exact optional name. */
+export const DisplayNameSchema = z
+  .string()
+  .refine(
+    (value) =>
+      !value.includes("\u0000") &&
+      !/[\uD800-\uDFFF]/u.test(value) &&
+      [...value].length <= 100,
+    "Display name must be valid Unicode without NUL and at most 100 characters",
+  )
+  .nullable();

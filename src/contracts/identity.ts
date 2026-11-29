@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { RevisionSchema, UuidSchema } from "./common.js";
+import { DisplayNameSchema, RevisionSchema, UuidSchema } from "./common.js";
 
 export const AccountContextSchema = z.strictObject({
   userId: UuidSchema,
-  displayName: z.string().max(100).nullable(),
+  displayName: DisplayNameSchema,
   preferences: z.strictObject({
     theme: z.enum(["system", "light", "dark"]),
     readingSize: z.enum(["normal", "large", "extra_large"]),

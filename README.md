@@ -2,7 +2,7 @@
 
 An online platform for learning software engineering by building projects.
 
-The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing, review flags, private lesson notes, reflection answers, lesson evidence, checklist answers and explicit resume/navigation saves are implemented. Other learner saves, course publishing, the frontend and hosted deployment are subsequent sections.
+The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing, review flags, private lesson notes, reflection answers, lesson evidence, checklist answers and explicit resume/navigation saves, reading preferences and profile-name saves are implemented. Other learner saves, course publishing, the frontend and hosted deployment are subsequent sections.
 
 ## Local setup
 
@@ -63,3 +63,5 @@ See [the course foundation decision](docs/decisions/0003-course-data-foundation.
 Work is tested, reviewed and committed in sections. Publishing changes to origin and deploying remain separate actions.
 
 Resume and expanded milestone groups use independent authenticated RPCs; see the [section 10 usage guide](docs/verification/backend-10/README.md). They do not change lesson progress or completion.
+
+Reading preferences and optional display names have authenticated save APIs; see the [section 11 guide](docs/verification/backend-11/README.md). Preferences use revision checks, and names preserve exact text up to 100 Unicode characters.
