@@ -103,3 +103,9 @@
 
 - Added the provider explanation and migration-flow diagram to the schema guide: core SQL, Supabase adapter SQL, generated migrations, authentication and Data API responsibilities. Clarified that preparing files does not execute migrations and that a provider move requires integration work.
 - Documentation-only update; reviewed against the existing identity decision and migration scripts, and checked Markdown formatting and local links. No runtime changes or runtime tests needed. Committed locally without pushing; `.idea/` remains untouched.
+
+## Enrollment foundation and coordinated agents
+
+- Confirmed PR #2 merged at `be0ae01` with successful GitHub verification. Created `feature/enrollment-foundation` from current origin/main; no push or merge is authorized for this section.
+- Recorded the user's retained-edition decision, added a live roadmap and project coder/tester/reviewer/light-worker definitions. Started the authorized loop with Sol coder/tester and Astra reviewer; root owns shared database execution and commits.
+- Scope is enrollment persistence, durable version pinning and self-only reads. Learner creation/save RPCs, quota mutation and UI remain the next section. Existing `.idea/` files remain untouched.
