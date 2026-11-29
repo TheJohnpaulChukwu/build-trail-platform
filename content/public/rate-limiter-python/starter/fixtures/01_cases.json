@@ -1,0 +1,671 @@
+[
+  {
+    "name": "first",
+    "events": [
+      {
+        "type": "clock",
+        "now": 10
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      }
+    ]
+  },
+  {
+    "name": "exhaust",
+    "events": [
+      {
+        "type": "clock",
+        "now": 10
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      }
+    ]
+  },
+  {
+    "name": "isolation",
+    "events": [
+      {
+        "type": "clock",
+        "now": 10
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "bob"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      }
+    ]
+  },
+  {
+    "name": "boundary",
+    "events": [
+      {
+        "type": "clock",
+        "now": 10
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "clock",
+        "now": 59.999
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "clock",
+        "now": 60
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      }
+    ]
+  },
+  {
+    "name": "fraction",
+    "events": [
+      {
+        "type": "clock",
+        "now": 10
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "clock",
+        "now": 59.2
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      }
+    ]
+  },
+  {
+    "name": "no-postponement",
+    "events": [
+      {
+        "type": "clock",
+        "now": 1
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "clock",
+        "now": 20
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "clock",
+        "now": 30
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "clock",
+        "now": 59
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "clock",
+        "now": 60
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      }
+    ]
+  },
+  {
+    "name": "idle-jump",
+    "events": [
+      {
+        "type": "clock",
+        "now": 10
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "clock",
+        "now": 600
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      }
+    ]
+  },
+  {
+    "name": "anonymous",
+    "events": [
+      {
+        "type": "clock",
+        "now": 10
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": " "
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {}
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": ""
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": " "
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": ""
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": " "
+        }
+      }
+    ]
+  },
+  {
+    "name": "route-does-not-spend",
+    "events": [
+      {
+        "type": "request",
+        "method": "POST",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/else",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      }
+    ]
+  },
+  {
+    "name": "bad-input-does-not-spend",
+    "events": [
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "bad name"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      }
+    ]
+  },
+  {
+    "name": "case-insensitive",
+    "events": [
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "x-DEMO-client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      },
+      {
+        "type": "request",
+        "method": "GET",
+        "target": "/notes",
+        "headers": {
+          "X-Demo-Client": "alice"
+        }
+      }
+    ]
+  }
+]

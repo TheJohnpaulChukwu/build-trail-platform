@@ -9,3 +9,6 @@ src/contracts/database.types.ts
 docs/branching-and-commit-policy.md
 
 supabase/tests/database/fixtures/*.inc
+
+# Accepted course source and hashed starter bytes; avoid rewriting authored data.
+content/public/rate-limiter-python

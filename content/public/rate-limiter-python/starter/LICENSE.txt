@@ -1,0 +1,4 @@
+Original BuildTrail course starter and independently authored replay fixtures.
+All rights reserved. No open-source or third-party redistribution licence is granted here.
+Prepared for the course owner's personal study. Confirm distribution terms with the owner before public release.
+No ShipThatCode implementation or fixture files are included.
