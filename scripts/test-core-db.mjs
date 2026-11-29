@@ -269,8 +269,8 @@ try {
     const evidenceSnapshot =
       "select jsonb_build_object('evidence',(select jsonb_agg(to_jsonb(e)) from public.lesson_evidence e),'notes',(select jsonb_agg(to_jsonb(n)) from public.lesson_notes n),'answers',(select jsonb_agg(to_jsonb(r)) from public.reflection_answers r),'quotas',(select jsonb_agg(to_jsonb(q)) from private.user_quotas q))::text;";
     const evidenceBefore = sql(evidenceSnapshot);
-    for (const file of learnerMigrations.filter(
-      (file) => file.slice(0, 8) > "20261204",
+    for (const file of learnerMigrations.filter((file) =>
+      file.startsWith("20261205"),
     )) {
       sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
     }
@@ -278,6 +278,26 @@ try {
       throw new Error(
         "Checklist upgrade changed existing private text or quota accounting",
       );
+    sql(`insert into public.item_identities(course_id,lesson_id,item_id,kind)
+      values('c1000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000030','checklist');
+      insert into public.checklist_answers(user_id,course_id,lesson_id,item_id,checked,revision)
+      values('90000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000030',false,8);`);
+    const navigationSnapshot =
+      "select jsonb_build_object('enrollments',(select jsonb_agg(to_jsonb(e)) from public.enrollments e),'checklists',(select jsonb_agg(to_jsonb(c)) from public.checklist_answers c),'progress',(select jsonb_agg(to_jsonb(p)) from public.lesson_progress p),'quotas',(select jsonb_agg(to_jsonb(q)) from private.user_quotas q))::text;";
+    const navigationBefore = sql(navigationSnapshot);
+    for (const file of learnerMigrations.filter(
+      (file) => file.slice(0, 8) > "20261205",
+    )) {
+      sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
+    }
+    if (
+      sql(navigationSnapshot) !== navigationBefore ||
+      sql(evidenceSnapshot) !== evidenceBefore
+    )
+      throw new Error(
+        "Navigation upgrade changed existing workspace or learner work",
+      );
+    sql("delete from public.checklist_answers;");
     sql("delete from public.lesson_evidence;");
     sql(`delete from public.reflection_answers;
       update private.user_quotas set study_record_count=2,text_bytes=23

@@ -204,7 +204,13 @@ function startSql(
     ...(operation === "set_checklist"
       ? { checked: body === "true", expectedRevision, itemId }
       : {}),
-    lessonId,
+    ...(operation === "touch_resume" ? { sectionId: null } : {}),
+    ...(operation === "save_navigation"
+      ? {
+          expandedMilestoneIds: body === "empty" ? [] : [ids.milestone],
+          expectedNavigationRevision: expectedRevision,
+        }
+      : { lessonId }),
   });
   const claims = JSON.stringify({
     iss: issuer,
@@ -750,6 +756,138 @@ try {
     "10000",
   );
 
+  // Resume and expanded groups share accounting locks without overwriting each other.
+  await observer.send(
+    `delete from private.security_counters where user_id='${appId}';`,
+  );
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const resumeWrite = track(
+    first.send(
+      startSql(
+        ids.subject,
+        randomUUID(),
+        "touch_resume",
+        "0",
+        "",
+        ids.secondLesson,
+      ),
+    ),
+  );
+  await observeBlocked(observer, first, [holder], resumeWrite);
+  const navigationWrite = track(
+    second.send(startSql(ids.subject, randomUUID(), "save_navigation")),
+  );
+  await observeBlocked(observer, second, [holder, first], navigationWrite);
+  await holder.send("commit;");
+  assert.equal(acknowledgement(await resumeWrite.result).ok, true);
+  assert.equal(acknowledgement(await navigationWrite.result).ok, true);
+  assert.equal(
+    await observer.send(
+      `select last_lesson_id='${ids.secondLesson}' and expanded_milestone_ids=array['${ids.milestone}'::uuid] from public.enrollments where user_id='${appId}';`,
+    ),
+    "t",
+  );
+
+  // Both sessions edit the same changed navigation revision; only one can win.
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const navOne = track(
+    first.send(
+      startSql(ids.subject, randomUUID(), "save_navigation", "1", "empty"),
+    ),
+  );
+  await observeBlocked(observer, first, [holder], navOne);
+  const navTwo = track(
+    second.send(
+      startSql(ids.subject, randomUUID(), "save_navigation", "1", "empty"),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], navTwo);
+  await holder.send("commit;");
+  const navResults = [
+    acknowledgement(await navOne.result),
+    acknowledgement(await navTwo.result),
+  ];
+  assert.equal(navResults.filter((r) => r.ok).length, 1);
+  assert.equal(navResults.find((r) => !r.ok).error.code, "CONFLICT");
+
+  // Resume intentionally has no CAS: the later transaction becomes the position.
+  await first.send("begin;");
+  const claims = JSON.stringify({
+    iss: issuer,
+    sub: ids.subject,
+    role: "authenticated",
+  });
+  await first.send(
+    `set local role authenticated; select set_config('request.jwt.claims','${claims}',true);`,
+  );
+  const resumeCommand = JSON.stringify({
+    schemaVersion: 1,
+    mutationId: randomUUID(),
+    courseId: ids.course,
+    versionId: ids.version,
+    lessonId: ids.lesson,
+    sectionId: null,
+    expectedWorkspaceEpoch: "0",
+  });
+  const earlierResume = JSON.parse(
+    await first.send(
+      `select public.touch_resume('${resumeCommand}'::jsonb)::text;`,
+    ),
+  );
+  assert.equal(earlierResume.ok, true);
+  const laterResume = track(
+    second.send(
+      startSql(
+        ids.subject,
+        randomUUID(),
+        "touch_resume",
+        "0",
+        "",
+        ids.secondLesson,
+      ),
+    ),
+  );
+  await observeBlocked(observer, second, [first], laterResume);
+  await first.send("commit;");
+  const laterResult = acknowledgement(await laterResume.result);
+  assert.equal(laterResult.data.lastLessonId, ids.secondLesson);
+  assert.ok(
+    Date.parse(laterResult.data.lastActivityAt) >=
+      Date.parse(earlierResume.data.lastActivityAt),
+  );
+  assert.equal(
+    await observer.send(
+      `select last_lesson_id from public.enrollments where user_id='${appId}';`,
+    ),
+    ids.secondLesson,
+  );
+
+  // Identical concurrent resume retries update activity/workspace only once.
+  const retryId = randomUUID();
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const retryOne = track(
+    first.send(startSql(ids.subject, retryId, "touch_resume")),
+  );
+  await observeBlocked(observer, first, [holder], retryOne);
+  const retryTwo = track(
+    second.send(startSql(ids.subject, retryId, "touch_resume")),
+  );
+  await observeBlocked(observer, second, [holder, first], retryTwo);
+  await holder.send("commit;");
+  const retries = [
+    acknowledgement(await retryOne.result),
+    acknowledgement(await retryTwo.result),
+  ];
+  assert.ok(retries.every((r) => r.ok));
+  assert.equal(retries.filter((r) => r.replayed).length, 1);
+  assert.deepEqual(retries[0].data, retries[1].data);
+
   // Deletion's exclusive profile lock must prevent any waiting learner mutation from creating work.
   for (const operation of [
     "start_lesson",
@@ -759,6 +897,8 @@ try {
     "save_reflection",
     "save_evidence",
     "set_checklist",
+    "touch_resume",
+    "save_navigation",
   ]) {
     await holder.send(`begin; select user_id from public.profiles where user_id='${deletingAppId}' for update;
     update public.profiles set account_state='deleting' where user_id='${deletingAppId}';`);
@@ -790,7 +930,7 @@ try {
     );
   }
   console.log(
-    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; note, reflection and evidence quota/CAS races; checklist independent-item/CAS/record-quota races; deletion blocks all seven operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
+    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; note, reflection and evidence quota/CAS races; checklist independent-item/CAS/record-quota races; resume/navigation independence, CAS, last-commit and retry races; deletion blocks all nine operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
   );
 } finally {
   await Promise.all(

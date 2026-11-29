@@ -224,7 +224,7 @@ erDiagram
 
 `public.enrollments` stores one workspace per application user and course. Its `pinned_version_id` identifies a published edition of that same course. If learner A starts edition 1.0.0 and the owner later publishes 1.1.0, A's pin stays on 1.0.0. The course's active pointer and the learner's pin serve different purposes: the first chooses the current edition for new learners, while the second preserves an existing learner's edition.
 
-The row stores resume/navigation state and workspace counters. Resume lesson/section and expanded milestones must belong to the pinned edition. Counter values cannot decrease. Start lesson checks the expected workspace epoch and returns counters as decimal strings, preserving PostgreSQL bigint precision. Separate navigation editing is still future work.
+The row stores resume/navigation state and workspace counters. Resume lesson/section and expanded milestones must belong to the pinned edition. Counter values cannot decrease. Start lesson checks the expected workspace epoch and returns counters as decimal strings, preserving PostgreSQL bigint precision. `touch_resume` saves readable lesson/section and database activity; `save_navigation` saves expanded milestones using navigation revision CAS. Neither changes progress.
 
 A learner can read only their own enrollment while their account is active. An owner cannot read other learners' enrollments. Withdrawal preserves the private enrollment but still blocks the learner's access to withdrawn content. Provider unlinking preserves the row; deleting the BuildTrail account cascades its removal. Ordinary enrollment deletion and in-place pin changes are blocked.
 
@@ -247,7 +247,7 @@ Enrollment now connects a user to a course and a fixed published edition. Owner 
 
 ## Implemented scope and remaining work
 
-The implemented backend supports **accounts, protected versioned course storage, durable enrollment, starting lessons and editing status/review flags**. Starting creates progress, saves resume position and handles retries. Submitted reflections, evidence, checklists, navigation saves, uploads and the publishing interface are still ahead. There is no learner UI yet.
+The implemented backend supports **accounts, protected versioned course storage, durable enrollment, starting lessons and editing status/review flags**. Starting creates progress, saves resume position and handles retries. Private notes, reflections, evidence, checklist answers and explicit resume/navigation saves are also implemented. Uploads and the publishing interface remain ahead. There is no learner UI yet.
 
 ## How Supabase fits with ordinary PostgreSQL
 
@@ -414,3 +414,7 @@ Large notes travel through the authenticated Supabase RPC, as specified, rather 
 ## Private checklist answers
 
 `public.checklist_answers` stores one explicit checked/unchecked value per application user/course/lesson/item. Fixed checklist kind and a composite stable-item foreign key prevent wrong-kind and cross-lesson records. `set_checklist` saves one item with independent revision checks, shared workspace epoch and retry rules, and the common enrollment/record quotas. False is stored rather than deleted, consumes one record slot and uses no text bytes. Checklist changes do not set completion or change other records/navigation. New answers require the item in the readable enrolled snapshot; existing answers remain editable after withdrawal. Reads are self-only, direct writes are denied and application-account deletion cascades rows. See [decision 0010](decisions/0010-checklist-answers.md) and the [RPC/read guide](verification/backend-09/README.md).
+
+## Explicit resume and navigation
+
+`touch_resume` and `save_navigation` update the existing enrollment row through the authenticated RPC boundary. Resume records a readable pinned lesson/section and DB activity using last-committed position. Expanded milestones require distinct IDs in that edition and navigation revision CAS; changes increment navigation and workspace revisions, while no-ops preserve them. The two operations preserve each other's fields and all study records. New enrollment consumes only enrollment quota; retained expanded groups remain editable after withdrawal. Both use the common epoch, receipt, rate and account-lock rules. See [decision 0011](decisions/0011-resume-navigation.md) and the [RPC/read guide](verification/backend-10/README.md).

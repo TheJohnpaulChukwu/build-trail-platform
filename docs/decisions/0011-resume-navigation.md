@@ -1,0 +1,15 @@
+# Explicit resume and navigation saves
+
+Status: implemented locally; follows the frozen data/API contracts and durable edition pin decision.
+
+`touch_resume` remembers a readable lesson and an explicit nullable section in the learner's enrolled edition. It records database activity time and advances workspace revision once per new successful command. It does not start progress or change completion, review flags, answers or text. A repeated mutation ID returns the original acknowledgement without touching activity. New commands use last-committed position across devices; there is deliberately no resume revision CAS. The future client must coalesce activity calls to one per 15 seconds plus section changes.
+
+`save_navigation` replaces only the expanded milestone ID array. It requires the workspace epoch and navigation revision, at most 50 distinct canonical UUIDs, and membership in the pinned snapshot. Membership plus uniqueness bounds the list to the edition's actual milestones. Array order is preserved; changing order is a change. A changed array increments navigation and workspace revisions once; an identical array preserves both and still records a receipt. It never updates resume position/activity or study records.
+
+Either operation can create an enrollment against the active published edition when absent. Initial epoch and navigation revision are zero. Creating an enrollment with an empty expanded list advances workspace revision to one but keeps navigation revision zero; the empty value has not changed. Later empty saves are no-ops. Existing learners retain their edition even when the active pointer changes. Resume requires readable content; existing expanded groups remain editable as private retained state after withdrawal. New enrollment requires readable published content.
+
+Both operations share the active-profile → account-quota → enrollment lock order, request/study token buckets, seven-day receipts and epoch-before-CAS checks. Receipts bind operation and exact validated payload. Replays report changed workspace epochs without applying old navigation again. Overflow fails before changes. Only actual enrollment insertion consumes enrollment quota; neither API consumes text bytes or study-record capacity. Account deletion waits for ordinary saves, and deleting/unlinked accounts cannot write.
+
+Nine forward one-statement migrations add the validator, shared private transaction, two public wrappers and explicit grants. No table or historical migration changes are needed. Browser writes use the public Supabase project key and learner session; private helpers and direct enrollment writes remain denied. The shared result contains the workspace descriptor, pinned version and nullable database activity timestamp, never private record bodies.
+
+This section provides no frontend, HTTP wrapper, deployment or OAuth provider verification. Client coalescing, navigation conflict handling and second-device UI behavior remain frontend work. See the [verification and usage guide](../verification/backend-10/README.md).

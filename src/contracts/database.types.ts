@@ -495,6 +495,9 @@ isOneToOne: false
 "save_evidence":
 { Args: { "command": Json }; Returns: Json
                            },
+"save_navigation":
+{ Args: { "command": Json }; Returns: Json
+                           },
 "save_note":
 { Args: { "command": Json }; Returns: Json
                            },
@@ -511,6 +514,9 @@ isOneToOne: false
 { Args: { "command": Json }; Returns: Json
                            },
 "start_lesson":
+{ Args: { "command": Json }; Returns: Json
+                           },
+"touch_resume":
 { Args: { "command": Json }; Returns: Json
                            }
           }
