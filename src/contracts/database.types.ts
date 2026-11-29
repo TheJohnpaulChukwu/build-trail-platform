@@ -85,6 +85,44 @@ isOneToOne: false
       referencedColumns: ["course_id","id"]
     }
                   ]
+                },"enrollments": {
+                  Row: {
+                    "course_id": string,"expanded_milestone_ids": (string)[],"last_activity_at": string | null,"last_lesson_id": string | null,"last_section_id": string | null,"last_section_kind": string,"navigation_revision": number,"pinned_version_id": string,"user_id": string,"workspace_epoch": number,"workspace_revision": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id": string,"expanded_milestone_ids"?: (string)[],"last_activity_at"?: string | null,"last_lesson_id"?: string | null,"last_section_id"?: string | null,"last_section_kind"?: string,"navigation_revision"?: number,"pinned_version_id": string,"user_id": string,"workspace_epoch"?: number,"workspace_revision"?: number
+                  }
+                  Update: {
+                    "course_id"?: string,"expanded_milestone_ids"?: (string)[],"last_activity_at"?: string | null,"last_lesson_id"?: string | null,"last_section_id"?: string | null,"last_section_kind"?: string,"navigation_revision"?: number,"pinned_version_id"?: string,"user_id"?: string,"workspace_epoch"?: number,"workspace_revision"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "enrollments_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "enrollments_course_id_pinned_version_id_fkey"
+      columns: ["course_id","pinned_version_id"]
+isOneToOne: false
+      referencedRelation: "course_versions"
+      referencedColumns: ["course_id","id"]
+    },{
+      foreignKeyName: "enrollments_course_id_pinned_version_id_last_lesson_id_fkey"
+      columns: ["course_id","pinned_version_id","last_lesson_id"]
+isOneToOne: false
+      referencedRelation: "lesson_versions"
+      referencedColumns: ["course_id","version_id","lesson_id"]
+    },{
+      foreignKeyName: "enrollments_course_id_pinned_version_id_last_lesson_id_las_fkey"
+      columns: ["course_id","pinned_version_id","last_lesson_id","last_section_id","last_section_kind"]
+isOneToOne: false
+      referencedRelation: "item_versions"
+      referencedColumns: ["course_id","version_id","lesson_id","item_id","kind"]
+    }
+                  ]
                 },"item_identities": {
                   Row: {
                     "course_id": string,"item_id": string,"kind": string,"lesson_id": string

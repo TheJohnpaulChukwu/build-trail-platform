@@ -1,12 +1,12 @@
 # BuildTrail database schema guide
 
-BuildTrail currently has **19 application tables** covering accounts and course storage: 12 course tables, six account tables and one Supabase configuration table. This describes the implemented course foundation as of 2026-11-28, not the complete future platform. Supabase-managed internal tables are outside this count.
+BuildTrail currently has **20 application tables** covering accounts, course storage and enrollments: 12 course tables, six account tables, one enrollment table and one Supabase configuration table. This describes the implemented backend foundation, not the complete future platform. Supabase-managed internal tables are outside this count.
 
 The main design decision is that **a course or lesson keeps its identity, while its content can have multiple versions**. That lets us publish updates while retaining older material.
 
 ## Reading the diagrams
 
-The diagrams show the main relationships and selected fields. They are split into three views for readability; they do not repeat every composite foreign key or validation rule.
+The diagrams show the main relationships and selected fields. They are split into focused views for readability; they do not repeat every composite foreign key or validation rule.
 
 - `||` means exactly one, `o|` means zero or one, and `o{` means zero or many.
 - `PK` means primary key, `FK` means foreign key, and `UK` means unique key.
@@ -200,6 +200,36 @@ The URL registry can retain both names for L1. A draft's new URL stays private u
 
 This identity separation prepares us to attach future learner progress to a recognisable lesson as content evolves. **The learner-progress tables are not implemented yet.** Automated checks protect IDs, parents and kinds; deciding whether rewritten content still means the same task also requires editorial review.
 
+## Enrollment and the edition a learner keeps
+
+```mermaid
+erDiagram
+    app_users ||--o{ enrollments : "has course workspaces"
+    courses ||--o{ enrollments : "has learners"
+    course_versions ||--o{ enrollments : "pins published edition"
+
+    enrollments {
+        uuid user_id PK,FK
+        uuid course_id PK,FK
+        uuid pinned_version_id FK
+        bigint workspace_epoch
+        bigint workspace_revision
+        bigint navigation_revision
+        uuid last_lesson_id FK
+        uuid last_section_id FK
+        timestamptz last_activity_at
+        uuid_array expanded_milestone_ids
+    }
+```
+
+`public.enrollments` stores one workspace per application user and course. Its `pinned_version_id` identifies a published edition of that same course. If learner A starts edition 1.0.0 and the owner later publishes 1.1.0, A's pin stays on 1.0.0. The course's active pointer and the learner's pin serve different purposes: the first chooses the current edition for new learners, while the second preserves an existing learner's edition.
+
+The row also reserves resume/navigation state and counters for later save APIs. Resume lesson/section and expanded milestones must belong to the pinned edition. Counter values cannot decrease; they will let future operations detect stale workspaces and conflicting changes. They are PostgreSQL bigints; future API adapters must serialize them as decimal strings rather than imprecise JavaScript numbers.
+
+A learner can read only their own enrollment while their account is active. An owner cannot read other learners' enrollments. Withdrawal preserves the private enrollment but still blocks the learner's access to withdrawn content. Provider unlinking preserves the row; deleting the BuildTrail account cascades its removal. Ordinary enrollment deletion and in-place pin changes are blocked.
+
+**This is persistence groundwork.** There is no learner-facing creation/save endpoint yet, and trusted test inserts do not update quota counters. Creation, quota accounting, retries and version choice must be handled together in the next mutation slice. An explicit switch to another edition is not implemented.
+
 ## Rules beyond the diagrams
 
 - **Same-course relationships:** composite foreign keys prevent a lesson from pointing to another course's version or milestone. The fields of the composite reference are checked together.
@@ -213,11 +243,11 @@ This identity separation prepares us to attach future learner progress to a reco
 
 `public` and `private` are PostgreSQL namespaces. **A table being in `public` does not mean everyone can read it**; permissions and row-level policies determine access. Private mappings, configuration, quota counters and owner assignment are outside the exposed application table namespace.
 
-There is currently no enrollment relationship connecting users to courses. Owner authorization is a platform-wide check, not a course ownership foreign key.
+Enrollment now connects a user to a course and a fixed published edition. Owner authorization remains a platform-wide check, not a course ownership foreign key.
 
 ## Implemented scope and remaining work
 
-The implemented foundation is **accounts plus protected, versioned course storage**. Enrollment, learner progress, notes, submitted reflections, uploads and the publishing interface are still ahead. The quota counters and content item definitions must not be mistaken for those completed features.
+The implemented foundation is **accounts, protected versioned course storage, and enrollment persistence**. Learner-facing enrollment creation, progress, notes, submitted reflections, uploads and the publishing interface are still ahead. The quota counters and content item definitions must not be mistaken for those completed features.
 
 ## How Supabase fits with ordinary PostgreSQL
 
@@ -255,6 +285,7 @@ This separation keeps BuildTrail's data model independent of its first provider.
 - [Canonical core migrations](../database/migrations/core)
 - [Supabase-specific migrations](../database/migrations/providers/supabase)
 - [Portable application identity decision](decisions/0002-portable-application-identity.md)
+- [Enrollment version pinning decision](decisions/0004-enrollment-version-pinning.md)
 - [Course foundation decision](decisions/0003-course-data-foundation.md)
 - [Course verification record](verification/backend-02/README.md)
 
