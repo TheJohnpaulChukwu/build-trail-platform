@@ -175,9 +175,28 @@ try {
     sql(`insert into private.app_users(id) values ('90000000-0000-4000-8000-000000000001');
       insert into public.user_preferences(user_id,theme,revision)
       values ('90000000-0000-4000-8000-000000000001','dark',7);`);
-    for (const file of upgrades) {
+    const courseMigrations = upgrades.filter((f) => f.startsWith("20261128"));
+    const laterMigrations = upgrades.filter((f) => !f.startsWith("20261128"));
+    for (const file of courseMigrations) {
       sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
     }
+    // Seed the merged course schema before upgrading to enrollment storage.
+    sql(
+      `begin; ${readFileSync("supabase/tests/database/fixtures/content.inc", "utf8")} commit;`,
+    );
+    const snapshotQuery = `select jsonb_build_object(
+      'courses', (select jsonb_agg(to_jsonb(c) order by id) from public.courses c),
+      'versions', (select jsonb_agg(to_jsonb(v) order by id) from public.course_versions v),
+      'lessons', (select jsonb_agg(to_jsonb(l) order by version_id, lesson_id) from public.lesson_versions l)
+    )::text;`;
+    const beforeUpgrade = sql(snapshotQuery);
+    for (const file of laterMigrations) {
+      sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
+    }
+    if (sql(snapshotQuery) !== beforeUpgrade)
+      throw new Error("Enrollment upgrade changed existing course snapshots");
+    // This cluster is disposable and contains only the synthetic fixture above.
+    sql("truncate public.courses cascade;");
     sql(`do $$ begin
       assert exists(select 1 from public.user_preferences
         where user_id='90000000-0000-4000-8000-000000000001' and theme='dark' and revision=7),
