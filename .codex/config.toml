@@ -1,3 +1,4 @@
 [agents]
-enabled = true
+# Default: one agent codes, tests and reviews. Enable only on explicit user request.
+enabled = false
 max_concurrent_threads_per_session = 3

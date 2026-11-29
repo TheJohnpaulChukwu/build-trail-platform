@@ -136,3 +136,10 @@
 - Fresh replay followed confirmation that local application users/courses were empty. Generated database types reproduced byte-for-byte across upgrade and fresh replay. Independent read-only review found no remaining blocking findings after the runtime fix and receipt constraint hardening; human review remains separate.
 - Updated the ER/schema guide, live roadmap, decision 0005, section verification/request guide and prepared plain-language PR description. Hosted Vercel body handling, edge controls and inactive-account receipt cleanup remain staging work. No frontend or other save APIs are claimed.
 - Completed work is committed locally on `feature/start-lesson`; no push, PR creation, merge or deployment. User-local `.idea/` and frozen specifications remain untouched.
+
+## Single-agent default
+
+- User requested one agent to perform coding, testing and review, while retaining the multi-agent option. Replaced standing delegation instructions in `AGENTS.md` with separate single-agent passes and explicit opt-in rules for the previous mode.
+- Disabled subagents in project configuration; preserved all coder/tester/reviewer/light-worker definitions and the previous concurrency limit for reuse. The current chat follows single-agent mode immediately; client configuration reload behavior is not claimed as tested.
+- Updated the roadmap execution loop. Unit/integration/database tests, coverage and backend verification gates remain required; self-review is explicitly distinguished from independent review.
+- Documentation/configuration only: checked TOML parsing, preserved role files, Markdown formatting and diff hygiene. No application behavior changed, so no database reset or runtime suite was needed. Saved on a separate local chore branch based on the already verified feature branch; no push or PR change.

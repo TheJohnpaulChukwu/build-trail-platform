@@ -27,7 +27,7 @@ The approved product rule is that existing learners keep their edition. See [enr
 
 ## Execution loop
 
-The coordinator assigns a bounded feature to the coder, tester and reviewer with separate file ownership. Prepare tests and implementation in parallel, observe a meaningful failing test, then verify the implementation and resolve review findings. Only the coordinator operates the shared database and commits completed work. The project agent definitions are in `.codex/agents`; simpler tasks use one agent.
+Single-agent mode is the default: one agent performs coding, testing and self-review in separate passes, then commits verified work. Keep meaningful failing-test evidence for behavior changes and all existing integration, database, coverage and verification requirements. Self-review is not independent review. The previous multi-agent workflow and role definitions remain available only on explicit user request; see `AGENTS.md` for switching and coordination rules.
 
 Continue without asking about routine choices within the approved section. Stop for a material product ambiguity or missing external input, and report recurring blockers after three unsuccessful repair rounds. Pushing, merging and deployment require the authorization defined in `AGENTS.md`; this checklist does not grant it.
 
