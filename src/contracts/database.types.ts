@@ -501,6 +501,12 @@ isOneToOne: false
 "save_note":
 { Args: { "command": Json }; Returns: Json
                            },
+"save_preferences":
+{ Args: { "command": Json }; Returns: Json
+                           },
+"save_profile_name":
+{ Args: { "command": Json }; Returns: Json
+                           },
 "save_reflection":
 { Args: { "command": Json }; Returns: Json
                            },

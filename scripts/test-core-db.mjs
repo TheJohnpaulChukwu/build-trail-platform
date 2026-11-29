@@ -285,8 +285,8 @@ try {
     const navigationSnapshot =
       "select jsonb_build_object('enrollments',(select jsonb_agg(to_jsonb(e)) from public.enrollments e),'checklists',(select jsonb_agg(to_jsonb(c)) from public.checklist_answers c),'progress',(select jsonb_agg(to_jsonb(p)) from public.lesson_progress p),'quotas',(select jsonb_agg(to_jsonb(q)) from private.user_quotas q))::text;";
     const navigationBefore = sql(navigationSnapshot);
-    for (const file of learnerMigrations.filter(
-      (file) => file.slice(0, 8) > "20261205",
+    for (const file of learnerMigrations.filter((file) =>
+      file.startsWith("20261206"),
     )) {
       sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
     }
@@ -296,6 +296,22 @@ try {
     )
       throw new Error(
         "Navigation upgrade changed existing workspace or learner work",
+      );
+    const settingsSnapshot =
+      "select jsonb_build_object('profiles',(select jsonb_agg(to_jsonb(p)) from public.profiles p),'preferences',(select jsonb_agg(to_jsonb(p)) from public.user_preferences p))::text;";
+    const settingsBefore = sql(settingsSnapshot);
+    for (const file of learnerMigrations.filter(
+      (file) => file.slice(0, 8) > "20261206",
+    )) {
+      sql(readFileSync(`database/migrations/core/${file}`, "utf8"));
+    }
+    if (
+      sql(settingsSnapshot) !== settingsBefore ||
+      sql(navigationSnapshot) !== navigationBefore ||
+      sql(evidenceSnapshot) !== evidenceBefore
+    )
+      throw new Error(
+        "Account settings upgrade changed existing account or learner data",
       );
     sql("delete from public.checklist_answers;");
     sql("delete from public.lesson_evidence;");

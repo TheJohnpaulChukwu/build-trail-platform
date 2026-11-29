@@ -175,7 +175,7 @@ function startSql(
   lessonId = ids.lesson,
   itemId = ids.checklist,
 ) {
-  const command = JSON.stringify({
+  let command = JSON.stringify({
     schemaVersion: 1,
     mutationId,
     courseId: ids.course,
@@ -212,6 +212,20 @@ function startSql(
         }
       : { lessonId }),
   });
+  if (operation === "save_preferences") {
+    command = JSON.stringify({
+      schemaVersion: 1,
+      mutationId,
+      expectedRevision,
+      patch: { theme: body === "light" ? "light" : "dark" },
+    });
+  } else if (operation === "save_profile_name") {
+    command = JSON.stringify({
+      schemaVersion: 1,
+      mutationId,
+      displayName: body,
+    });
+  }
   const claims = JSON.stringify({
     iss: issuer,
     sub: actorSubject,
@@ -888,6 +902,188 @@ try {
   assert.equal(retries.filter((r) => r.replayed).length, 1);
   assert.deepEqual(retries[0].data, retries[1].data);
 
+  await observer.send(
+    `delete from private.security_counters where user_id='${appId}';`,
+  );
+  // Absent preferences are serialized by the account lock; one revision-zero writer wins.
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const prefOne = track(
+    first.send(startSql(ids.subject, randomUUID(), "save_preferences")),
+  );
+  await observeBlocked(observer, first, [holder], prefOne);
+  const prefTwo = track(
+    second.send(
+      startSql(ids.subject, randomUUID(), "save_preferences", "0", "light"),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], prefTwo);
+  await holder.send("commit;");
+  const prefResults = [
+    acknowledgement(await prefOne.result),
+    acknowledgement(await prefTwo.result),
+  ];
+  assert.equal(prefResults.filter((r) => r.ok).length, 1);
+  assert.equal(prefResults.find((r) => !r.ok).error.code, "CONFLICT");
+
+  // A shared mutation ID creates one changed preference revision and one replay.
+  const prefRetryId = randomUUID();
+  await holder.send(
+    `begin; select user_id from private.user_quotas where user_id='${appId}' for update;`,
+  );
+  const prefRetryOne = track(
+    first.send(
+      startSql(ids.subject, prefRetryId, "save_preferences", "1", "light"),
+    ),
+  );
+  await observeBlocked(observer, first, [holder], prefRetryOne);
+  const prefRetryTwo = track(
+    second.send(
+      startSql(ids.subject, prefRetryId, "save_preferences", "1", "light"),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], prefRetryTwo);
+  await holder.send("commit;");
+  const prefRetries = [
+    acknowledgement(await prefRetryOne.result),
+    acknowledgement(await prefRetryTwo.result),
+  ];
+  assert.ok(prefRetries.every((r) => r.ok));
+  assert.equal(prefRetries.filter((r) => r.replayed).length, 1);
+  assert.deepEqual(prefRetries[0].data, prefRetries[1].data);
+
+  // Name retries serialize on the profile before the quota, without lock upgrades.
+  const nameRetryId = randomUUID();
+  await holder.send(
+    `begin; select user_id from public.profiles where user_id='${appId}' for update;`,
+  );
+  const nameOne = track(
+    first.send(
+      startSql(
+        ids.subject,
+        nameRetryId,
+        "save_profile_name",
+        "0",
+        "Synthetic first",
+      ),
+    ),
+  );
+  await observeBlocked(observer, first, [holder], nameOne);
+  const nameTwo = track(
+    second.send(
+      startSql(
+        ids.subject,
+        nameRetryId,
+        "save_profile_name",
+        "0",
+        "Synthetic first",
+      ),
+    ),
+  );
+  await observeBlocked(observer, second, [holder, first], nameTwo);
+  await holder.send("commit;");
+  const names = [
+    acknowledgement(await nameOne.result),
+    acknowledgement(await nameTwo.result),
+  ];
+  assert.ok(names.every((r) => r.ok));
+  assert.equal(names.filter((r) => r.replayed).length, 1);
+  assert.deepEqual(names[0].data, names[1].data);
+
+  // Hold the earlier name save until the later one is observed waiting on it.
+  await first.send(
+    `begin; set local role authenticated; select set_config('request.jwt.claims','${claims}',true);`,
+  );
+  const earlyName = JSON.stringify({
+    schemaVersion: 1,
+    mutationId: randomUUID(),
+    displayName: "Synthetic earlier",
+  });
+  assert.equal(
+    JSON.parse(
+      await first.send(
+        `select public.save_profile_name('${earlyName}'::jsonb)::text;`,
+      ),
+    ).ok,
+    true,
+  );
+  const laterName = track(
+    second.send(
+      startSql(
+        ids.subject,
+        randomUUID(),
+        "save_profile_name",
+        "0",
+        "Synthetic later",
+      ),
+    ),
+  );
+  await observeBlocked(observer, second, [first], laterName);
+  await first.send("commit;");
+  assert.equal(acknowledgement(await laterName.result).ok, true);
+  assert.equal(
+    await observer.send(
+      `select display_name from public.profiles where user_id='${appId}';`,
+    ),
+    "Synthetic later",
+  );
+
+  // Both name/preference lock orderings finish without overwriting the other setting.
+  for (const leading of ["save_profile_name", "save_preferences"]) {
+    await first.send(
+      `begin; set local role authenticated; select set_config('request.jwt.claims','${claims}',true);`,
+    );
+    const revision = await observer.send(
+      `select revision from public.user_preferences where user_id='${appId}';`,
+    );
+    const input =
+      leading === "save_profile_name"
+        ? {
+            schemaVersion: 1,
+            mutationId: randomUUID(),
+            displayName: "Synthetic parallel",
+          }
+        : {
+            schemaVersion: 1,
+            mutationId: randomUUID(),
+            expectedRevision: revision,
+            patch: { focus: true },
+          };
+    assert.equal(
+      JSON.parse(
+        await first.send(
+          `select public.${leading}('${JSON.stringify(input)}'::jsonb)::text;`,
+        ),
+      ).ok,
+      true,
+    );
+    const following =
+      leading === "save_profile_name"
+        ? "save_preferences"
+        : "save_profile_name";
+    const waiting = track(
+      second.send(
+        startSql(
+          ids.subject,
+          randomUUID(),
+          following,
+          revision,
+          "Synthetic parallel",
+        ),
+      ),
+    );
+    await observeBlocked(observer, second, [first], waiting);
+    await first.send("commit;");
+    assert.equal(acknowledgement(await waiting.result).ok, true);
+  }
+  assert.equal(
+    await observer.send(
+      `select focus from public.user_preferences where user_id='${appId}';`,
+    ),
+    "t",
+  );
+
   // Deletion's exclusive profile lock must prevent any waiting learner mutation from creating work.
   for (const operation of [
     "start_lesson",
@@ -899,6 +1095,8 @@ try {
     "set_checklist",
     "touch_resume",
     "save_navigation",
+    "save_preferences",
+    "save_profile_name",
   ]) {
     await holder.send(`begin; select user_id from public.profiles where user_id='${deletingAppId}' for update;
     update public.profiles set account_state='deleting' where user_id='${deletingAppId}';`);
@@ -930,7 +1128,7 @@ try {
     );
   }
   console.log(
-    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; note, reflection and evidence quota/CAS races; checklist independent-item/CAS/record-quota races; resume/navigation independence, CAS, last-commit and retry races; deletion blocks all nine operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
+    "Lesson concurrency passed: three status/review CAS races and one start/edit key race; note, reflection and evidence quota/CAS races; checklist independent-item/CAS/record-quota races; resume/navigation independence, CAS, last-commit and retry races; preference absent-row/CAS/retry and name retry/last-commit/cross-operation lock races; deletion blocks all eleven operations. Start regression checks: observed quota blocking in three identical-key races and one distinct-key race; observed deletion profile lock preventing workspace creation.",
   );
 } finally {
   await Promise.all(
