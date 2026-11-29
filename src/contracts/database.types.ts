@@ -25,6 +25,32 @@ isOneToOne: false
       referencedColumns: ["course_id","id"]
     }
                   ]
+                },"checklist_answers": {
+                  Row: {
+                    "checked": boolean,"course_id": string,"item_id": string,"kind": string,"lesson_id": string,"revision": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked": boolean,"course_id": string,"item_id": string,"kind"?: string,"lesson_id": string,"revision"?: number,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "checked"?: boolean,"course_id"?: string,"item_id"?: string,"kind"?: string,"lesson_id"?: string,"revision"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checklist_answers_course_id_lesson_id_item_id_kind_fkey"
+      columns: ["course_id","lesson_id","item_id","kind"]
+isOneToOne: false
+      referencedRelation: "item_identities"
+      referencedColumns: ["course_id","lesson_id","item_id","kind"]
+    },{
+      foreignKeyName: "checklist_answers_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "enrollments"
+      referencedColumns: ["user_id","course_id"]
+    }
+                  ]
                 },"course_routes": {
                   Row: {
                     "course_id": string,"is_canonical": boolean,"slug": string
@@ -473,6 +499,9 @@ isOneToOne: false
 { Args: { "command": Json }; Returns: Json
                            },
 "save_reflection":
+{ Args: { "command": Json }; Returns: Json
+                           },
+"set_checklist":
 { Args: { "command": Json }; Returns: Json
                            },
 "set_lesson_status":
