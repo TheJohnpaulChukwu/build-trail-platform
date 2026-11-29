@@ -12,7 +12,7 @@ There is no learner UI yet. Notes, reflection answers, checklists, evidence, com
 
 ## API and provider boundary
 
-`POST /api/v1/lessons/start` accepts the strict command in `src/contracts/start-lesson.ts`. It requires a bearer token, JSON content type, and an `Idempotency-Key` equal to `mutationId`. Bodies are limited to 4 KiB and share one timeout budget with Auth and the database call. UUIDs use lowercase canonical PostgreSQL spelling; bigint epochs and revisions are bounded decimal strings, never JavaScript numbers.
+`POST /api/v1/lessons/start` accepts the strict command in `shared/contracts/start-lesson.ts`. It requires a bearer token, JSON content type, and an `Idempotency-Key` equal to `mutationId`. Bodies are limited to 4 KiB and share one timeout budget with Auth and the database call. UUIDs use lowercase canonical PostgreSQL spelling; bigint epochs and revisions are bounded decimal strings, never JavaScript numbers.
 
 The backend verifies the token with Supabase Auth and calls `public.start_lesson(command jsonb)` with the public project key and that same token. Core SQL resolves the BuildTrail application identity through the existing provider hook. No service key is used by the application. Direct browser RPC callers receive the same validation, access checks and transaction guarantees.
 

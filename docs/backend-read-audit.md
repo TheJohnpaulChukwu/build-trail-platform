@@ -22,7 +22,7 @@ This audit maps the frozen data/API specification section 6 to the implemented b
 
 - Requirements: [data/API read contracts](specifications/IMPLEMENTATION_DATA_AND_API.md#6-read-contracts), [application routes/cache behavior](specifications/IMPLEMENTATION_APPLICATION.md), and [content contract](specifications/IMPLEMENTATION_CONTENT_AND_LEARNING.md).
 - Approved refinements: [portable identity](decisions/0002-portable-application-identity.md), [durable enrollment pinning](decisions/0004-enrollment-version-pinning.md).
-- Implemented reads: `server/adapters/supabase/read-account.ts`, `src/contracts/identity.ts`, `database/migrations/core/*reader*.sql`, the self-active table policies and the integration suites named above.
+- Implemented reads: `server/adapters/supabase/read-account.ts`, `shared/contracts/identity.ts`, `database/migrations/core/*reader*.sql`, the self-active table policies and the integration suites named above.
 - First slice: [workspace usage and verification](verification/backend-12/README.md). Each subsequent slice needs its own tests-first acceptance evidence and full backend verification. Staging preparation now runs alongside the first reader/save flow; it does not wait for all five remaining slices. No hosted resources have been created by this audit.
 
 ## Study-first selection

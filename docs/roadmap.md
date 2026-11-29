@@ -19,6 +19,24 @@ The user-approved [study-first delivery decision](decisions/0013-study-first-del
 
 The initial upload mechanism is a documented trusted command accepting the supported format. A browser upload screen is not required for first use. The importer must not be a hardcoded one-off seed for the rate-limiter course. Test with that course and a differently sized synthetic course. Import the full 30-lesson course once its bundle validates; no separate milestone exists for adding the remaining lessons.
 
+## Reader delivery steps
+
+The user requested small, separately reviewable steps. Work on one bounded step at a time; frontend setup does not include the design or study screens.
+
+1. **Frontend setup:** app framework, strict types, local server, routing, API connection and build/test configuration. Implemented in [decision 0015](decisions/0015-frontend-setup.md); verification recorded in BUILD_LOG.md. The user-approved folder separation is recorded in [decision 0016](decisions/0016-repository-modules.md).
+2. **Design foundation:** review the supplied Designed to Scale lesson reference, define theme/type/spacing, and show a real-content desktop/mobile visual slice.
+3. **Reading APIs:** course list, outline, lesson and reference reads using existing access/version rules.
+4. **Course navigation:** course selection, milestone outline, direct links and previous/next controls.
+5. **Lesson reader:** safe content rendering, code/copy, hints, references, stage/full reading and reading controls.
+6. **Starter downloads:** version-correct files and a ZIP preserving folder structure.
+7. **Study checkpoint:** all-course validation, browser and accessibility/error-state checks; usable local reading.
+8. **Diagrams:** reusable explanatory graphics where the course benefits from them, with readable mobile alternatives.
+9. **One interactive example:** token bucket with step/reset controls and tested state transitions.
+10. **Login and saved work:** connect existing progress, checklist, notes, reflection, evidence, preference and resume APIs with reliable saving and recovery.
+11. **Online use:** hosting, OAuth, persistent files and backup verification under the free-tier target; deployment needs explicit authorization.
+
+The specific visual reference is https://designed-to-scale.vercel.app/#/latency-throughput/4. The owner emphasized diagrams and graphics as part of teaching, beyond matching colours. Avoid custom animation for every lesson; preserve the agreed first-reader checkpoint and add reusable visuals in the subsequent slices.
+
 ## Separate content preparation track
 
 The existing source course and starter are available. Convert/package them into the supported manifest/content format with stable IDs, provenance, preserved teaching material and verified links/assets. Runtime/build must not depend on the parent workspace. Selected lessons may exercise the reader during development; they do not limit the delivered platform to seven lessons.

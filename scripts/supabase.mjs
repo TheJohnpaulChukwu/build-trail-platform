@@ -30,7 +30,11 @@ export function localEnvironment() {
 export function cli(args, options = {}) {
   return spawnSync(
     fileURLToPath(new URL("../node_modules/.bin/supabase", import.meta.url)),
-    args,
+    [
+      "--workdir",
+      fileURLToPath(new URL("../database", import.meta.url)),
+      ...args,
+    ],
     { env: localEnvironment(), encoding: "utf8", ...options },
   );
 }

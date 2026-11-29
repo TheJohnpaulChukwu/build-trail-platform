@@ -2,7 +2,23 @@
 
 An online platform for learning software engineering by building projects.
 
-The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing, review flags, private lesson notes, reflection answers, lesson evidence, checklist answers and explicit resume/navigation saves, reading preferences and profile-name saves are implemented. A trusted course importer and the complete 30-lesson rate-limiter bundle are also implemented. See [course setup and content evidence](content/README.md). The study frontend, browser publishing UI and hosted deployment are subsequent sections.
+The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifests, versioned courses, durable enrollment, Start lesson, status editing, review flags, private lesson notes, reflection answers, lesson evidence, checklist answers and explicit resume/navigation saves, reading preferences and profile-name saves are implemented. A trusted course importer and the complete 30-lesson rate-limiter bundle are also implemented. See [course setup and content evidence](content/README.md). Frontend bootstrap is available; study screens, browser publishing UI and hosted deployment are subsequent sections.
+
+## Repository layout
+
+One Git repository, npm package and lockfile keep setup simple. Run all npm commands from this repository root.
+
+```text
+frontend/    Browser source, HTML, Vite/TypeScript config and browser tests
+backend/     Server source, API entry points, TypeScript config and backend tests
+shared/      Runtime contracts and generated database types used across modules
+database/    Canonical SQL, native database tests and Supabase config/migrations/tests
+content/     Importable course bundles and course documentation
+docs/        Roadmap, decisions, operating guides and frozen specifications
+scripts/     Repository-wide development, import and verification commands
+```
+
+See [module boundaries and path migration](docs/decisions/0016-repository-modules.md). These are folders in one application, not separate Git submodules or independently deployed services.
 
 ## Local setup
 
@@ -14,7 +30,7 @@ npm run db:start
 cp .env.example .env
 ```
 
-Set `SUPABASE_PUBLISHABLE_KEY` in `.env` to the local anonymous/public key shown by `node scripts/supabase.mjs status`. Never put the service-role key in the application's environment. Keep `.env` untracked. Then run `npm run dev`; the API listens on `127.0.0.1:3001`.
+Set `SUPABASE_PUBLISHABLE_KEY` in `.env` to the local anonymous/public key shown by `node scripts/supabase.mjs status`. Never put the service-role key in the application's environment. Keep `.env` untracked. Run `npm run dev:api` in one terminal (API on `127.0.0.1:3001`) and `npm run dev` in another (frontend on `http://127.0.0.1:5173`). The frontend proxies `/api` to the backend. `/connection` is a development-only connection check; `/courses` is currently a placeholder, not a course catalogue. See [frontend setup](docs/decisions/0015-frontend-setup.md).
 
 - `GET /api/v1/health`: liveness and release identifier; does not claim database readiness.
 - `GET /api/v1/me`: verified bearer required; returns only the caller's normalized account context.
@@ -37,13 +53,13 @@ npm run db:types
 
 BuildTrail user IDs belong to the application. Private mappings connect `(provider, issuer, subject)` to those IDs; removing a provider login retains application data. The API returns the application UUID. Supabase SDK calls are confined to backend adapters. See the [approved identity design](docs/decisions/0002-portable-application-identity.md) for trust boundaries, deletion and recovery.
 
-Edit canonical one-statement SQL files under `database/migrations/core` or `database/migrations/providers/supabase`, then run `npm run db:prepare`. Generated copies in `supabase/migrations` are checked by `npm run db:check`. `npm run test:core-db` tests the core without Supabase using a disposable, digest-pinned vanilla PostgreSQL container.
+Edit canonical one-statement SQL files under `database/migrations/core` or `database/migrations/providers/supabase`, then run `npm run db:prepare`. Generated copies in `database/supabase/migrations` are checked by `npm run db:check`. `npm run test:core-db` tests the core without Supabase using a disposable, digest-pinned vanilla PostgreSQL container.
 
 `db:start` and `db:reset` also configure the local authentication issuer from CLI status. They refuse to silently rebind an existing different issuer. Hosted configuration is a separate explicit operator step.
 
 ## Course data foundation
 
-`src/contracts/content/manifest.ts` validates bounded authoring manifests, stable identities and course relationships. Synthetic one-lesson and two-lesson bundles in `tests/fixtures/content` are internal contract fixtures, not published courses. Their README records the limited visual registry and validation boundaries.
+`shared/contracts/content/manifest.ts` validates bounded authoring manifests, stable identities and course relationships. Synthetic one-lesson and two-lesson bundles in `backend/tests/fixtures/content` are internal contract fixtures, not published courses. Their README records the limited visual registry and validation boundaries.
 
 Course, route, version, milestone, lesson, item, reference, asset and search records are protected by composite foreign keys and read policies. Listed published snapshots are public; drafts and withdrawn content require the active application owner. Accepted snapshots are immutable. Direct browser writes are denied even for the owner. This section exposes table reads through Supabase; it adds no publishing or catalogue HTTP endpoint.
 
@@ -68,9 +84,9 @@ Reading preferences and optional display names have authenticated save APIs; see
 
 ## Focused integration tests
 
-Use `npm run test:integration -- tests/integration/account-settings.test.ts` to run one integration file. The runner accepts file filters and optional `--coverage`; without filters it runs all integration tests, and `npm run test:coverage` retains full application/unit/integration coverage.
+Use `npm run test:integration -- backend/tests/integration/account-settings.test.ts` to run one integration file. The runner accepts file filters and optional `--coverage`; without filters it runs all integration tests, and `npm run test:coverage` retains full application/unit/integration coverage.
 
-Fixture SQL uses `tests/helpers/local-database.ts`. The runner discovers local container configuration once; each SQL call still opens a fresh PostgreSQL session, preserving role, temporary-object and unfinished-transaction isolation. Do not replace this helper with a shared mutable session or run integration files in parallel: existing fixtures modify singleton issuer/owner state. The standalone `scripts/local-db.mjs` remains available for trusted local operations.
+Fixture SQL uses `backend/tests/helpers/local-database.ts`. The runner discovers local container configuration once; each SQL call still opens a fresh PostgreSQL session, preserving role, temporary-object and unfinished-transaction isolation. Do not replace this helper with a shared mutable session or run integration files in parallel: existing fixtures modify singleton issuer/owner state. The standalone `scripts/local-db.mjs` remains available for trusted local operations.
 
 The standalone PostgreSQL verification runner batches migrations within each upgrade checkpoint and reconnects between migrations. This reduces container startup overhead while keeping fresh sessions, autocommit, first-error termination and all retained-data checkpoints. Local full verification measured 134.95 seconds with services running and the PostgreSQL image cached; cold starts and other machines may differ.
 
@@ -80,7 +96,7 @@ Authenticated learners can read an exact workspace snapshot before saving. See [
 
 ## Current delivery priority
 
-BuildTrail is prioritizing a reusable course-import-to-study flow: a trusted command imports a supported course bundle, a shared reader provides course selection and lesson navigation, existing backend saves support study/resume, and the app is deployed for use. A full upload/admin UI and advanced platform workflows follow later. Lesson count does not define development milestones: representative lessons test the platform, and the full course is imported through the same path once converted and validated. Content preparation is estimated separately. See the [roadmap](docs/roadmap.md) and [study-first decision](docs/decisions/0013-study-first-delivery.md). The agreed sequence is import courses, read/navigate, save/resume, then hosted use; timing remains unresolved. The reusable importer is implemented. Next: convert the original course bundle, then build the shared reader; the reader is not built yet.
+BuildTrail is prioritizing a reusable course-import-to-study flow: a trusted command imports a supported course bundle, a shared reader provides course selection and lesson navigation, existing backend saves support study/resume, and the app is deployed for use. A full upload/admin UI and advanced platform workflows follow later. Lesson count does not define development milestones: representative lessons test the platform, and the full course is imported through the same path once converted and validated. Content preparation is estimated separately. See the [roadmap](docs/roadmap.md) and [study-first decision](docs/decisions/0013-study-first-delivery.md). The agreed sequence is import courses, read/navigate, save/resume, then hosted use; timing remains unresolved. The reusable importer is implemented. The original course is converted and imported; frontend setup is implemented. Next: the reader theme and app shell, followed by study screens.
 
 ## Course importer
 

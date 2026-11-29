@@ -14,7 +14,7 @@ Existing retained progress remains editable after withdrawal: learners can chang
 
 - `POST /api/v1/lessons/status` maps to `public.set_lesson_status(command jsonb)`.
 - `POST /api/v1/lessons/review` maps to `public.set_review_flag(command jsonb)`.
-- Both use strict schemas in `src/contracts/lesson-progress.ts`, the existing 4 KiB JSON limit, verified caller token, public project key, matching `Idempotency-Key`, timeout budget and no-store responses. `CONFLICT` maps to HTTP 409; the client must refresh and explicitly reconcile its intended edit.
+- Both use strict schemas in `shared/contracts/lesson-progress.ts`, the existing 4 KiB JSON limit, verified caller token, public project key, matching `Idempotency-Key`, timeout budget and no-store responses. `CONFLICT` maps to HTTP 409; the client must refresh and explicitly reconcile its intended edit.
 - A private shared progress transaction keeps authorization, epoch/CAS, quotas, rate limits and receipt behavior consistent between the two RPCs. Its operation selector cannot be invoked directly by browser roles. Core SQL remains provider independent; Supabase-specific grants are separate migrations.
 - The existing profile/quota locking protocol serializes writes with starts and account deletion. Course visibility is held stable during content checks. New enrollment insertion is protected by the account lock and followed by an enrollment row lock.
 - Successful edits and no-ops create seven-day receipts in the same namespace as starts. Replays preserve the original acknowledgement, carry a fresh request ID and flag epoch changes. Expected failures commit request/study attempt accounting without modifying learner records or saving a success receipt. Replays consume only the separate request budget.

@@ -33,7 +33,7 @@ test("course command validates a real directory without a database", () => {
       "--import",
       "tsx",
       "scripts/import-course.mjs",
-      "tests/fixtures/content/two-lessons",
+      "backend/tests/fixtures/content/two-lessons",
     ],
     { encoding: "utf8" },
   );

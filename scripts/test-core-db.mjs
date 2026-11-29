@@ -219,7 +219,7 @@ try {
     applyMigrations(courseMigrations);
     // Seed the merged course schema before upgrading to enrollment storage.
     sql(
-      `begin; ${readFileSync("supabase/tests/database/fixtures/content.inc", "utf8")} commit;`,
+      `begin; ${readFileSync("database/supabase/tests/database/fixtures/content.inc", "utf8")} commit;`,
     );
     const snapshotQuery = `select jsonb_build_object(
       'courses', (select jsonb_agg(to_jsonb(c) order by id) from public.courses c),
@@ -373,7 +373,10 @@ try {
       sql(
         readFileSync(`database/tests/${file}`, "utf8").replace(
           "-- CONTENT_FIXTURE",
-          readFileSync("supabase/tests/database/fixtures/content.inc", "utf8"),
+          readFileSync(
+            "database/supabase/tests/database/fixtures/content.inc",
+            "utf8",
+          ),
         ),
       );
     }

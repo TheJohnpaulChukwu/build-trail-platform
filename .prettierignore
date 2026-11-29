@@ -3,12 +3,12 @@ dist
 coverage
 docs/specifications
 package-lock.json
-supabase/.temp
+database/supabase/.temp
 .local
-src/contracts/database.types.ts
+shared/contracts/database.types.ts
 docs/branching-and-commit-policy.md
 
-supabase/tests/database/fixtures/*.inc
+database/supabase/tests/database/fixtures/*.inc
 
 # Accepted course source and hashed starter bytes; avoid rewriting authored data.
 content/public/rate-limiter-python

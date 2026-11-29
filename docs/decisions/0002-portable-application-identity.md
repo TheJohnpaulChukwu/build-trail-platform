@@ -43,7 +43,7 @@ If the owner's last login disappears, the owner assignment remains attached to t
 
 ## Migration files and portability workflow
 
-Each canonical migration contains one top-level SQL statement; a function/DO body is part of its single CREATE/DO statement. Existing SQL semicolon conventions are retained. `npm run db:prepare` assembles deterministic, source-labelled copies in `supabase/migrations`. `npm run db:check` rejects multiple statements, provider references in core files and drift in the generated copies. CI and the main verification command include this check. Edit canonical files, not generated copies.
+Each canonical migration contains one top-level SQL statement; a function/DO body is part of its single CREATE/DO statement. Existing SQL semicolon conventions are retained. `npm run db:prepare` assembles deterministic, source-labelled copies in `database/supabase/migrations`. `npm run db:check` rejects multiple statements, provider references in core files and drift in the generated copies. CI and the main verification command include this check. Edit canonical files, not generated copies.
 
 The old monolithic migration was never deployed or committed. It is replaced before first application, so no historical applied migration is rewritten. Once migrations are deployed, later changes must use forward migrations.
 
