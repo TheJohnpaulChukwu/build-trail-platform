@@ -67,3 +67,9 @@
 - Final `npm run verify` passed. Combined run: 105 unit tests and 20 real integration tests; 142 pgTAP assertions; eight tooling tests; both real edit/freeze concurrency orderings. Coverage: 98.06% statements, 94.23% branches, 100% functions, 98.37% lines; per-file gates passed. Database types reproduce byte-for-byte. Static checks were repeated after the final history-validator change.
 - Independent review reported no remaining must-fix findings. Detailed red/green and runtime evidence is in `docs/verification/backend-02/README.md`.
 - Local commit only; no push/deployment. Publishing workflows, full AST/archive validation, original-course adaptation, enrollment and learner writes remain subsequent sections. User-local `.idea/` files are untouched and excluded.
+
+### Coding standards: simplicity and useful comments
+
+- Added the user-requested KISS/readability standard in `docs/coding-standards.md` and made it part of `AGENTS.md`, the engineering baseline and README.
+- Defined straightforward control flow, purposeful abstractions, readable SQL/tests, and concise JSDoc/TSDoc comments for non-obvious class/function responsibilities, invariants and lifecycle. Required security and concurrency behavior remains intact.
+- Documentation-only change; reviewed the guidance for consistency and checked Markdown formatting and the staged diff. No runtime tests needed. Local commit only; unrelated `.idea/` files remain untouched.

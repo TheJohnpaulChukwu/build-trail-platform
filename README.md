@@ -52,6 +52,7 @@ See [the course foundation decision](docs/decisions/0003-course-data-foundation.
 
 ## Implementation records
 
+- [Coding standards](docs/coding-standards.md)
 - [Accepted specifications](docs/specifications/README.md)
 - [Section scope and decisions](docs/decisions/0001-backend-identity-slice.md)
 - [Build log](BUILD_LOG.md)

@@ -1,5 +1,7 @@
 # Engineering baseline
 
+Follow the [coding standards](coding-standards.md) for KISS, readable implementations and useful class/function comments.
+
 This first backend section uses one npm package with exact dependency versions and a committed lockfile. `npm ci` is the reproducible installation path. Use `.nvmrc` for the local runtime; production provider support must be verified before deployment.
 
 | Component            | Pin     | Verification boundary                                     |
