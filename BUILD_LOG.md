@@ -49,3 +49,57 @@
 - Reviewed the removal of organization-specific introductory material and repository structure references. Preserved the supplied file contents exactly.
 - Documentation-only change; checked the staged diff for whitespace errors. No runtime tests required. Original snapshot hashes remain historical provenance, not a checksum of this approved revision.
 - Committed locally only; no push or deployment.
+
+## 2026-11-28 — Course contracts and database foundation
+
+- Synced merged foundation commit `75fdb76` and created `feature/course-data-foundation`; local `.idea/` files are unrelated and remain excluded.
+- Confirmed the merged-main GitHub Actions run completed successfully: https://github.com/TheJohnpaulChukwu/build-trail-platform/actions/runs/46213501796.
+- Started the real local Supabase stack successfully. Scope is strict content contracts/fixtures, stable content identities, versioned course records and read authorization; publishing/learner mutations remain later sections.
+- Delegated contract implementation and database implementation under the prior agent authorization, with separate read-only review. Root coordinates shared database execution, integration verification and commits.
+- Manifest tests observed the expected missing-module failure before implementation. Added a vanilla-PostgreSQL upgrade preservation check and serialized integration files to prevent singleton fixture interference.
+
+### Course foundation completed
+
+- Added strict manifest contracts and two synthetic internal bundles. Metadata/UUID/path/version/count/dependency rules are enforced; renderer payload support is deliberately limited and documented until the parser/visual work arrives.
+- Added 83 provider-neutral core and five Supabase statements (142 total assembled migrations). Course identities, routes, versions, milestone/lesson/item snapshots, references, asset metadata and search records enforce composite integrity, read permissions and accepted snapshot immutability.
+- Public reads include retained published snapshots of listed courses. Mapped active owners can read drafts/withdrawn content; direct writes are denied for all browser principals. A regression caught and fixed draft-renamed route disclosure. Historical identity validation now rejects conflicting duplicate history independent of row ordering.
+- Applied migrations to the existing local identity schema, then successfully reset/replayed the complete schema. Vanilla PostgreSQL tests preserve existing application preferences/quotas through upgrades and reject unsafe reader-role capabilities/memberships.
+- Final `npm run verify` passed. Combined run: 105 unit tests and 20 real integration tests; 142 pgTAP assertions; eight tooling tests; both real edit/freeze concurrency orderings. Coverage: 98.06% statements, 94.23% branches, 100% functions, 98.37% lines; per-file gates passed. Database types reproduce byte-for-byte. Static checks were repeated after the final history-validator change.
+- Independent review reported no remaining must-fix findings. Detailed red/green and runtime evidence is in `docs/verification/backend-02/README.md`.
+- Local commit only; no push/deployment. Publishing workflows, full AST/archive validation, original-course adaptation, enrollment and learner writes remain subsequent sections. User-local `.idea/` files are untouched and excluded.
+
+### Coding standards: simplicity and useful comments
+
+- Added the user-requested KISS/readability standard in `docs/coding-standards.md` and made it part of `AGENTS.md`, the engineering baseline and README.
+- Defined straightforward control flow, purposeful abstractions, readable SQL/tests, and concise JSDoc/TSDoc comments for non-obvious class/function responsibilities, invariants and lifecycle. Required security and concurrency behavior remains intact.
+- Documentation-only change; reviewed the guidance for consistency and checked Markdown formatting and the staged diff. No runtime tests needed. Local commit only; unrelated `.idea/` files remain untouched.
+
+### Plain-language change descriptions
+
+- Added the user's requirement that PR descriptions explain the practical purpose, visible behavior and remaining scope before technical details.
+- Prepared `docs/pull-requests/course-data-foundation.md` for the next PR. It describes course storage/privacy/version safety and clearly states that no reader UI or full course import is included. No remote PR was created or updated; this branch remains local.
+- Documentation formatting and diff checks passed; no runtime changes or tests required.
+
+### Course SQL readability
+
+- Reformatted the current branch's course migrations with two-space indentation, separate columns/constraints, readable query clauses and expanded function branches. Regenerated the Supabase copies. Earlier merged identity migrations are unchanged.
+- Added concrete SQL layout rules to `docs/coding-standards.md` and updated the prepared PR description to explain the readability changes. No schema, permission or application behavior changes were intended.
+- Reviewed the SQL diff and compared ordered SQL tokens and exact string literals against the preceding commit across all 88 canonical course files; they are identical. Formatter helpers stayed outside the repository.
+- `npm run verify` passed: 105 unit tests, 20 real integration tests, 142 database assertions, eight tooling tests, vanilla PostgreSQL fresh/upgrade checks and both concurrency orderings. Final whitespace refinements also passed the token comparison, migration assembly/drift checks and diff checks.
+- Committed locally only; no push or deployment. User-local `.idea/` files remain untouched and uncommitted.
+
+### Schema review guide
+
+- Saved the schema explanation and all three Mermaid ER diagrams in `docs/database-schema-guide.md`, linked from README. Included table purposes, account/provider boundaries, a two-release lesson example, access rules and deferred learner/publication work.
+- Reviewed the guide against the schema inspected for the explanation; checked table coverage, local links and Markdown formatting. Documentation only; no runtime behavior changed or runtime tests needed.
+- Local commit only; no push. Unrelated `.idea/` files remain untouched.
+
+### Course foundation pull request preparation
+
+- User authorized pushing the course branch and creating a PR to main. Updated the PR description with the schema guide and the unresolved first-release versioning/simplification decision; no architecture change has been made based on that discussion.
+- Confirmed the branch includes current origin/main, local verification completed successfully, and no existing open PR targets this head branch. Checked documentation formatting and diff hygiene; unrelated `.idea/` files remain excluded.
+
+### Supabase and PostgreSQL explanation
+
+- Added the provider explanation and migration-flow diagram to the schema guide: core SQL, Supabase adapter SQL, generated migrations, authentication and Data API responsibilities. Clarified that preparing files does not execute migrations and that a provider move requires integration work.
+- Documentation-only update; reviewed against the existing identity decision and migration scripts, and checked Markdown formatting and local links. No runtime changes or runtime tests needed. Committed locally without pushing; `.idea/` remains untouched.

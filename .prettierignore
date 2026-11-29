@@ -7,3 +7,5 @@ supabase/.temp
 .local
 src/contracts/database.types.ts
 docs/branching-and-commit-policy.md
+
+supabase/tests/database/fixtures/*.inc

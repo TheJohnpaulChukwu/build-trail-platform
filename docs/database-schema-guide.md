@@ -1,0 +1,261 @@
+# BuildTrail database schema guide
+
+BuildTrail currently has **19 application tables** covering accounts and course storage: 12 course tables, six account tables and one Supabase configuration table. This describes the implemented course foundation as of 2026-11-28, not the complete future platform. Supabase-managed internal tables are outside this count.
+
+The main design decision is that **a course or lesson keeps its identity, while its content can have multiple versions**. That lets us publish updates while retaining older material.
+
+## Reading the diagrams
+
+The diagrams show the main relationships and selected fields. They are split into three views for readability; they do not repeat every composite foreign key or validation rule.
+
+- `||` means exactly one, `o|` means zero or one, and `o{` means zero or many.
+- `PK` means primary key, `FK` means foreign key, and `UK` means unique key.
+- Multiple `PK` fields together identify one row.
+- Mermaid diagrams render in GitHub and Markdown previews that support Mermaid.
+
+## Accounts and login identities
+
+```mermaid
+erDiagram
+    app_users ||--o{ auth_identities : "has login mappings"
+    app_users ||--o| profiles : "has profile"
+    app_users ||--o| user_preferences : "has preferences"
+    app_users ||--o| user_quotas : "has usage counters"
+    app_users ||--o| platform_owner : "may be assigned owner"
+
+    app_users {
+        uuid id PK
+        timestamptz created_at
+    }
+    auth_identities {
+        text provider PK
+        text issuer PK
+        text subject PK
+        uuid user_id FK
+    }
+    profiles {
+        uuid user_id PK,FK
+        text display_name
+        text account_state
+    }
+    user_preferences {
+        uuid user_id PK,FK
+        text theme
+        text reading_size
+        text reading_font
+        boolean focus
+        bigint revision
+    }
+    user_quotas {
+        uuid user_id PK,FK
+        bigint text_bytes
+        integer study_record_count
+        integer enrollment_count
+    }
+    platform_owner {
+        smallint id PK
+        uuid user_id FK
+    }
+```
+
+| Table                  | Namespace | Purpose                                                                                                                                               |
+| ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app_users`            | `private` | The permanent BuildTrail user ID.                                                                                                                     |
+| `auth_identities`      | `private` | Connects a login provider's identity to that BuildTrail user.                                                                                         |
+| `profiles`             | `public`  | Display name and whether the account is active or being deleted.                                                                                      |
+| `user_preferences`     | `public`  | Reading and appearance settings.                                                                                                                      |
+| `user_quotas`          | `private` | Counters for storage and usage limits. Later learner features will use these.                                                                         |
+| `platform_owner`       | `private` | Identifies the single platform owner. Signing up does not make someone the owner.                                                                     |
+| `supabase_auth_config` | `private` | Stores the trusted Supabase issuer for this installation. A standalone configuration table with no foreign-key relationship, so it has no line above. |
+
+For example, your Supabase login maps to a BuildTrail user ID. If we replace Supabase, we preserve that BuildTrail ID and establish a replacement login mapping.
+
+The diagram shows what the foreign keys allow. Normal account provisioning also creates the profile and quota row. One user can have multiple explicitly linked login identities. Deleting a provider login removes its mapping without deleting the BuildTrail account's data.
+
+`platform_owner` permits at most one row across the platform, and `supabase_auth_config` also permits at most one row. Owner access additionally requires an active profile.
+
+## Courses and release content
+
+```mermaid
+erDiagram
+    courses ||--o{ course_routes : "has URL names"
+    courses ||--o{ course_versions : "has releases"
+    course_versions ||--o{ milestone_versions : "contains milestones"
+    milestone_versions ||--o{ lesson_versions : "groups lessons"
+    lesson_versions ||--o{ item_versions : "contains items"
+    course_versions ||--o{ reference_versions : "contains references"
+    course_versions ||--o{ asset_versions : "lists files"
+    course_versions ||--o{ search_documents : "contains search text"
+
+    courses {
+        uuid id PK
+        text slug UK
+        text visibility
+        uuid active_version_id FK
+    }
+    course_routes {
+        text slug PK
+        uuid course_id FK
+        boolean is_canonical
+    }
+    course_versions {
+        uuid id PK
+        uuid course_id FK
+        text version_label
+        text state
+        text title
+        text summary
+        jsonb metadata
+    }
+    milestone_versions {
+        uuid version_id PK,FK
+        uuid milestone_id PK
+        uuid course_id FK
+        text title
+        integer position
+    }
+    lesson_versions {
+        uuid version_id PK,FK
+        uuid lesson_id PK,FK
+        uuid milestone_id FK
+        text title
+        text body_markdown
+        jsonb canonical_ast
+    }
+    item_versions {
+        uuid version_id PK,FK
+        uuid lesson_id PK,FK
+        uuid item_id PK,FK
+        text kind
+        text label
+    }
+```
+
+All 12 course tables are in `public`. Access is still controlled by permissions and row-level policies.
+
+| Table                | Purpose                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `courses`            | The permanent course record, such as “Build a Rate Limiter.”                                                              |
+| `course_routes`      | Maps current and historical URL names to that course.                                                                     |
+| `course_versions`    | A particular release, such as `1.0.0` or `1.1.0`, including its title, summary and metadata.                              |
+| `milestone_versions` | The milestones and their order within that release.                                                                       |
+| `lesson_versions`    | The lesson's title, content, position and milestone within that release.                                                  |
+| `item_versions`      | Sections, checklist items and reflection prompts inside a lesson. These are content definitions, not a learner's answers. |
+| `reference_versions` | Supporting reference pages belonging to a release.                                                                        |
+| `asset_versions`     | File metadata: storage path, type, size and checksum. File bytes are not stored in this table.                            |
+| `search_documents`   | Searchable plain text associated with a lesson or reference page. A lesson search entry can also identify a section.      |
+
+`courses.active_version_id` points back to the selected published release. This extra relationship is omitted from the diagram to keep it readable. The database requires the selected release to belong to the **same course**. It can be null before the first publication.
+
+`canonical_ast` is a structured representation of content intended for rendering. Storage checks exist for it; the full parser and renderer are still future work. Stored hashes do not by themselves prove that content has passed parser validation.
+
+The diagram allows an empty draft. Accepting a version as `ready` requires at least one lesson and registered lesson routes.
+
+## Stable lesson and item identities
+
+```mermaid
+erDiagram
+    courses ||--o{ lesson_identities : "owns permanent lesson IDs"
+    lesson_identities ||--o{ lesson_versions : "appears in releases"
+    lesson_identities ||--o{ lesson_routes : "has URL names"
+    lesson_identities ||--o{ item_identities : "owns permanent item IDs"
+    item_identities ||--o{ item_versions : "appears in releases"
+
+    lesson_identities {
+        uuid course_id PK,FK
+        uuid lesson_id PK
+    }
+    lesson_routes {
+        uuid course_id PK,FK
+        text slug PK
+        uuid lesson_id FK
+    }
+    item_identities {
+        uuid course_id PK,FK
+        uuid lesson_id PK,FK
+        uuid item_id PK
+        text kind
+    }
+```
+
+| Table               | Purpose                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `lesson_identities` | Recognises the same lesson across course releases.                                                        |
+| `item_identities`   | Recognises the same section, checklist item or reflection prompt across releases; its kind cannot change. |
+| `lesson_routes`     | Maps current and historical lesson URL names to a stable lesson within its course.                        |
+
+Imagine this course update:
+
+| Record          | Release `1.0.0`      | Release `1.1.0`      |
+| --------------- | -------------------- | -------------------- |
+| Course identity | Course A             | Same Course A        |
+| Course version  | Version V1           | New Version V2       |
+| Lesson identity | Lesson L1            | Same Lesson L1       |
+| Lesson content  | Original explanation | Improved explanation |
+| Lesson URL      | `intro`              | `introduction`       |
+
+There is **one `lesson_identities` row** for L1 and **two `lesson_versions` rows**: `(V1, L1)` and `(V2, L1)`.
+
+The URL registry can retain both names for L1. A draft's new URL stays private until it appears in readable published content. A retained URL cannot be reassigned to another lesson.
+
+This identity separation prepares us to attach future learner progress to a recognisable lesson as content evolves. **The learner-progress tables are not implemented yet.** Automated checks protect IDs, parents and kinds; deciding whether rewritten content still means the same task also requires editorial review.
+
+## Rules beyond the diagrams
+
+- **Same-course relationships:** composite foreign keys prevent a lesson from pointing to another course's version or milestone. The fields of the composite reference are checked together.
+- **Frozen content:** once a version is `ready` or `published`, its content cannot be edited in place. Updates require a new version. A ready version can be published with its publication timestamp without changing its content.
+- **Public visibility:** visitors can read published versions of a listed course that has an active published version, including retained older releases.
+- **Private drafts:** draft, ready, invalid and withdrawn content requires the mapped, active platform owner for reads.
+- **Write protection:** browser users, including the owner, cannot directly edit these tables. The publishing workflow still needs to be built.
+- **Historical protection:** stable lesson/item identities and historical routes cannot be silently reassigned. Accepted snapshots are retained.
+- **Concurrent edits:** child-content writes lock their parent version so an edit cannot slip through while the version is being frozen.
+- **Search sources:** each search document refers to either a lesson or a reference in the same course release. An optional lesson section must refer to an item of kind `section`.
+
+`public` and `private` are PostgreSQL namespaces. **A table being in `public` does not mean everyone can read it**; permissions and row-level policies determine access. Private mappings, configuration, quota counters and owner assignment are outside the exposed application table namespace.
+
+There is currently no enrollment relationship connecting users to courses. Owner authorization is a platform-wide check, not a course ownership foreign key.
+
+## Implemented scope and remaining work
+
+The implemented foundation is **accounts plus protected, versioned course storage**. Enrollment, learner progress, notes, submitted reflections, uploads and the publishing interface are still ahead. The quota counters and content item definitions must not be mistaken for those completed features.
+
+## How Supabase fits with ordinary PostgreSQL
+
+**Supabase uses PostgreSQL as its database**, so ordinary PostgreSQL SQL is exactly what its database migrations should contain. Supabase adds authentication, a Data API and tooling around that database.
+
+| Location                                 | Responsibility                                                                                                                               |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `database/migrations/core`               | Defines BuildTrail tables, constraints, functions and access rules using ordinary PostgreSQL, without Supabase-specific identities or roles. |
+| `database/migrations/providers/supabase` | Connects the core design to Supabase authentication and roles such as `anon` and `authenticated`.                                            |
+| `supabase/migrations`                    | Holds generated copies of both sets for the Supabase migration runner. Edit the canonical files above, not these generated copies.           |
+
+```mermaid
+flowchart TD
+    A["BuildTrail core SQL"] --> C["npm run db:prepare"]
+    B["Supabase-specific SQL"] --> C
+    C --> D["supabase/migrations"]
+    D --> E["Supabase migration runner"]
+    E --> F["PostgreSQL database inside Supabase"]
+```
+
+`npm run db:prepare` assembles files; it does **not** apply SQL to a database. `npm run db:check` verifies that the generated copies match their canonical sources and that each migration has one top-level statement. Applying migrations is a separate operation against a selected local or hosted database. Database migrations run during database setup or upgrades, not each time someone opens a lesson.
+
+Supabase supplies these surrounding services:
+
+- **Authentication:** signs users in and issues login tokens. Our adapter maps the verified provider identity to a permanent BuildTrail user ID.
+- **Data API:** exposes permitted database operations over HTTP. Database grants and row-level security still determine what the caller can access.
+- **Local tooling:** starts the local Supabase stack and provides the migration runner. A hosted Supabase project uses its own database and configuration.
+
+For example, `create table public.courses (...)` creates an ordinary PostgreSQL table. Supabase's Data API can expose that table through the exposed `public` schema, while our permissions and row-level policies decide which records a visitor may read. Creating the table does not grant unrestricted access or implement a course reader screen.
+
+This separation keeps BuildTrail's data model independent of its first provider. Moving away from Supabase while retaining PostgreSQL could preserve much of the core schema, but would still require replacing authentication and Data API integrations, installing the new identity resolver, configuring roles and migrating login mappings. Access-control tests must pass before switching providers; changing a connection string alone is insufficient.
+
+## Implementation references
+
+- [Canonical core migrations](../database/migrations/core)
+- [Supabase-specific migrations](../database/migrations/providers/supabase)
+- [Portable application identity decision](decisions/0002-portable-application-identity.md)
+- [Course foundation decision](decisions/0003-course-data-foundation.md)
+- [Course verification record](verification/backend-02/README.md)
+
+Update this guide alongside future schema changes so the diagrams continue to describe implemented behavior.

@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "course": {
+    "id": "00000000-0000-4000-8000-000000001001",
+    "slug": "fixture-one-lesson",
+    "title": "Internal one-lesson fixture",
+    "summary": "Synthetic contract fixture; never published to the learner catalogue.",
+    "language": "python",
+    "prerequisites": []
+  },
+  "version": "1.0.0",
+  "milestones": [
+    {
+      "id": "00000000-0000-4000-8000-000000001002",
+      "title": "Fixture milestone",
+      "lessonIds": ["00000000-0000-4000-8000-000000001010"]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "00000000-0000-4000-8000-000000001010",
+      "slug": "lesson-1",
+      "title": "Fixture lesson 1",
+      "path": "lessons/01.md",
+      "required": true,
+      "prerequisiteLessonIds": [],
+      "newTools": [],
+      "verification": "learner-authored",
+      "sections": [
+        {
+          "id": "00000000-0000-4000-8000-000000001011",
+          "stage": "understand",
+          "anchor": "understand",
+          "heading": "Understand",
+          "role": "objective"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "00000000-0000-4000-8000-000000001012",
+          "label": "Explain the example"
+        }
+      ],
+      "reflections": [
+        {
+          "id": "00000000-0000-4000-8000-000000001013",
+          "prompt": "What changed?"
+        }
+      ],
+      "demos": [],
+      "visuals": [
+        {
+          "id": "00000000-0000-4000-8000-000000001014",
+          "rendererId": "state-ledger",
+          "sectionId": "00000000-0000-4000-8000-000000001011",
+          "sourceExample": "One increment",
+          "caption": "State before and after",
+          "alternative": "Count changes from zero to one.",
+          "data": {
+            "columns": ["Before", "After"],
+            "rows": [["0", "1"]]
+          }
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "id": "00000000-0000-4000-8000-000000001003",
+      "slug": "setup",
+      "path": "references/setup.md",
+      "title": "Setup",
+      "sections": [
+        {
+          "id": "00000000-0000-4000-8000-000000001004",
+          "anchor": "setup",
+          "heading": "Setup"
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "starter": {
+    "files": [
+      {
+        "id": "00000000-0000-4000-8000-000000001005",
+        "path": "starter/README.md",
+        "sha256": "55c5df9df118d4bb3837873bc78da8d60cbe25bd543dc52811191192351f1e68",
+        "purpose": "Internal fixture instructions",
+        "license": {
+          "kind": "original",
+          "statement": "Original synthetic BuildTrail internal test content."
+        }
+      }
+    ],
+    "readme": "starter/README.md",
+    "license": {
+      "kind": "original",
+      "statement": "Original synthetic BuildTrail internal test content."
+    }
+  }
+}

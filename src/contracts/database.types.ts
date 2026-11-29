@@ -5,7 +5,225 @@ export type Database = {
 
   "public": {
           Tables: {
-            "profiles": {
+            "asset_versions": {
+                  Row: {
+                    "asset_id": string,"bytes": number,"course_id": string,"media_type": string,"purpose": string,"sha256": string,"storage_path": string,"version_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id": string,"bytes": number,"course_id": string,"media_type": string,"purpose": string,"sha256": string,"storage_path": string,"version_id": string
+                  }
+                  Update: {
+                    "asset_id"?: string,"bytes"?: number,"course_id"?: string,"media_type"?: string,"purpose"?: string,"sha256"?: string,"storage_path"?: string,"version_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "asset_versions_course_id_version_id_fkey"
+      columns: ["course_id","version_id"]
+isOneToOne: false
+      referencedRelation: "course_versions"
+      referencedColumns: ["course_id","id"]
+    }
+                  ]
+                },"course_routes": {
+                  Row: {
+                    "course_id": string,"is_canonical": boolean,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id": string,"is_canonical"?: boolean,"slug": string
+                  }
+                  Update: {
+                    "course_id"?: string,"is_canonical"?: boolean,"slug"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "course_routes_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"course_versions": {
+                  Row: {
+                    "course_id": string,"created_at": string,"id": string,"language": string,"manifest_hash": string,"metadata": NonNullable<Json>,"prerequisites": NonNullable<Json>,"published_at": string | null,"renderer_schema_version": number,"schema_version": number,"source_hash": string,"state": string,"summary": string,"title": string,"version_label": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id": string,"created_at"?: string,"id"?: string,"language": string,"manifest_hash": string,"metadata"?: NonNullable<Json>,"prerequisites"?: NonNullable<Json>,"published_at"?: string | null,"renderer_schema_version"?: number,"schema_version"?: number,"source_hash": string,"state"?: string,"summary": string,"title": string,"version_label": string
+                  }
+                  Update: {
+                    "course_id"?: string,"created_at"?: string,"id"?: string,"language"?: string,"manifest_hash"?: string,"metadata"?: NonNullable<Json>,"prerequisites"?: NonNullable<Json>,"published_at"?: string | null,"renderer_schema_version"?: number,"schema_version"?: number,"source_hash"?: string,"state"?: string,"summary"?: string,"title"?: string,"version_label"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "course_versions_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"courses": {
+                  Row: {
+                    "active_version_id": string | null,"created_at": string,"id": string,"slug": string,"updated_at": string,"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active_version_id"?: string | null,"created_at"?: string,"id"?: string,"slug": string,"updated_at"?: string,"visibility"?: string
+                  }
+                  Update: {
+                    "active_version_id"?: string | null,"created_at"?: string,"id"?: string,"slug"?: string,"updated_at"?: string,"visibility"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "courses_active_version_fk"
+      columns: ["id","active_version_id"]
+isOneToOne: false
+      referencedRelation: "course_versions"
+      referencedColumns: ["course_id","id"]
+    }
+                  ]
+                },"item_identities": {
+                  Row: {
+                    "course_id": string,"item_id": string,"kind": string,"lesson_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id": string,"item_id": string,"kind": string,"lesson_id": string
+                  }
+                  Update: {
+                    "course_id"?: string,"item_id"?: string,"kind"?: string,"lesson_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "item_identities_course_id_lesson_id_fkey"
+      columns: ["course_id","lesson_id"]
+isOneToOne: false
+      referencedRelation: "lesson_identities"
+      referencedColumns: ["course_id","lesson_id"]
+    }
+                  ]
+                },"item_versions": {
+                  Row: {
+                    "anchor": string | null,"course_id": string,"item_id": string,"kind": string,"label": string,"lesson_id": string,"position": number,"version_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anchor"?: string | null,"course_id": string,"item_id": string,"kind": string,"label": string,"lesson_id": string,"position": number,"version_id": string
+                  }
+                  Update: {
+                    "anchor"?: string | null,"course_id"?: string,"item_id"?: string,"kind"?: string,"label"?: string,"lesson_id"?: string,"position"?: number,"version_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "item_versions_course_id_lesson_id_item_id_kind_fkey"
+      columns: ["course_id","lesson_id","item_id","kind"]
+isOneToOne: false
+      referencedRelation: "item_identities"
+      referencedColumns: ["course_id","lesson_id","item_id","kind"]
+    },{
+      foreignKeyName: "item_versions_course_id_version_id_lesson_id_fkey"
+      columns: ["course_id","version_id","lesson_id"]
+isOneToOne: false
+      referencedRelation: "lesson_versions"
+      referencedColumns: ["course_id","version_id","lesson_id"]
+    }
+                  ]
+                },"lesson_identities": {
+                  Row: {
+                    "course_id": string,"lesson_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id": string,"lesson_id": string
+                  }
+                  Update: {
+                    "course_id"?: string,"lesson_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lesson_identities_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"lesson_routes": {
+                  Row: {
+                    "course_id": string,"lesson_id": string,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id": string,"lesson_id": string,"slug": string
+                  }
+                  Update: {
+                    "course_id"?: string,"lesson_id"?: string,"slug"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lesson_routes_course_id_lesson_id_fkey"
+      columns: ["course_id","lesson_id"]
+isOneToOne: false
+      referencedRelation: "lesson_identities"
+      referencedColumns: ["course_id","lesson_id"]
+    }
+                  ]
+                },"lesson_versions": {
+                  Row: {
+                    "ast_hash": string,"ast_schema_version": number,"body_markdown": string,"canonical_ast": NonNullable<Json>,"content_hash": string,"course_id": string,"lesson_id": string,"milestone_id": string,"position": number,"required": boolean,"section_mapping": NonNullable<Json>,"slug": string,"title": string,"version_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ast_hash": string,"ast_schema_version"?: number,"body_markdown": string,"canonical_ast": NonNullable<Json>,"content_hash": string,"course_id": string,"lesson_id": string,"milestone_id": string,"position": number,"required": boolean,"section_mapping": NonNullable<Json>,"slug": string,"title": string,"version_id": string
+                  }
+                  Update: {
+                    "ast_hash"?: string,"ast_schema_version"?: number,"body_markdown"?: string,"canonical_ast"?: NonNullable<Json>,"content_hash"?: string,"course_id"?: string,"lesson_id"?: string,"milestone_id"?: string,"position"?: number,"required"?: boolean,"section_mapping"?: NonNullable<Json>,"slug"?: string,"title"?: string,"version_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lesson_versions_course_id_lesson_id_fkey"
+      columns: ["course_id","lesson_id"]
+isOneToOne: false
+      referencedRelation: "lesson_identities"
+      referencedColumns: ["course_id","lesson_id"]
+    },{
+      foreignKeyName: "lesson_versions_course_id_version_id_fkey"
+      columns: ["course_id","version_id"]
+isOneToOne: false
+      referencedRelation: "course_versions"
+      referencedColumns: ["course_id","id"]
+    },{
+      foreignKeyName: "lesson_versions_course_id_version_id_milestone_id_fkey"
+      columns: ["course_id","version_id","milestone_id"]
+isOneToOne: false
+      referencedRelation: "milestone_versions"
+      referencedColumns: ["course_id","version_id","milestone_id"]
+    }
+                  ]
+                },"milestone_versions": {
+                  Row: {
+                    "course_id": string,"milestone_id": string,"position": number,"title": string,"version_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id": string,"milestone_id": string,"position": number,"title": string,"version_id": string
+                  }
+                  Update: {
+                    "course_id"?: string,"milestone_id"?: string,"position"?: number,"title"?: string,"version_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "milestone_versions_course_id_version_id_fkey"
+      columns: ["course_id","version_id"]
+isOneToOne: false
+      referencedRelation: "course_versions"
+      referencedColumns: ["course_id","id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "account_state": string,"created_at": string,"display_name": string | null,"updated_at": string,"user_id": string
                   }
@@ -18,6 +236,64 @@ export type Database = {
                   }
                   Relationships: [
 
+                  ]
+                },"reference_versions": {
+                  Row: {
+                    "anchors": NonNullable<Json>,"ast_hash": string,"ast_schema_version": number,"body_markdown": string,"canonical_ast": NonNullable<Json>,"content_hash": string,"course_id": string,"reference_id": string,"slug": string,"title": string,"version_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anchors"?: NonNullable<Json>,"ast_hash": string,"ast_schema_version"?: number,"body_markdown": string,"canonical_ast": NonNullable<Json>,"content_hash": string,"course_id": string,"reference_id": string,"slug": string,"title": string,"version_id": string
+                  }
+                  Update: {
+                    "anchors"?: NonNullable<Json>,"ast_hash"?: string,"ast_schema_version"?: number,"body_markdown"?: string,"canonical_ast"?: NonNullable<Json>,"content_hash"?: string,"course_id"?: string,"reference_id"?: string,"slug"?: string,"title"?: string,"version_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reference_versions_course_id_version_id_fkey"
+      columns: ["course_id","version_id"]
+isOneToOne: false
+      referencedRelation: "course_versions"
+      referencedColumns: ["course_id","id"]
+    }
+                  ]
+                },"search_documents": {
+                  Row: {
+                    "course_id": string,"document_id": string,"kind": string,"lesson_id": string | null,"plain_text": string,"reference_id": string | null,"section_id": string | null,"section_kind": string,"title": string,"version_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id": string,"document_id": string,"kind": string,"lesson_id"?: string | null,"plain_text": string,"reference_id"?: string | null,"section_id"?: string | null,"section_kind"?: string,"title": string,"version_id": string
+                  }
+                  Update: {
+                    "course_id"?: string,"document_id"?: string,"kind"?: string,"lesson_id"?: string | null,"plain_text"?: string,"reference_id"?: string | null,"section_id"?: string | null,"section_kind"?: string,"title"?: string,"version_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "search_documents_course_id_version_id_fkey"
+      columns: ["course_id","version_id"]
+isOneToOne: false
+      referencedRelation: "course_versions"
+      referencedColumns: ["course_id","id"]
+    },{
+      foreignKeyName: "search_documents_course_id_version_id_lesson_id_fkey"
+      columns: ["course_id","version_id","lesson_id"]
+isOneToOne: false
+      referencedRelation: "lesson_versions"
+      referencedColumns: ["course_id","version_id","lesson_id"]
+    },{
+      foreignKeyName: "search_documents_course_id_version_id_lesson_id_section_id_fkey"
+      columns: ["course_id","version_id","lesson_id","section_id","section_kind"]
+isOneToOne: false
+      referencedRelation: "item_versions"
+      referencedColumns: ["course_id","version_id","lesson_id","item_id","kind"]
+    },{
+      foreignKeyName: "search_documents_course_id_version_id_reference_id_fkey"
+      columns: ["course_id","version_id","reference_id"]
+isOneToOne: false
+      referencedRelation: "reference_versions"
+      referencedColumns: ["course_id","version_id","reference_id"]
+    }
                   ]
                 },"user_preferences": {
                   Row: {

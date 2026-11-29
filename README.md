@@ -2,7 +2,7 @@
 
 An online platform for learning software engineering by building projects.
 
-The first implementation section provides a TypeScript HTTP backend, PostgreSQL-owned application identities and a Supabase authentication adapter. Course publishing, learner study writes, the frontend, and hosted deployment are subsequent sections.
+The backend provides a TypeScript HTTP service, PostgreSQL-owned application identities, a Supabase authentication adapter, and a course data foundation. Strict manifest contracts and versioned course tables are implemented; course publishing, learner study writes, the frontend, and hosted deployment are subsequent sections.
 
 ## Local setup
 
@@ -28,7 +28,7 @@ npm run verify
 npm run db:types
 ```
 
-`verify` checks migration assembly, tooling, formatting, lint, strict types, unit tests, core migrations on vanilla PostgreSQL 18, pgTAP database tests, real HTTP/Auth/Data API integration tests with per-file coverage thresholds, and compilation. Integration tests refuse non-loopback targets, create disposable identities, and clean them up. They obtain local fixture administrative credentials in memory from CLI status; the application uses only the public project key and caller token.
+`verify` checks migration assembly, tooling, formatting, lint, strict types, unit tests, core migrations on vanilla PostgreSQL 18, pgTAP database tests, real snapshot-freeze concurrency checks, real HTTP/Auth/Data API integration tests with per-file coverage thresholds, and compilation. Integration tests refuse non-loopback targets, create disposable identities, and clean them up. They obtain local fixture administrative credentials in memory from CLI status; the application uses only the public project key and caller token.
 
 `npm run db:reset` destroys and recreates this project's local database and applies the repository migrations. Use it only when local data is disposable. `npm run db:stop` stops this project's containers. Database types are generated from the local schema and checked in. CI checks that regeneration does not change them. Run integration/coverage suites serially: they temporarily modify the local authentication configuration.
 
@@ -40,8 +40,20 @@ Edit canonical one-statement SQL files under `database/migrations/core` or `data
 
 `db:start` and `db:reset` also configure the local authentication issuer from CLI status. They refuse to silently rebind an existing different issuer. Hosted configuration is a separate explicit operator step.
 
+## Course data foundation
+
+`src/contracts/content/manifest.ts` validates bounded authoring manifests, stable identities and course relationships. Synthetic one-lesson and two-lesson bundles in `tests/fixtures/content` are internal contract fixtures, not published courses. Their README records the limited visual registry and validation boundaries.
+
+Course, route, version, milestone, lesson, item, reference, asset and search records are protected by composite foreign keys and read policies. Listed published snapshots are public; drafts and withdrawn content require the active application owner. Accepted snapshots are immutable. Direct browser writes are denied even for the owner. This section exposes table reads through Supabase; it adds no publishing or catalogue HTTP endpoint.
+
+`npm run test:content-concurrency` exercises both edit/freeze lock orderings against real local PostgreSQL. It is included in `verify`; run database suites serially. Test-only cleanup uses trusted local access for exact synthetic fixtures, never hosted data.
+
+See [the course foundation decision](docs/decisions/0003-course-data-foundation.md) for scope and deferred parser/publication work.
+
 ## Implementation records
 
+- [Database schema guide and ER diagrams](docs/database-schema-guide.md)
+- [Coding standards](docs/coding-standards.md)
 - [Accepted specifications](docs/specifications/README.md)
 - [Section scope and decisions](docs/decisions/0001-backend-identity-slice.md)
 - [Build log](BUILD_LOG.md)
