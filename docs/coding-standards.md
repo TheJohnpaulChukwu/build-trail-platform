@@ -59,3 +59,7 @@ Before committing, check that a new contributor can follow the code and answer:
 - Do comments explain the non-obvious contract and match the code?
 
 Apply these standards to new and modified code. Keep readability refactors scoped and behavior-preserving, with relevant tests. Do not rewrite unrelated code or alter applied migrations merely to satisfy style.
+
+## Explain changes in plain language
+
+PR descriptions and progress summaries must lead with what the change lets a user or the platform do. State whether there is something visible to try, or whether the change is backend groundwork. Give a concrete example when useful. Explain what remains unfinished before listing technical implementation details and test evidence. Avoid unexplained jargon and do not present database groundwork as a completed user feature.

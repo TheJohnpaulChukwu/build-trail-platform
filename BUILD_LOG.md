@@ -73,3 +73,9 @@
 - Added the user-requested KISS/readability standard in `docs/coding-standards.md` and made it part of `AGENTS.md`, the engineering baseline and README.
 - Defined straightforward control flow, purposeful abstractions, readable SQL/tests, and concise JSDoc/TSDoc comments for non-obvious class/function responsibilities, invariants and lifecycle. Required security and concurrency behavior remains intact.
 - Documentation-only change; reviewed the guidance for consistency and checked Markdown formatting and the staged diff. No runtime tests needed. Local commit only; unrelated `.idea/` files remain untouched.
+
+### Plain-language change descriptions
+
+- Added the user's requirement that PR descriptions explain the practical purpose, visible behavior and remaining scope before technical details.
+- Prepared `docs/pull-requests/course-data-foundation.md` for the next PR. It describes course storage/privacy/version safety and clearly states that no reader UI or full course import is included. No remote PR was created or updated; this branch remains local.
+- Documentation formatting and diff checks passed; no runtime changes or tests required.
