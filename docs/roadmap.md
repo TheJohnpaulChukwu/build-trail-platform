@@ -31,7 +31,7 @@ Single-agent mode is the default: one agent performs coding, testing and self-re
 
 Continue without asking about routine choices within the approved section. Stop for a material product ambiguity or missing external input, and report recurring blockers after three unsuccessful repair rounds. Pushing, merging and deployment require the authorization defined in `AGENTS.md`; this checklist does not grant it.
 
-Next bounded section: continue learner-save APIs using the tested account lock, receipt, epoch and quota rules. Next, audit remaining backend read contracts into bounded tasks, then staging.
+Test runtime optimization is complete locally: full verification passed in 134.95 seconds, with all checks retained (see `BUILD_LOG.md`). Next bounded section: audit remaining backend read contracts into bounded tasks, then staging.
 
 ## Start lesson acceptance checklist
 
