@@ -317,3 +317,8 @@ Historical plan: the lesson-count checkpoints below were superseded by the platf
 - `npm run db:types` reproduced the original declarations byte for byte. Compared 658 content, fixture, database and frozen-spec files to the previous commit: all byte-identical at their mapped paths. The complete 30-lesson course validates; exact local import replay returned `unchanged` with the original course/version IDs, preserving stored assets and study data.
 - Real browser checks confirmed API reachable through the dev proxy, root redirect and course reload, and the production preview from `dist/web`. This verifies bootstrap connectivity, not completed study screens. Updated docs and checked formatting/whitespace after the passing code candidate.
 - Self-review covered the complete rename-aware diff, imports, root commands, compilation and static output separation, CLI project identity, ignored local data, migration/type reproducibility and documented hosting-path implications. Hosting must explicitly wire `backend/api` or the compiled API before SPA fallback; deployment remains later work. No push or deployment performed. The next reader step remains theme and app shell.
+
+## 2026-11-29 — platform verification workflow name
+
+- Renamed `.github/workflows/backend.yml` to `platform.yml` and its display name to `Platform verification`, reflecting the existing frontend, backend and database checks. Triggers, job ID, permissions and commands are unchanged.
+- Verified the workflow body is identical below its display name, checked repository references, formatting and the staged diff. Full application tests were not rerun for this naming-only change. No push performed.
