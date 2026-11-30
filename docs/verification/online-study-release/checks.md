@@ -1,6 +1,6 @@
 # Release preparation checks
 
-Candidate: release branch based on merged lesson/progress commit b7d0056. No remote changes or deployment.
+Candidate: release branch based on merged lesson/progress commit b7d0056. Production artifact 7f51218513cfa0bcefa64bd13bf5a49403b5dfa9 is deployed at https://buildtrail-jworks.vercel.app; later commits update release evidence.
 
 - Full `npm run verify` exited 0 on the existing local Supabase stack, as directed by the owner. No database reset or service restart. Passed: 25 tooling tests, 259 unit tests, 77 frontend tests, 258 database assertions, core fresh/upgrade and concurrency checks, 451 combined backend tests. One real Storage test explicitly skipped because local Storage is disabled. Coverage gates passed: 97.06% statements, 93.42% branches, 99.52% functions, 97.76% lines. Format/lint/types/build passed.
 - Actual Vercel packaging with synthetic public configuration succeeded. Bundled handler returned health 200, unknown API JSON 404 and unauthenticated account 401 on loopback. Streaming flag/size checked; importer secret variable absent. This does not prove hosted execution or large-response streaming.
@@ -10,6 +10,6 @@ Candidate: release branch based on merged lesson/progress commit b7d0056. No rem
 
 The browser harness uses public read-only APIs and a copied asset directory. Its process had exited, causing the course error/Retry state; restarting only this chat's own harness restored access. Original development services were untouched. Shared test fixtures can temporarily appear during the suite; final browser checks followed cleanup.
 
-Online gates: actual Storage upload/replay/denials; hosted bootstrap SQL; real Google and GitHub OAuth; authenticated browser save/reload; Vercel routes/headers and streamed ZIP above 4.5 MB; managed database/Auth/Storage restore; encrypted off-provider retention/scheduler. Prepared tests are not passing evidence for these gates. Text editors and persisted preferences/resume UI remain roadmap work.
+Hosted checks now passed: 273 migrations and hosted bootstrap; private Storage publication of course v1.2.0 without redeploy; live catalogue/lesson; all 11 starter ZIP files match importer hashes; frontend/health/account-denial/unknown-API routes; real GitHub sign-in and completion/review persistence across reload. Remaining online gates: Storage replay/denial matrix; real Google OAuth; provider cancellation/expiry and two-account isolation; complete header audit and streamed ZIP above 4.5 MB; managed database/Auth/Storage restore; encrypted off-provider retention/scheduler. Prepared tests are not passing evidence for these gates. Text editors and persisted preferences/resume UI remain roadmap work.
 
 Self-review covered credentials, access/hash rules, publication ordering, generated hosting routes and recovery refusal checks. No independent review or production-ready claim. See the release runbook for exact proposed destinations and approval gates.

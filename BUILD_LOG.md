@@ -509,3 +509,7 @@ Owner created GitHub OAuth client and entered client ID/secret directly in Supab
 ## Google project provisioning blocker
 
 Owner approved the exact OAuth-only Google project BuildTrail / buildtrail-jworks-auth with no billing. Submitted creation; Google notification explicitly rejected it because the account Terms of Service have not been accepted. Project creation is not confirmed and must not be reported successful. Owner handoff requested for terms acceptance; no free trial, card or billing setup authorized. Resume by checking existing projects before retrying to avoid duplicates.
+
+## Google project and branding configured
+
+Owner accepted Google Cloud terms and separately accepted the API Services User Data Policy. Verified creation of the approved BuildTrail project (buildtrail-jworks-auth), then the console confirmed “OAuth configuration created!”. External audience and owner-approved support/developer email configured. Prepared web client with https://buildtrail-jworks.vercel.app as JavaScript origin and https://smkwzdegawcqaenxytcq.supabase.co/auth/v1/callback as redirect. Owner credential-creation handoff is pending; Google sign-in is not yet tested. No billing, trial or card setup. This supersedes the earlier project-provisioning blocker.
