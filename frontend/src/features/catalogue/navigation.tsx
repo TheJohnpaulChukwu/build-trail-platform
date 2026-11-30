@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   Link,
@@ -14,7 +14,9 @@ import {
   readCourse,
   readOutline,
   resolveLesson,
+  readReference,
 } from "../../infrastructure/http/content.js";
+import { LessonDocument, ReferenceDocument } from "../reader/document.js";
 import styles from "./navigation.module.css";
 function Failure({ error, retry }: { error: Error; retry: () => unknown }) {
   return (
@@ -77,7 +79,7 @@ export function Courses() {
   );
 }
 export function CourseNavigation() {
-  const { courseSlug = "", lessonSlug } = useParams();
+  const { courseSlug = "", lessonSlug, referenceSlug } = useParams();
   const [params] = useSearchParams();
   const version = params.get("version");
   if (
@@ -96,6 +98,7 @@ export function CourseNavigation() {
     <CoursePage
       courseSlug={courseSlug}
       lessonSlug={lessonSlug}
+      referenceSlug={referenceSlug}
       version={version?.toLowerCase() ?? null}
     />
   );
@@ -103,13 +106,20 @@ export function CourseNavigation() {
 function CoursePage({
   courseSlug,
   lessonSlug,
+  referenceSlug,
   version,
 }: {
   courseSlug: string;
   lessonSlug: string | undefined;
+  referenceSlug: string | undefined;
   version: string | null;
 }) {
   const location = useLocation();
+  const [showOutline, setShowOutline] = useState(
+    () =>
+      typeof matchMedia !== "function" ||
+      matchMedia("(min-width: 900px)").matches,
+  );
   const heading = useRef<HTMLHeadingElement>(null);
   const course = useQuery({
     queryKey: ["content", "/api/v1", "course", courseSlug],
@@ -128,17 +138,28 @@ function CoursePage({
     (lesson) => lesson.slug === lessonSlug,
   );
   const alias = useQuery({
-    queryKey: ["content", "/api/v1", "lesson-alias", courseId, pin, lessonSlug],
+    queryKey: ["content", "/api/v1", "lesson", courseId, pin, lessonSlug],
     queryFn: ({ signal }) =>
       resolveLesson(courseId, pin, lessonSlug ?? "", signal),
-    enabled: !!outline.data && !!lessonSlug && !knownLesson,
+    enabled: !!outline.data && !!lessonSlug,
+    retry: false,
+  });
+  const reference = useQuery({
+    queryKey: ["content", "/api/v1", "reference", courseId, pin, referenceSlug],
+    queryFn: ({ signal }) =>
+      readReference(courseId, pin, referenceSlug ?? "", signal),
+    enabled: !!outline.data && !!referenceSlug,
     retry: false,
   });
   const ready =
-    !!course.data && !!outline.data && (!lessonSlug || !!knownLesson);
+    !!course.data &&
+    !!outline.data &&
+    (!lessonSlug || !!knownLesson) &&
+    (!referenceSlug || !!reference.data);
   useEffect(() => {
-    if (ready) heading.current?.focus({ preventScroll: true });
-  }, [ready, location.pathname, location.search]);
+    if (ready && !location.hash)
+      heading.current?.focus({ preventScroll: true });
+  }, [ready, location.pathname, location.search, location.hash]);
   if (course.isError)
     return (
       <section className={styles.library}>
@@ -157,7 +178,12 @@ function CoursePage({
   const link = (slug?: string) =>
     `${base}${slug ? `/lessons/${slug}` : ""}?version=${pin}`;
   if (!version || courseSlug !== course.data.slug)
-    return <Navigate replace to={`${link(lessonSlug)}${location.hash}`} />;
+    return (
+      <Navigate
+        replace
+        to={`${referenceSlug ? `${base}/reference/${referenceSlug}?version=${pin}` : link(lessonSlug)}${location.hash}`}
+      />
+    );
   if (lessonSlug && !knownLesson) {
     const canonical = outline.data.lessons.find(
       (lesson) => lesson.lessonId === alias.data?.lessonId,
@@ -195,108 +221,173 @@ function CoursePage({
   const next = lessons[index + 1];
   const retained = pin !== course.data.edition.versionId;
   return (
-    <div className={styles.layout}>
-      <aside className={styles.outline}>
-        <Link to="/courses">← All courses</Link>
-        <h2>
-          <Link to={link()}>
-            {retained ? "Course outline" : course.data.edition.title}
-          </Link>
-        </h2>
-        <p className={styles.label}>
-          {retained
-            ? "Earlier edition"
-            : `Edition ${course.data.edition.version}`}
-        </p>
-        <nav aria-label="Course outline">
-          {milestones.map((m) => (
-            <details open key={m.milestoneId}>
-              <summary>{m.title}</summary>
-              <ol>
-                {lessons
-                  .filter((l) => l.milestoneId === m.milestoneId)
-                  .map((l) => (
-                    <li key={l.lessonId}>
-                      <Link
-                        aria-current={
-                          l.lessonId === knownLesson?.lessonId
-                            ? "page"
-                            : undefined
-                        }
-                        to={link(l.slug)}
-                      >
-                        {l.title}
-                        {!l.required && <small> · Optional</small>}
-                      </Link>
-                    </li>
-                  ))}
-              </ol>
-            </details>
-          ))}
-        </nav>
-      </aside>
-      <section className={styles.reader}>
-        {retained && (
-          <p className={styles.notice}>
-            You’re browsing an earlier edition.{" "}
-            <Link to={`${base}?version=${course.data.edition.versionId}`}>
-              View current edition
+    <>
+      <div className={styles.navigationToggle}>
+        <button
+          aria-expanded={showOutline}
+          aria-controls="course-navigation"
+          onClick={() => setShowOutline(!showOutline)}
+        >
+          {showOutline ? "Hide course navigation" : "Show course navigation"}
+        </button>
+      </div>
+      <div className={styles.layout} data-outline={showOutline}>
+        <aside
+          id="course-navigation"
+          hidden={!showOutline}
+          className={styles.outline}
+        >
+          <Link to="/courses">← All courses</Link>
+          <h2>
+            <Link to={link()}>
+              {retained ? "Course outline" : course.data.edition.title}
             </Link>
+          </h2>
+          <p className={styles.label}>
+            {retained
+              ? "Earlier edition"
+              : `Edition ${course.data.edition.version}`}
           </p>
-        )}
-        <p className={styles.label}>
-          {knownLesson
-            ? `LESSON ${index + 1} OF ${lessons.length}`
-            : "COURSE OVERVIEW"}
-        </p>
-        <h1 ref={heading} tabIndex={-1}>
-          {knownLesson?.title ??
-            (retained ? "Course outline" : course.data.edition.title)}
-        </h1>
-        {knownLesson ? (
-          <>
-            <p>Lesson content will be available in the next reader update.</p>
-            <nav className={styles.pager} aria-label="Lesson navigation">
-              {previous && (
-                <Link to={link(previous.slug)}>
-                  ← Previous lesson: {previous.title}
-                </Link>
-              )}
-              {next && (
-                <Link to={link(next.slug)}>Next lesson: {next.title} →</Link>
-              )}
+          <nav aria-label="Course outline">
+            {milestones.map((m) => (
+              <details open key={m.milestoneId}>
+                <summary>{m.title}</summary>
+                <ol>
+                  {lessons
+                    .filter((l) => l.milestoneId === m.milestoneId)
+                    .map((l) => (
+                      <li key={l.lessonId}>
+                        <Link
+                          aria-current={
+                            l.lessonId === knownLesson?.lessonId
+                              ? "page"
+                              : undefined
+                          }
+                          to={link(l.slug)}
+                        >
+                          {l.title}
+                          {!l.required && <small> · Optional</small>}
+                        </Link>
+                      </li>
+                    ))}
+                </ol>
+              </details>
+            ))}
+          </nav>
+          {outline.data.references.length > 0 && (
+            <nav aria-label="Course references">
+              <h3>References</h3>
+              {outline.data.references.map((r) => (
+                <p key={r.referenceId}>
+                  <Link to={`${base}/reference/${r.slug}?version=${pin}`}>
+                    {r.title}
+                  </Link>
+                </p>
+              ))}
             </nav>
-          </>
-        ) : (
-          <>
-            {!retained && (
-              <>
-                <p>{course.data.edition.summary}</p>
-                {course.data.edition.prerequisites.length > 0 && (
-                  <>
-                    <h2>Before you begin</h2>
-                    <ul>
-                      {course.data.edition.prerequisites.map((p) => (
-                        <li key={p}>{p}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </>
-            )}
-            <p>
-              {lessons.length} lessons · {milestones.length} milestones
-            </p>
-            {lessons[0] ? (
-              <Link className={styles.action} to={link(lessons[0].slug)}>
-                Browse lessons
+          )}
+        </aside>
+        <section className={styles.reader}>
+          {retained && (
+            <p className={styles.notice}>
+              You’re browsing an earlier edition.{" "}
+              <Link to={`${base}?version=${course.data.edition.versionId}`}>
+                View current edition
               </Link>
+            </p>
+          )}
+          <p className={styles.label}>
+            {knownLesson
+              ? `LESSON ${index + 1} OF ${lessons.length}`
+              : referenceSlug
+                ? "REFERENCE"
+                : "COURSE OVERVIEW"}
+          </p>
+          <h1 ref={heading} tabIndex={-1}>
+            {referenceSlug
+              ? (reference.data?.title ?? "Reference")
+              : (knownLesson?.title ??
+                (retained ? "Course outline" : course.data.edition.title))}
+          </h1>
+          {referenceSlug ? (
+            reference.isError ? (
+              <Failure error={reference.error} retry={reference.refetch} />
+            ) : reference.data ? (
+              <ReferenceDocument
+                key={`${pin}:${reference.data.referenceId}`}
+                blocks={reference.data.ast.blocks}
+                context={{
+                  courseSlug: course.data.slug,
+                  outline: outline.data,
+                }}
+              />
             ) : (
-              <p>No lessons in this edition.</p>
-            )}
-          </>
-        )}
-      </section>
-    </div>
+              <p role="status">Loading reference…</p>
+            )
+          ) : knownLesson ? (
+            <>
+              {alias.isError ? (
+                <Failure error={alias.error} retry={alias.refetch} />
+              ) : alias.data ? (
+                alias.data.lessonId === knownLesson.lessonId ? (
+                  <LessonDocument
+                    key={`${pin}:${knownLesson.lessonId}`}
+                    lesson={alias.data}
+                    context={{
+                      courseSlug: course.data.slug,
+                      outline: outline.data,
+                    }}
+                  />
+                ) : (
+                  <p role="alert">
+                    The lesson response does not match this link.
+                  </p>
+                )
+              ) : (
+                <p role="status">Loading lesson…</p>
+              )}
+              <nav className={styles.pager} aria-label="Lesson navigation">
+                {previous && (
+                  <Link to={link(previous.slug)}>
+                    ← Previous lesson: {previous.title}
+                  </Link>
+                )}
+                {next && (
+                  <Link to={link(next.slug)}>Next lesson: {next.title} →</Link>
+                )}
+              </nav>
+            </>
+          ) : (
+            <>
+              {!retained && (
+                <>
+                  <p>{course.data.edition.summary}</p>
+                  {course.data.edition.prerequisites.length > 0 && (
+                    <>
+                      <h2>Before you begin</h2>
+                      <ul>
+                        {course.data.edition.prerequisites.map((p) => (
+                          <li key={p}>{p}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </>
+              )}
+              <p>
+                {lessons.length} lessons · {milestones.length} milestones
+              </p>
+              {lessons[0] ? (
+                <Link className={styles.action} to={link(lessons[0].slug)}>
+                  Browse lessons
+                </Link>
+              ) : (
+                <p>No lessons in this edition.</p>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

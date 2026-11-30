@@ -112,15 +112,51 @@ const item = z.strictObject({
   position: z.number().int().nonnegative(),
   anchor: z.string().max(100).nullable(),
 });
+export const TeachingSchema = z
+  .array(
+    z.strictObject({
+      sectionId: UuidSchema,
+      stage: z.enum(["understand", "build", "verify", "reflect"]),
+      role: z.enum([
+        "objective",
+        "situation",
+        "explanation",
+        "example",
+        "task",
+        "guided-exercise",
+        "acceptance",
+        "commands",
+        "hint",
+        "reflection",
+        "stretch",
+        "checklist",
+        "milestone",
+        "reference",
+      ]),
+    }),
+  )
+  .max(80);
 export const LessonSchema = z
   .strictObject({
     ...pin,
     ...lessonSummary.shape,
     ast: AstSchema,
     sections: z.array(SectionMappingSchema).max(80),
+    teaching: TeachingSchema.default([]),
     items: z.array(item).max(110),
   })
   .superRefine((v, ctx) => {
+    if (
+      v.teaching.length &&
+      (v.teaching.length !== v.sections.length ||
+        new Set(v.teaching.map((t) => t.sectionId)).size !==
+          v.teaching.length ||
+        v.teaching.some((t) => !v.sections.some((s) => s.id === t.sectionId)))
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Invalid teaching section mapping",
+      });
     let end = 0;
     for (const section of v.sections) {
       const heading = v.ast.blocks[section.start];

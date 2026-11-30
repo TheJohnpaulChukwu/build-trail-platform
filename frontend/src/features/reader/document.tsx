@@ -1,0 +1,377 @@
+import { createElement, useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import type { z } from "zod";
+import type {
+  Block,
+  Inline,
+} from "../../../../shared/contracts/content/ast.js";
+import type {
+  LessonSchema,
+  OutlineSchema,
+} from "../../../../shared/contracts/content/read.js";
+import styles from "./reader.module.css";
+export interface ReaderContext {
+  courseSlug: string;
+  outline: z.infer<typeof OutlineSchema>;
+}
+function destination(value: string, context: ReaderContext): string | null {
+  const internal = /^(lesson|reference):([0-9a-f-]{36})(#[a-z0-9-]+)?$/.exec(
+    value,
+  );
+  if (internal) {
+    const resource =
+      internal[1] === "lesson"
+        ? context.outline.lessons.find((l) => l.lessonId === internal[2])
+        : context.outline.references.find((r) => r.referenceId === internal[2]);
+    return resource
+      ? `/courses/${context.courseSlug}/${internal[1] === "lesson" ? "lessons" : "reference"}/${resource.slug}?version=${context.outline.versionId}${internal[3] ?? ""}`
+      : null;
+  }
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+function Inlines({
+  nodes,
+  context,
+}: {
+  nodes: Inline[];
+  context: ReaderContext;
+}) {
+  return nodes.map((node, index) => {
+    switch (node.type) {
+      case "text":
+        return node.value;
+      case "inlineCode":
+        return <code key={index}>{node.value}</code>;
+      case "break":
+        return <br key={index} />;
+      case "emphasis":
+        return (
+          <em key={index}>
+            <Inlines nodes={node.children} context={context} />
+          </em>
+        );
+      case "strong":
+        return (
+          <strong key={index}>
+            <Inlines nodes={node.children} context={context} />
+          </strong>
+        );
+      case "link": {
+        const href = destination(node.destination, context);
+        const children = <Inlines nodes={node.children} context={context} />;
+        if (!href)
+          return (
+            <span key={index}>
+              {children} <small>(resource unavailable)</small>
+            </span>
+          );
+        return href.startsWith("/") ? (
+          <Link key={index} to={href}>
+            {children}
+          </Link>
+        ) : (
+          <a key={index} href={href} rel="noreferrer">
+            {children}
+          </a>
+        );
+      }
+    }
+  });
+}
+function CodeBlock({ block }: { block: Extract<Block, { type: "code" }> }) {
+  const [wrapped, setWrapped] = useState(false);
+  const [status, setStatus] = useState("");
+  const [copying, setCopying] = useState(false);
+  async function copy() {
+    setCopying(true);
+    setStatus("");
+    try {
+      await navigator.clipboard.writeText(block.text);
+      setStatus("Copied.");
+    } catch {
+      setStatus("Copy failed. Select the code and copy it manually.");
+    } finally {
+      setCopying(false);
+    }
+  }
+  return (
+    <div className={styles.code}>
+      <div className={styles.codeTools}>
+        <span>{block.language || "Code"}</span>
+        <button disabled={copying} onClick={() => void copy()}>
+          Copy code
+        </button>
+        <button aria-pressed={wrapped} onClick={() => setWrapped(!wrapped)}>
+          Wrap code
+        </button>
+      </div>
+      <pre
+        tabIndex={0}
+        aria-label={`${block.language || "Text"} code`}
+        className={wrapped ? styles.wrapped : undefined}
+      >
+        <code>{block.text}</code>
+      </pre>
+      <p role="status">{status}</p>
+    </div>
+  );
+}
+/** Render the inert AST explicitly. No uploaded HTML, executable widgets or remote images. */
+export function ContentBlocks({
+  blocks,
+  context,
+}: {
+  blocks: Block[];
+  context: ReaderContext;
+}) {
+  return blocks.map((block, index) => {
+    switch (block.type) {
+      case "heading":
+        return createElement(
+          `h${block.level}`,
+          {
+            key: index,
+            id: `content-${block.anchor}`,
+            "data-anchor": block.anchor,
+            tabIndex: -1,
+          },
+          block.text,
+        );
+      case "paragraph":
+        return (
+          <p key={index}>
+            <Inlines nodes={block.inlines} context={context} />
+          </p>
+        );
+      case "code":
+        return <CodeBlock key={index} block={block} />;
+      case "blockquote":
+        return (
+          <blockquote key={index}>
+            <ContentBlocks blocks={block.blocks} context={context} />
+          </blockquote>
+        );
+      case "thematicBreak":
+        return <hr key={index} />;
+      case "image":
+        return (
+          <figure key={index}>
+            <figcaption>
+              {block.alt} <small>(Image delivery is not available yet.)</small>
+            </figcaption>
+          </figure>
+        );
+      case "list": {
+        const Tag = block.ordered ? "ol" : "ul";
+        return (
+          <Tag
+            key={index}
+            {...(block.ordered && block.start !== undefined
+              ? { start: block.start }
+              : {})}
+          >
+            {block.items.map((item, i) => (
+              <li key={i}>
+                {item.checked !== undefined && (
+                  <span
+                    aria-label={
+                      item.checked ? "Checked example" : "Unchecked example"
+                    }
+                  >
+                    {item.checked ? "☑" : "☐"}{" "}
+                  </span>
+                )}
+                <ContentBlocks blocks={item.blocks} context={context} />
+              </li>
+            ))}
+          </Tag>
+        );
+      }
+      case "table":
+        return (
+          <div
+            key={index}
+            className={styles.table}
+            tabIndex={0}
+            role="region"
+            aria-label="Lesson table"
+          >
+            <table>
+              <thead>
+                <tr>
+                  {block.headers.map((cell, i) => (
+                    <th key={i} scope="col">
+                      <Inlines nodes={cell} context={context} />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {block.rows.map((row, i) => (
+                  <tr key={i}>
+                    {row.map((cell, j) => (
+                      <td key={j}>
+                        <Inlines nodes={cell} context={context} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+    }
+  });
+}
+const stages = ["understand", "build", "verify", "reflect"] as const;
+function fragment(hash: string) {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return "";
+  }
+}
+/** Stable authored anchors also work when their section is hidden in a different reading view. */
+export function LessonDocument({
+  lesson,
+  context,
+}: {
+  lesson: z.infer<typeof LessonSchema>;
+  context: ReaderContext;
+}) {
+  const [view, setView] = useState("full");
+  const [size, setSize] = useState("comfortable");
+  const [font, setFont] = useState("sans");
+  const { hash, pathname, search } = useLocation();
+  const anchor = fragment(hash);
+  const root = useRef<HTMLDivElement>(null);
+  const targeted = lesson.sections.find((s) => s.anchor === anchor);
+  const targetStage = lesson.teaching.find(
+    (t) => t.sectionId === targeted?.id,
+  )?.stage;
+  useEffect(() => {
+    if (anchor) {
+      setView((current) =>
+        current === "full" ? current : (targetStage ?? "full"),
+      );
+    }
+  }, [anchor, targetStage]);
+  useEffect(() => {
+    if (!anchor) return;
+    const node = root.current?.querySelector<HTMLElement>(
+      `[data-anchor="${CSS.escape(anchor)}"]`,
+    );
+    node?.scrollIntoView?.({ block: "start" });
+    node?.focus({ preventScroll: true });
+  }, [anchor, view]);
+  return (
+    <div
+      ref={root}
+      className={styles.document}
+      data-size={size}
+      data-font={font}
+    >
+      <div className={styles.controls}>
+        <label>
+          Reading view{" "}
+          <select value={view} onChange={(e) => setView(e.target.value)}>
+            <option value="full">Full lesson</option>
+            {stages
+              .filter((stage) => lesson.teaching.some((t) => t.stage === stage))
+              .map((stage) => (
+                <option key={stage} value={stage}>
+                  {stage[0]!.toUpperCase() + stage.slice(1)}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Text size{" "}
+          <select value={size} onChange={(e) => setSize(e.target.value)}>
+            <option value="comfortable">Comfortable</option>
+            <option value="large">Large</option>
+          </select>
+        </label>
+        <label>
+          Reading font{" "}
+          <select value={font} onChange={(e) => setFont(e.target.value)}>
+            <option value="sans">Sans serif</option>
+            <option value="mono">Monospace</option>
+          </select>
+        </label>
+      </div>
+      <nav className={styles.sections} aria-label="Lesson sections">
+        {lesson.sections.map((s) => (
+          <Link
+            key={s.id}
+            to={`${pathname}${search}#${s.anchor}`}
+            onClick={() => setView("full")}
+          >
+            {lesson.items.find((i) => i.itemId === s.id)?.label ?? s.anchor}
+          </Link>
+        ))}
+      </nav>
+      {lesson.sections.map((section) => {
+        const teaching = lesson.teaching.find(
+          (t) => t.sectionId === section.id,
+        );
+        if (view !== "full" && teaching?.stage !== view) return null;
+        const blocks = lesson.ast.blocks.slice(section.start, section.end);
+        if (teaching?.role === "hint")
+          return (
+            <details
+              key={`${section.id}:${anchor === section.anchor}`}
+              open={anchor === section.anchor}
+              className={styles.hint}
+            >
+              <summary
+                data-anchor={section.anchor}
+                id={`content-${section.anchor}`}
+                tabIndex={0}
+              >
+                {lesson.items.find((i) => i.itemId === section.id)?.label ??
+                  "Hint"}
+              </summary>
+              <ContentBlocks blocks={blocks.slice(1)} context={context} />
+            </details>
+          );
+        return (
+          <section key={section.id}>
+            <ContentBlocks blocks={blocks} context={context} />
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+export function ReferenceDocument({
+  blocks,
+  context,
+}: {
+  blocks: Block[];
+  context: ReaderContext;
+}) {
+  const { hash } = useLocation();
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const anchor = fragment(hash);
+    if (!anchor) return;
+    const node = root.current?.querySelector<HTMLElement>(
+      `[data-anchor="${CSS.escape(anchor)}"]`,
+    );
+    node?.scrollIntoView?.({ block: "start" });
+    node?.focus({ preventScroll: true });
+  }, [hash]);
+  return (
+    <div ref={root} className={styles.document}>
+      <ContentBlocks blocks={blocks} context={context} />
+    </div>
+  );
+}

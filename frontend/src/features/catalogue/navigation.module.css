@@ -130,3 +130,16 @@
     padding-inline: 1rem;
   }
 }
+.navigationToggle {
+  max-width: 90rem;
+  margin: auto;
+  padding: 0.75rem 1rem;
+}
+.layout[data-outline="false"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.layout[data-outline="false"] > .reader {
+  width: 100%;
+  max-width: 84ch;
+  margin-inline: auto;
+}

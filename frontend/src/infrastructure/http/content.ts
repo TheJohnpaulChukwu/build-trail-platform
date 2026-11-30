@@ -4,6 +4,7 @@ import {
   CourseSchema,
   OutlineSchema,
   LessonSchema,
+  ReferenceSchema,
 } from "../../../../shared/contracts/content/read.js";
 export class ContentUnavailable extends Error {}
 async function read<T>(
@@ -66,5 +67,26 @@ export async function resolveLesson(
   );
   if (data.courseId !== courseId || data.versionId !== versionId)
     throw new Error("Mismatched lesson");
+  return data;
+}
+
+export async function readReference(
+  courseId: string,
+  versionId: string,
+  slug: string,
+  signal: AbortSignal,
+) {
+  const data = await read(
+    "reference",
+    { courseId, versionId, slug },
+    ReferenceSchema,
+    signal,
+  );
+  if (
+    data.courseId !== courseId ||
+    data.versionId !== versionId ||
+    data.slug !== slug
+  )
+    throw new Error("Mismatched reference");
   return data;
 }

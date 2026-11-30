@@ -492,6 +492,9 @@ isOneToOne: false
             "account_context":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"read_lesson_teaching":
+{ Args: { "target_course_id": string,"target_lesson_id": string,"target_version_id": string }; Returns: Json
+                           },
 "read_workspace":
 { Args: { "target_course_id": string }; Returns: Json
                            },
