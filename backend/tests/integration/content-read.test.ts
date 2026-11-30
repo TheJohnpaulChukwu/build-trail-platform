@@ -43,6 +43,13 @@ beforeAll(async () => {
     },
   );
   manifest = manifestSchema.parse(JSON.parse(source));
+  manifest.lessons[0]!.demos = [
+    {
+      id: "token-bucket",
+      sectionId: manifest.lessons[0]!.sections[0]!.id,
+      preset: "unit",
+    },
+  ];
   manifest.course.slug = `read-${manifest.course.id}`;
   oldSlug = manifest.course.slug;
   const save = () =>
@@ -164,6 +171,7 @@ it("keeps outline and aliased lesson reads on the requested retained edition", a
         stage,
         role,
         visuals: manifest.lessons[0]!.visuals.filter((v) => v.sectionId === id),
+        demos: manifest.lessons[0]!.demos.filter((v) => v.sectionId === id),
       })),
     );
     expect(
@@ -261,6 +269,7 @@ it("exposes only authored teaching labels through the public RPC and denies hidd
       stage,
       role,
       visuals: manifest.lessons[0]!.visuals.filter((v) => v.sectionId === id),
+      demos: manifest.lessons[0]!.demos.filter((v) => v.sectionId === id),
     })),
   );
   expect(

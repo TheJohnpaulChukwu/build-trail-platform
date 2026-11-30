@@ -1,3 +1,4 @@
+import { DemoSchema } from "./demos.js";
 import { z } from "zod";
 import { VisualSchema } from "./visuals.js";
 
@@ -140,24 +141,6 @@ const sectionSchema = referenceSectionSchema.extend({
     "reference",
   ]),
 });
-// These bindings describe documented teaching presets, not executable renderers.
-const demoSchema = z.discriminatedUnion("id", [
-  z.strictObject({
-    id: z.literal("window-comparison"),
-    sectionId: uuid,
-    preset: z.enum(["boundary", "retained-log"]),
-  }),
-  z.strictObject({
-    id: z.literal("token-bucket"),
-    sectionId: uuid,
-    preset: z.enum(["unit", "weighted"]),
-  }),
-  z.strictObject({
-    id: z.literal("concurrency-race"),
-    sectionId: uuid,
-    preset: z.enum(["unsafe", "atomic"]),
-  }),
-]);
 const lessonSchema = z.strictObject({
   id: uuid,
   slug: slug(),
@@ -176,7 +159,7 @@ const lessonSchema = z.strictObject({
     .array(z.strictObject({ id: uuid, prompt: text(2000) }))
     .min(1)
     .max(10),
-  demos: z.array(demoSchema).max(3),
+  demos: z.array(DemoSchema).max(3),
   visuals: z.array(VisualSchema).min(1).max(10),
   estimatedMinutes: z.number().int().min(1).max(10000).optional(),
 });

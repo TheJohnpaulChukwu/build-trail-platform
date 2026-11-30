@@ -20,7 +20,7 @@
       "Redis in milestone 4"
     ]
   },
-  "version": "1.1.1",
+  "version": "1.2.0",
   "milestones": [
     {
       "id": "ce82f3f7-c5ac-4370-bf66-5b1651f551ca",
@@ -2112,7 +2112,13 @@
           "prompt": "Capacity controls burst size; refill rate controls sustained usage. Which changes if the app needs to permit larger page loads without increasing its long-term request budget?"
         }
       ],
-      "demos": [],
+      "demos": [
+        {
+          "id": "token-bucket",
+          "sectionId": "580e9149-0b9d-4722-840b-77b61501d4e0",
+          "preset": "unit"
+        }
+      ],
       "visuals": [
         {
           "id": "30d74c57-e5c9-4a70-ba7b-6ce836b763e0",
@@ -2317,7 +2323,13 @@
           "prompt": "Should failed downstream work refund tokens? Describe the abuse and accounting consequences of each choice. For this course, admission consumes quota even if later application work fails."
         }
       ],
-      "demos": [],
+      "demos": [
+        {
+          "id": "token-bucket",
+          "sectionId": "c58210e5-1a01-47cb-b003-6dd496dfcbd8",
+          "preset": "weighted"
+        }
+      ],
       "visuals": [
         {
           "id": "daaa3956-9999-4765-861d-79b8ae84dae6",

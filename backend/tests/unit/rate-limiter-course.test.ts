@@ -139,7 +139,7 @@ it("accounts for every source block and freezes the reviewed output hashes", asy
 });
 it("provides a section-bound explanatory diagram for every lesson in the new edition", async () => {
   const { manifest } = await validateCourseDirectory(root);
-  expect(manifest.version).toBe("1.1.1");
+  expect(manifest.version).toBe("1.2.0");
   const types = new Set<string>();
   for (const lesson of manifest.lessons) {
     const diagrams = lesson.visuals.filter(
@@ -155,5 +155,31 @@ it("provides a section-bound explanatory diagram for every lesson in the new edi
     "comparison",
     "process-flow",
     "state-trace",
+  ]);
+});
+
+it("binds token-bucket teaching presets only to lessons 11 and 12", async () => {
+  const { manifest } = await validateCourseDirectory(root);
+  expect(
+    manifest.lessons.flatMap((l, i) =>
+      l.demos.map((d) => ({ lesson: i + 1, ...d })),
+    ),
+  ).toEqual([
+    {
+      lesson: 11,
+      id: "token-bucket",
+      preset: "unit",
+      sectionId: manifest.lessons[10]!.sections.find(
+        (s) => s.role === "example",
+      )!.id,
+    },
+    {
+      lesson: 12,
+      id: "token-bucket",
+      preset: "weighted",
+      sectionId: manifest.lessons[11]!.sections.find(
+        (s) => s.role === "example",
+      )!.id,
+    },
   ]);
 });
