@@ -36,6 +36,10 @@ export function LoginPage() {
         You can read every public lesson without an account. Sign in to use your
         BuildTrail account.
       </p>
+      <p>
+        Read our <Link to="/privacy">privacy notice</Link> to learn how sign-in
+        and saved progress use your information.
+      </p>
       {auth.state.kind === "authenticated" ? (
         <>
           <p role="status">

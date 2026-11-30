@@ -58,6 +58,7 @@ export function Shell() {
       <footer className={styles.footer}>
         <span>BuildTrail</span>
         <span>Learn by building. One concept at a time.</span>
+        <Link to="/privacy">Privacy</Link>
       </footer>
     </div>
   );

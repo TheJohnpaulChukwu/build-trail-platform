@@ -1,0 +1,7 @@
+{
+  "environment": "production",
+  "appOrigin": "https://buildtrail-jworks.vercel.app",
+  "supabaseUrl": "https://smkwzdegawcqaenxytcq.supabase.co",
+  "region": "pdx1",
+  "release": "replace-with-reviewed-commit"
+}

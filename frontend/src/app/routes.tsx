@@ -36,6 +36,7 @@ export const routes: RouteObject[] = [
       { path: "/", loader: () => redirect("/courses") },
       { path: "/courses", element: <Courses /> },
       { path: "/login", element: <LoginPage /> },
+      { path: "/privacy", lazy: () => import("../features/privacy/page.js") },
       { path: "/auth/callback", element: <AuthCallbackPage /> },
       { path: "/courses/:courseSlug", element: <CourseNavigation /> },
       {

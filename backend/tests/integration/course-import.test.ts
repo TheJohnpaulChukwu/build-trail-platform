@@ -283,3 +283,67 @@ it("publishes and repeats through the actual local CLI", async () => {
   expect(first.status).toBe("published");
   expect(second).toEqual({ ...first, status: "unchanged" });
 });
+
+it("publishes only after remote storage verification and verifies remote objects on replay", async () => {
+  const { manifest, options } = await fixture();
+  const writes: string[] = [];
+  const verified: string[] = [];
+  const assetStore = {
+    async write(path: string) {
+      writes.push(path);
+      // The new database snapshot is still uncommitted during the storage write.
+      expect(
+        await sql(
+          `select count(*) from public.course_versions where course_id='${manifest.course.id}'`,
+        ),
+      ).toBe("0");
+    },
+    async verify(path: string) {
+      verified.push(path);
+    },
+  };
+  const first = await importCourse({ ...options, assetStore });
+  expect(writes).toHaveLength(1);
+  expect(await importCourse({ ...options, assetStore })).toEqual({
+    ...first,
+    status: "unchanged",
+  });
+  expect(verified).toEqual(writes);
+  await expect(
+    importCourse({
+      ...options,
+      assetStore: {
+        ...assetStore,
+        async verify() {
+          throw Error("remote bytes missing");
+        },
+      },
+    }),
+  ).rejects.toThrow("remote bytes missing");
+});
+it("rolls back publication if remote verification fails and retains its local mirror", async () => {
+  const { manifest, options } = await fixture();
+  let storedPath = "";
+  await expect(
+    importCourse({
+      ...options,
+      assetStore: {
+        async write(path) {
+          storedPath = path;
+          throw Error("remote verification failed");
+        },
+        async verify() {
+          throw Error("unexpected replay");
+        },
+      },
+    }),
+  ).rejects.toThrow("remote verification failed");
+  expect(
+    await sql(
+      `select count(*) from public.courses where id='${manifest.course.id}'`,
+    ),
+  ).toBe("0");
+  expect(
+    (await readFile(join(options.assetsDirectory, storedPath))).length,
+  ).toBeGreaterThan(0);
+});

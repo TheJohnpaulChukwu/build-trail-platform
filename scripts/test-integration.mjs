@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cli, localEnvironment } from "./supabase.mjs";
+import { cli, localEnvironment, localDatabaseContainer } from "./supabase.mjs";
 const result = cli(["status", "-o", "json"]);
 if (result.status !== 0) {
   console.error("Local Supabase is required. Run npm run db:start first.");
@@ -30,6 +30,7 @@ const env = {
     : "docker",
   TEST_SUPABASE_URL: status.API_URL,
   TEST_DATABASE_URL: status.DB_URL,
+  TEST_DATABASE_CONTAINER: localDatabaseContainer(),
   TEST_SUPABASE_ANON_KEY: status.ANON_KEY,
   TEST_SUPABASE_SERVICE_KEY: status.SERVICE_ROLE_KEY,
 };

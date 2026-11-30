@@ -26,11 +26,14 @@ const rowsSchema = z.strictObject({
     )
     .max(300),
 });
-/** Local operator-owned storage only; public metadata authorizes every request before disk access. */
+/** Public metadata authorizes every request before reading immutable local or private bucket bytes. */
 export function createDownloadAccess(
   config: Pick<
     ServerConfig,
-    "supabaseUrl" | "supabasePublishableKey" | "assetsDirectory"
+    | "supabaseUrl"
+    | "supabasePublishableKey"
+    | "assetsDirectory"
+    | "assetsBucket"
   >,
   fetcher: typeof fetch = fetch,
 ): DownloadAccess {
@@ -101,11 +104,29 @@ export function createDownloadAccess(
             ? inventory.files.filter((f) => f.assetId === pin.assetId)
             : inventory.files;
         if (!selected.length) return { kind: "not-found" };
-        if (!config.assetsDirectory) return { kind: "unavailable" };
-        const root = await realpath(resolve(config.assetsDirectory));
+        if (!config.assetsDirectory && !config.assetsBucket)
+          return { kind: "unavailable" };
+        const root = config.assetsDirectory
+          ? await realpath(resolve(config.assetsDirectory))
+          : undefined;
         const loaded: { path: string; bytes: Buffer }[] = [];
         for (const file of selected) {
           signal.throwIfAborted();
+          if (config.assetsBucket) {
+            const result = await client.storage
+              .from(config.assetsBucket)
+              .download(prefix + file.path);
+            if (result.error || !result.data || result.data.size !== file.bytes)
+              throw Error("Asset size mismatch or unavailable");
+            const bytes = Buffer.from(await result.data.arrayBuffer());
+            if (
+              createHash("sha256").update(bytes).digest("hex") !== file.sha256
+            )
+              throw Error("Asset checksum mismatch");
+            loaded.push({ path: file.path, bytes });
+            continue;
+          }
+          if (!root) throw Error("Missing storage");
           const path = await realpath(resolve(root, prefix + file.path));
           if (!path.startsWith(root + sep))
             throw Error("Asset escapes storage");

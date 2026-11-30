@@ -469,3 +469,71 @@ A plain Python static file server on loopback port 5175 served `dist/docs/client
 - Browser flow: course → lesson → keyboard sign-in link → continue without sign-in returns to the same lesson/edition. Desktop and 390px/320px guest reader inspected in both themes; no page-wide overflow or console warnings/errors. Mobile navigation collapse works. Local API restarted for the new endpoint. Screenshots inspected inline, not captured as durable attachments. Authenticated controls are component-tested and transports use real local services; real OAuth browser save/reload, assistive technology and device audits remain release checks.
 - Full `npm run verify` exited 0: 22 tooling tests, 255 unit tests, 445 combined backend tests, 258 database assertions, native PostgreSQL fresh/upgrade preservation, content/learner concurrency checks, format/lint/types and API/web builds. Coverage: 97.06% statements, 93.28% branches, 99.51% functions and 97.70% lines; per-file gates passed. The full run included 75 frontend tests; final separate frontend run passes 77 after rate-delay and cached StrictMode cases. Production entry JavaScript is 151.85 kB gzip; Auth and demo remain separate chunks. Final checks and single-agent self-review covered the complete diff, authorization, retries, precision, edition safety and scope.
 - Next: checklist/notes/reflection/evidence editors, persisted preferences and resume. Course-wide progress summaries and reset-to-not-started controls remain separate refinements. The parallel hosting chat must integrate this branch after merge before final release checks. Unrelated `.idea/` files remain untouched. Local commit only; no push, PR or deployment.
+
+## 2026-11-29 — First online study release preparation
+
+- Separate worktree/branch, integrated merged lesson/progress PR #28 at b7d0056. Original checkout untouched. Owner directed reuse of its running local database; no reset/restart. Stopped second-stack Podman troubleshooting and discarded speculative shim changes.
+- Prepared Vercel frontend/API build output, reviewed free-tier destinations/limits, exact known OAuth callbacks and guarded hosted bootstrap SQL. No resources provisioned, paid commitments, deployment, push or PR.
+- Private Supabase Storage adapter preserves existing importer transactions, retained edition pins and download size/hash/access checks; imports require no app rebuild. Trusted importer alone uses admin credentials and retains a local mirror. Real Storage integration test prepared but explicitly skipped pending an appropriate target.
+- Full npm run verify passed: 25 tooling, 259 unit, 77 frontend, 258 database assertions, core/upgrade and concurrency checks, 451 combined backend tests plus one skipped Storage test. Coverage gates passed (97.06% statements, 93.42% branches, 99.52% functions, 97.76% lines). Hosting package smoke and 17-second disposable encrypted backup/restore rehearsal passed.
+- Browser reader/download and bounded keyboard/mobile/contrast checks completed; all 11 downloaded ZIP files matched accepted bytes. Real OAuth, authenticated browser persistence, hosted Storage/recovery, full accessibility audit and managed staging acceptance remain explicit gates. See docs/verification/online-study-release/checks.md and docs/runbooks/online-study-release.md.
+- Meaningful initial failing tests obtained for route precedence, selected local container identity and Storage config/download behavior; recovery tooling was implementation followed by real integration checks, not test-first. Final review was self-review.
+
+## 2026-11-29 — Simplified hosted release
+
+- Owner chose one live Vercel project and the existing Supabase project; removed the permanent staging plan/template. Local testing and disposable recovery checks remain.
+- Browser verified that buildtrail.vercel.app already serves another application. Final name remains an owner choice; production template now explicitly uses a placeholder. No resource created or deployment performed.
+
+- Owner selected buildtrail-jworks.vercel.app. Updated the production origin and application OAuth callback; browser returned DEPLOYMENT_NOT_FOUND, which is not proof of reservation. No hosted changes or deployment.
+
+## Approved hosted setup checkpoint
+
+Owner approved configuring and deploying the single Hobby site at buildtrail-jworks.vercel.app while watching. Created and named the Vercel project, assigned that address to Production, and saved the existing Supabase project Site URL and exact /auth/callback allowlist. Verified saved values in both dashboards. Real Google/GitHub providers remain disabled. No deployment, hosted SQL migration, content upload, paid change, push or merge yet. Opened official Vercel CLI device authorization for owner action. Existing local verification results remain unchanged; these dashboard settings do not constitute live OAuth or deployment acceptance.
+
+## Hosted database installed
+
+Verified Vercel CLI login and exact project linkage. Built the production artifact with real public configuration. Verified the empty hosted database with certificate-validated TLS, applied all 273 canonical migrations with the official Supabase CLI, and installed the approved issuer and private Storage bootstrap. SQL checks verified 273 migration records, 28 application tables, correct issuer, and non-public course-assets bucket. No course import or deployment yet; password rotation, operator Storage secret and OAuth credentials remain outstanding. No pushes or merges.
+
+## First live deployment
+
+Owner directed continuation without password rotation; recorded that unresolved item. Deployed approved artifact to buildtrail-jworks.vercel.app. Verified HTTP 200 frontend, 200 health with expected release, 401 unauthenticated account endpoint, and JSON 404 unknown APIs. Browser renders the empty catalogue correctly. Course upload requires privately supplied operator Storage key; real OAuth remains pending. No paid changes, push or merge.
+
+## Hosted course publication verified
+
+Published rate-limiter-python v1.2.0 using the existing trusted importer and private Supabase Storage, without rebuilding or redeploying the app. Course UUID 9e0e6113-fb20-490c-b6a1-55775e79316f; hosted version UUID f8968c77-decc-41c9-8f24-0a6fc5dbcbc9; 30 lessons. Browser verified the live catalogue, outline and complete lesson-one reader. Downloaded the real production starter ZIP: all 11 file SHA-256 values match the importer mirror and ZIP CRC verification passes. No browser warning/error logs observed in this guest journey. This is not yet proof of large ZIP streaming, authenticated progress, full accessibility or managed recovery. GitHub OAuth registration form prepared with exact homepage and Supabase callback; owner credential creation/entry is pending. Google remains pending.
+
+## Real GitHub OAuth and progress verified
+
+Owner created GitHub OAuth client and entered client ID/secret directly in Supabase. Live browser sign-in reached GitHub consent requesting only user:email; owner authorized. Callback returned to the same lesson and hosted course-version pin, with authenticated account UI and saved In progress state. Completion and Needs review were saved and both survived a full reload; lesson was then reopened and review cleared to restore initial progress state. This verifies one real GitHub account and session persistence, not two-account isolation or the full denial/expiry matrix. Google OAuth project form prepared (BuildTrail / buildtrail-jworks-auth, no billing account); exact project creation approval pending. No secrets recorded in source.
+
+## Google project provisioning blocker
+
+Owner approved the exact OAuth-only Google project BuildTrail / buildtrail-jworks-auth with no billing. Submitted creation; Google notification explicitly rejected it because the account Terms of Service have not been accepted. Project creation is not confirmed and must not be reported successful. Owner handoff requested for terms acceptance; no free trial, card or billing setup authorized. Resume by checking existing projects before retrying to avoid duplicates.
+
+## Google project and branding configured
+
+Owner accepted Google Cloud terms and separately accepted the API Services User Data Policy. Verified creation of the approved BuildTrail project (buildtrail-jworks-auth), then the console confirmed “OAuth configuration created!”. External audience and owner-approved support/developer email configured. Prepared web client with https://buildtrail-jworks.vercel.app as JavaScript origin and https://smkwzdegawcqaenxytcq.supabase.co/auth/v1/callback as redirect. Owner credential-creation handoff is pending; Google sign-in is not yet tested. No billing, trial or card setup. This supersedes the earlier project-provisioning blocker.
+
+## Real Google OAuth verified
+
+Owner created the Google web client and privately saved its credentials in Supabase. Live sign-in requested only email/profile; owner consent returned to lesson one with the original hosted course-version pin. Authenticated account controls and Saved / In progress were visible and survived a full page reload. GitHub sign-out also completed before the Google test. No credential values were read or committed. This verifies one real Google account, not the complete denial/expiry or two-account isolation matrix.
+
+Google Audience currently shows External / Testing, with Publish app disabled pending Branding configuration. Basic identity-only requests are exempt from the test-user allowlist and seven-day authorization expiry per [Google audience guidance](https://support.google.com/cloud/answer/15549945?hl=en); observed successful login with an empty test-user list agrees with this exception. The consent screen currently shows the Supabase hostname rather than verified BuildTrail branding. Do not report Google branding as verified or publishing status as Production.
+
+## Privacy notice draft for owner review
+
+Prepared docs/release/privacy-notice-draft.md at the owner's request; no public route or deployment added. Checked wording against deployed OAuth scopes, portable account identity, local/session storage, request logging, progress/enrollment records and hosting configuration. Draft separates public wording from operator review notes, discloses manual privacy requests and lack of automatic inactive-account deletion, and does not invent verified backup retention or deletion deadlines. Provider privacy notices reviewed. Owner wording review remains required before publishing; a privacy URL alone will not establish Google brand verification. Documentation formatting and git diff whitespace checks passed; no runtime tests needed for this draft-only change.
+
+## Approved privacy page implementation
+
+Owner approved the privacy wording. Added a lazy-loaded /privacy page using the approved public text, dated November 29, 2026, and links from the footer and sign-in page. Operator-only draft notes are excluded. Frontend suite: 77 tests passed; typecheck and targeted ESLint passed. Browser checked direct access, sign-in link navigation, skip-link focus to main, one H1/main and 320px reflow without horizontal overflow; desktop layout inspected. No full accessibility certification claimed. Separate local preview on port 5274; original checkout/services untouched. Publication uses the already approved production destination; Google branding configuration follows verification of the live URL.
+
+## Approved privacy notice published
+
+Published the approved privacy notice at https://buildtrail-jworks.vercel.app/privacy, with footer and sign-in links. Deployment dpl_Am3jyqkiUPn83DeRcmgetTZPsaps serves release e72210271e260d73a1ca8928773410f147d937b6; live health confirms the release. Browser verified the live page and footer link. Google Branding confirmed “Branding changes saved!” for the canonical homepage, privacy URL and exact buildtrail-jworks.vercel.app authorized domain. No terms page, logo, Google verification claim, billing change, push or merge. Google branding verification and the other recorded release gates remain separate.
+
+## Release PR handoff
+
+Owner authorized committing, pushing and opening the release PR. Refreshed origin/main; no incoming commits beyond the already integrated lesson/progress base. Added the live privacy-page screenshot for review. Full verification covered release backend/storage code before the later privacy-only change; the latter passed all 77 frontend tests, typecheck, targeted lint, production build and browser checks. Hosted recovery, large ZIP streaming, broader accessibility/provider-denial checks and Google brand verification remain unfinished; do not treat merging this PR as passing those gates. After merge, check the integrated main build against the production release, then smoke-test public reading/download, both OAuth providers and saved progress before deploying any newer artifact. No original checkout services or databases changed.
+
+Owner subsequently confirmed the database password issue has been handled. It is no longer listed as an outstanding owner action; no replacement credential was read or independently retested in this checkpoint.

@@ -47,6 +47,34 @@ export function importArguments(args) {
     throw new Error("Database and asset options require --publish");
   return result;
 }
+/** Secrets are read only by explicitly trusted publication tooling. */
+export function importStorageConfiguration(env, local) {
+  const bucket = env.BUILDTRAIL_ASSETS_BUCKET;
+  const url = env.BUILDTRAIL_IMPORT_STORAGE_URL;
+  const secret = env.BUILDTRAIL_IMPORT_STORAGE_SECRET;
+  if (bucket === undefined && url === undefined && secret === undefined)
+    return undefined;
+  if (local) throw Error("Remote storage cannot combine with --local");
+  let validUrl = false;
+  try {
+    const parsed = new URL(url);
+    validUrl =
+      parsed.origin === url &&
+      parsed.protocol === "https:" &&
+      !parsed.username &&
+      !parsed.password;
+  } catch {
+    /* Invalid configuration remains a sanitized error below. */
+  }
+  if (
+    bucket !== "course-assets" ||
+    !validUrl ||
+    !secret ||
+    secret.length > 4096
+  )
+    throw Error("Invalid import storage configuration");
+  return { bucket, url, secret };
+}
 async function main() {
   const options = importArguments(process.argv.slice(2));
   if (!options.publish) {
@@ -68,6 +96,7 @@ async function main() {
     );
     return;
   }
+  const storageConfig = importStorageConfiguration(process.env, options.local);
   let databaseUrl = process.env.BUILDTRAIL_IMPORT_DATABASE_URL;
   if (options.local) {
     const status = cli(["status", "-o", "json"]);
@@ -88,10 +117,21 @@ async function main() {
     );
   const { importCourse } =
     await import("../backend/src/importing/import-course.ts");
+  const assetStore = storageConfig
+    ? (
+        await import("../backend/src/adapters/supabase/import-assets.ts")
+      ).createImportAssetStore(storageConfig)
+    : undefined;
   const result = await importCourse({
+    ...(assetStore ? { assetStore } : {}),
     ...options,
     databaseUrl,
     assetsDirectory: resolve(options.assetsDirectory),
+  }).catch(() => {
+    // PostgreSQL/HTTP libraries can include connection details in their errors.
+    throw Error(
+      "Publication failed. Check the expected edition, accepted bundle, database access and asset storage; retain files and retry only after inspection.",
+    );
   });
   console.log(JSON.stringify(result, null, 2));
 }

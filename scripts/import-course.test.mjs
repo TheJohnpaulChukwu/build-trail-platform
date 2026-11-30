@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { importArguments } from "./import-course.mjs";
+import {
+  importArguments,
+  importStorageConfiguration,
+} from "./import-course.mjs";
 test("course import defaults to validation and requires explicit publication state", () => {
   assert.equal(importArguments(["course"]).publish, false);
   assert.equal(
@@ -46,4 +49,29 @@ test("course command validates a real directory without a database", () => {
   );
   assert.equal(failed.status, 1);
   assert.match(failed.stderr, /Usage/);
+});
+
+test("remote imports require an explicit complete trusted configuration and cannot combine with --local", () => {
+  assert.equal(importStorageConfiguration({}, false), undefined);
+  const env = {
+    BUILDTRAIL_ASSETS_BUCKET: "course-assets",
+    BUILDTRAIL_IMPORT_STORAGE_URL: "https://example.supabase.co",
+    BUILDTRAIL_IMPORT_STORAGE_SECRET: "operator-secret",
+  };
+  assert.deepEqual(importStorageConfiguration(env, false), {
+    bucket: "course-assets",
+    url: env.BUILDTRAIL_IMPORT_STORAGE_URL,
+    secret: env.BUILDTRAIL_IMPORT_STORAGE_SECRET,
+  });
+  for (const changes of [
+    { BUILDTRAIL_ASSETS_BUCKET: "other" },
+    { BUILDTRAIL_IMPORT_STORAGE_SECRET: "" },
+    { BUILDTRAIL_IMPORT_STORAGE_URL: "http://remote.example" },
+    { BUILDTRAIL_IMPORT_STORAGE_URL: "https://user:password@example.com" },
+  ])
+    assert.throws(
+      () => importStorageConfiguration({ ...env, ...changes }, false),
+      /^Error: Invalid import storage configuration$/,
+    );
+  assert.throws(() => importStorageConfiguration(env, true), /cannot combine/);
 });
