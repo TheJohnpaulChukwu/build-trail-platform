@@ -79,6 +79,7 @@ export function createHandler(
       "/api/v1/content/archive": "archive",
     };
     const downloadKind = downloadRoutes[path];
+    const isSummaryRead = path === "/api/v1/lessons/summary";
     const isWorkspaceRead = path === "/api/v1/lessons/workspace";
     const isReflectionRead = path === "/api/v1/lessons/reflection";
     const isEvidenceRead = path === "/api/v1/lessons/evidence";
@@ -90,7 +91,8 @@ export function createHandler(
       isNoteRead ||
       isReflectionRead ||
       isEvidenceRead ||
-      isWorkspaceRead;
+      isWorkspaceRead ||
+      isSummaryRead;
     const isLessonMutation = [
       "/api/v1/lessons/checklist",
       "/api/v1/lessons/start",
@@ -235,7 +237,7 @@ export function createHandler(
       if (isProgressRead) {
         const params = new URL(request.url!, "http://local").searchParams;
         const query = (
-          isWorkspaceRead
+          isWorkspaceRead || isSummaryRead
             ? WorkspaceReadQuerySchema
             : isReflectionRead
               ? ReflectionReadQuerySchema
@@ -244,33 +246,32 @@ export function createHandler(
         if (
           !query.success ||
           [...params].length !==
-            (isWorkspaceRead ? 1 : isReflectionRead ? 3 : 2) ||
+            (isWorkspaceRead || isSummaryRead ? 1 : isReflectionRead ? 3 : 2) ||
           request.url!.length > 2048
         ) {
           fail(400, "INVALID_INPUT", "Invalid progress query");
           return;
         }
-        const result = isWorkspaceRead
-          ? await progressReadAccess?.workspace(
-              bearer,
-              query.data.courseId,
-              deadline,
-            )
-          : isReflectionRead
-            ? await progressReadAccess?.reflection(
-                bearer,
-                ReflectionReadQuerySchema.parse(query.data),
-                deadline,
-              )
-            : await progressReadAccess?.[
-                isEvidenceRead
-                  ? "evidence"
-                  : isNoteRead
-                    ? "notes"
-                    : isChecklistRead
-                      ? "checklists"
-                      : "read"
-              ](bearer, ProgressReadQuerySchema.parse(query.data), deadline);
+        const result =
+          isWorkspaceRead || isSummaryRead
+            ? await progressReadAccess?.[
+                isSummaryRead ? "summary" : "workspace"
+              ](bearer, query.data.courseId, deadline)
+            : isReflectionRead
+              ? await progressReadAccess?.reflection(
+                  bearer,
+                  ReflectionReadQuerySchema.parse(query.data),
+                  deadline,
+                )
+              : await progressReadAccess?.[
+                  isEvidenceRead
+                    ? "evidence"
+                    : isNoteRead
+                      ? "notes"
+                      : isChecklistRead
+                        ? "checklists"
+                        : "read"
+                ](bearer, ProgressReadQuerySchema.parse(query.data), deadline);
         if (result?.kind === "success") json(response, 200, result.data);
         else if (result?.kind === "unauthenticated")
           fail(401, "UNAUTHENTICATED", "Sign in required");

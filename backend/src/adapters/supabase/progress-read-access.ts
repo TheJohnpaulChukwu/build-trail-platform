@@ -1,5 +1,8 @@
+import { z } from "zod";
+import { UuidSchema } from "../../../../shared/contracts/common.js";
 import { createClient } from "@supabase/supabase-js";
 import {
+  CourseProgressSchema,
   ProgressReadSchema,
   ChecklistReadSchema,
   NoteReadSchema,
@@ -26,7 +29,8 @@ export function createProgressReadAccess(
       | "notes"
       | "reflection"
       | "evidence"
-      | "workspace",
+      | "workspace"
+      | "summary",
   ) {
     try {
       signal.throwIfAborted();
@@ -102,13 +106,31 @@ export function createProgressReadAccess(
             "lessonId:lesson_id,body,revision::text,updatedAt:updated_at",
         },
       } as const;
-      const source = sources[kind];
+      const source = sources[kind === "summary" ? "progress" : kind];
+      let lessonIds: string[] = [];
+      if (kind === "summary") {
+        const edition = await client
+          .from("lesson_versions")
+          .select("lessonId:lesson_id")
+          .eq("course_id", query.courseId)
+          .eq("version_id", workspace.versionId)
+          .limit(201);
+        if (edition.error) return { kind: "unavailable" } as const;
+        lessonIds = z
+          .array(z.strictObject({ lessonId: UuidSchema }))
+          .max(200)
+          .parse(edition.data)
+          .map((l) => l.lessonId);
+        if (!lessonIds.length || new Set(lessonIds).size !== lessonIds.length)
+          return { kind: "unavailable" } as const;
+      }
       const records = client
         .from(source.table)
         .select(source.columns)
         .eq("course_id", query.courseId)
-        .eq("lesson_id", query.lessonId)
         .limit(501);
+      if (kind === "summary") records.in("lesson_id", lessonIds);
+      else records.eq("lesson_id", query.lessonId);
       if (kind === "reflection") records.eq("item_id", query.itemId!);
       const row = await records;
       if (row.error) return { kind: "unavailable" } as const;
@@ -124,6 +146,15 @@ export function createProgressReadAccess(
         latest.workspaceRevision !== workspace.workspaceRevision
       )
         return { kind: "unavailable" } as const;
+      if (kind === "summary") {
+        const data = CourseProgressSchema.parse({
+          workspace,
+          progress: row.data,
+        });
+        if (data.progress.some((p) => !lessonIds.includes(p.lessonId)))
+          return { kind: "unavailable" } as const;
+        return { kind: "success", data } as const;
+      }
       if (kind === "checklists") {
         const data = ChecklistReadSchema.parse({
           workspace,
@@ -181,6 +212,16 @@ export function createProgressReadAccess(
     }
   }
   return {
+    async summary(bearer, courseId, signal) {
+      const result = await read(
+        bearer,
+        { courseId, lessonId: courseId },
+        signal,
+        "summary",
+      );
+      if (result.kind !== "success") return result;
+      return { kind: "success", data: CourseProgressSchema.parse(result.data) };
+    },
     async workspace(bearer, courseId, signal) {
       const result = await read(
         bearer,

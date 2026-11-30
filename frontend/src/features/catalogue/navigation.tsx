@@ -1,3 +1,4 @@
+import { CourseProgressOverview } from "../progress/overview.js";
 import { CourseOutline } from "../settings/navigation.js";
 import { LessonNotes } from "../study/notes.js";
 import { LessonChecklists } from "../study/checklists.js";
@@ -419,6 +420,10 @@ function CoursePage({
             </>
           ) : (
             <>
+              <CourseProgressOverview
+                courseId={courseId}
+                courseSlug={course.data.slug}
+              />
               {!retained && (
                 <>
                   <p>{course.data.edition.summary}</p>

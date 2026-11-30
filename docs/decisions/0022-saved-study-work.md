@@ -47,3 +47,9 @@ Local integration uses disposable synthetic accounts and the existing local Supa
 - Outline expansion uses stable milestone IDs and an explicit save. The base navigation revision is captured when editing begins, so background refresh cannot silently turn a stale selection into an overwrite. Preview editions cannot save outline changes.
 - Entering a lesson passes its selected section to `start_lesson`. Subsequent authored section-link changes use `touch_resume`, serializing saves and retaining the original command for retries. No scroll tracking or periodic activity polling is added.
 - Workspace reads expose the existing caller-only `read_workspace` snapshot through GET `/api/v1/lessons/workspace`; small settings/navigation writes reuse the approved RPCs through the exact session allowlist. No database schema or production configuration changes.
+
+## Task 5: course progress overview
+
+- Summaries count required stable lesson IDs in the learner's enrolled edition; optional lessons and retired IDs cannot inflate the percentage. Earlier-edition completion remains completion for the same stable lesson. An edition with no required lessons shows a count without a percentage.
+- GET `/api/v1/lessons/summary?courseId=<uuid>` returns `{ workspace, progress }`. The private summary endpoint reads only records belonging to the enrolled edition's bounded lesson-ID set, then fences the response against workspace changes. It uses caller RLS and decimal revision strings, never an administrative key or one request per lesson.
+- Continue prefers the saved lesson and maps its stable section ID to the authored anchor. Without a valid saved lesson it selects an in-progress lesson, then an incomplete lesson, then the first lesson. Section-read failure is explicit and falls back to the lesson start. Review flags remain independent of completion.

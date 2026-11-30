@@ -1,5 +1,6 @@
 import type { WorkspaceDescriptor } from "../../shared/contracts/workspace-read.js";
 import type {
+  CourseProgressSnapshot,
   ProgressReadQuery,
   ProgressSnapshot,
   ChecklistSnapshot,
@@ -9,6 +10,14 @@ import type {
   ReflectionReadQuery,
 } from "../../shared/contracts/progress-read.js";
 export interface ProgressReadAccess {
+  summary(
+    bearer: string,
+    courseId: string,
+    signal: AbortSignal,
+  ): Promise<
+    | { kind: "success"; data: CourseProgressSnapshot }
+    | { kind: "unauthenticated" | "forbidden" | "not-found" | "unavailable" }
+  >;
   workspace(
     bearer: string,
     courseId: string,

@@ -69,3 +69,14 @@ export const EvidenceReadSchema = z.strictObject({
 });
 export type ReflectionSnapshot = z.infer<typeof ReflectionReadSchema>;
 export type EvidenceSnapshot = z.infer<typeof EvidenceReadSchema>;
+
+export const CourseProgressSchema = z.strictObject({
+  workspace: WorkspaceDescriptorSchema,
+  progress: z
+    .array(ProgressRecordSchema)
+    .max(200)
+    .refine(
+      (rows) => new Set(rows.map((row) => row.lessonId)).size === rows.length,
+    ),
+});
+export type CourseProgressSnapshot = z.infer<typeof CourseProgressSchema>;
