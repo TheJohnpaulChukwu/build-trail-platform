@@ -1,4 +1,8 @@
 import type {
+  SetChecklistCommand,
+  SetChecklistResult,
+} from "../../shared/contracts/checklist-answers.js";
+import type {
   ProgressCommand,
   ProgressOperation,
   LessonProgressResult,
@@ -10,6 +14,14 @@ import type {
 
 /** Executes caller-scoped lesson transactions; provider failures stay behind this boundary. */
 export interface LessonAccess {
+  checklist(
+    bearer: string,
+    command: SetChecklistCommand,
+    signal: AbortSignal,
+  ): Promise<
+    | { kind: "result"; result: SetChecklistResult }
+    | { kind: "unauthenticated" | "forbidden" | "unavailable" }
+  >;
   edit(
     bearer: string,
     operation: ProgressOperation,

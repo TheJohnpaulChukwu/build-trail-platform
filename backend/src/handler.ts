@@ -1,3 +1,4 @@
+import { SetChecklistCommandSchema } from "../../shared/contracts/checklist-answers.js";
 import { ProgressReadQuerySchema } from "../../shared/contracts/progress-read.js";
 import type { ProgressReadAccess } from "./progress-read-access.js";
 import type { DownloadAccess } from "./download-access.js";
@@ -74,8 +75,11 @@ export function createHandler(
       "/api/v1/content/archive": "archive",
     };
     const downloadKind = downloadRoutes[path];
-    const isProgressRead = path === "/api/v1/lessons/progress";
+    const isChecklistRead = path === "/api/v1/lessons/checklists";
+    const isProgressRead =
+      path === "/api/v1/lessons/progress" || isChecklistRead;
     const isLessonMutation = [
+      "/api/v1/lessons/checklist",
       "/api/v1/lessons/start",
       "/api/v1/lessons/status",
       "/api/v1/lessons/review",
@@ -228,11 +232,9 @@ export function createHandler(
           fail(400, "INVALID_INPUT", "Invalid progress query");
           return;
         }
-        const result = await progressReadAccess?.read(
-          bearer,
-          query.data,
-          deadline,
-        );
+        const result = await progressReadAccess?.[
+          isChecklistRead ? "checklists" : "read"
+        ](bearer, query.data, deadline);
         if (result?.kind === "success") json(response, 200, result.data);
         else if (result?.kind === "unauthenticated")
           fail(401, "UNAUTHENTICATED", "Sign in required");
@@ -261,6 +263,7 @@ export function createHandler(
           return;
         }
         let schema:
+          | typeof SetChecklistCommandSchema
           | typeof StartLessonCommandSchema
           | typeof SetLessonStatusCommandSchema
           | typeof SetReviewFlagCommandSchema = StartLessonCommandSchema;
@@ -268,6 +271,8 @@ export function createHandler(
           schema = SetLessonStatusCommandSchema;
         else if (path === "/api/v1/lessons/review")
           schema = SetReviewFlagCommandSchema;
+        if (path === "/api/v1/lessons/checklist")
+          schema = SetChecklistCommandSchema;
         const command = schema.safeParse(body);
         if (
           !command.success ||
@@ -281,7 +286,13 @@ export function createHandler(
           return;
         }
         let started;
-        if (path === "/api/v1/lessons/start") {
+        if (path === "/api/v1/lessons/checklist") {
+          started = await lessonAccess.checklist(
+            bearer,
+            SetChecklistCommandSchema.parse(command.data),
+            deadline,
+          );
+        } else if (path === "/api/v1/lessons/start") {
           started = await lessonAccess.start(
             bearer,
             StartLessonCommandSchema.parse(command.data),

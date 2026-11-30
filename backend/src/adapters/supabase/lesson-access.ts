@@ -1,6 +1,10 @@
 import {
+  SetChecklistResultSchema,
+  type SetChecklistCommand,
+} from "../../../../shared/contracts/checklist-answers.js";
+import type { SaveNoteResult } from "../../../../shared/contracts/lesson-notes.js";
+import {
   LessonProgressResultSchema,
-  type LessonProgressResult,
   type ProgressCommand,
   type ProgressOperation,
 } from "../../../../shared/contracts/lesson-progress.js";
@@ -16,10 +20,10 @@ export function createSupabaseLessonAccess(
   config: Pick<ServerConfig, "supabaseUrl" | "supabasePublishableKey">,
   fetcher: typeof fetch = fetch,
 ): LessonAccess {
-  async function execute<T extends LessonProgressResult>(
+  async function execute<T extends SaveNoteResult>(
     bearer: string,
-    operation: "start_lesson" | ProgressOperation,
-    command: StartLessonCommand | ProgressCommand,
+    operation: "start_lesson" | "set_checklist" | ProgressOperation,
+    command: StartLessonCommand | ProgressCommand | SetChecklistCommand,
     signal: AbortSignal,
     schema: z.ZodType<T>,
   ): Promise<
@@ -70,8 +74,12 @@ export function createSupabaseLessonAccess(
         (parsed.data.mutationId !== command.mutationId ||
           parsed.data.data.courseId !== command.courseId ||
           ("versionId" in command &&
-            parsed.data.data.versionId !== command.versionId) ||
-          parsed.data.data.lessonId !== command.lessonId)
+            (!("versionId" in parsed.data.data) ||
+              parsed.data.data.versionId !== command.versionId)) ||
+          parsed.data.data.lessonId !== command.lessonId ||
+          ("itemId" in command &&
+            (!("itemId" in parsed.data.data) ||
+              parsed.data.data.itemId !== command.itemId)))
       )
         return { kind: "unavailable" };
       return { kind: "result", result: parsed.data };
@@ -80,6 +88,14 @@ export function createSupabaseLessonAccess(
     }
   }
   return {
+    checklist: (bearer, command, signal) =>
+      execute(
+        bearer,
+        "set_checklist",
+        command,
+        signal,
+        SetChecklistResultSchema,
+      ),
     start: (bearer, command, signal) =>
       execute(bearer, "start_lesson", command, signal, StartLessonResultSchema),
     edit: (bearer, operation, command, signal) =>

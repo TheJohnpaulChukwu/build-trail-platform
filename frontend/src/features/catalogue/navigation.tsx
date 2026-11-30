@@ -1,3 +1,4 @@
+import { LessonChecklists } from "../study/checklists.js";
 import { LessonProgress } from "../progress/controls.js";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -344,6 +345,14 @@ function CoursePage({
                       courseId={courseId}
                       versionId={pin}
                       lessonId={knownLesson.lessonId}
+                    />
+                    <LessonChecklists
+                      courseId={courseId}
+                      versionId={pin}
+                      lessonId={knownLesson.lessonId}
+                      items={alias.data.items.filter(
+                        (i) => i.kind === "checklist",
+                      )}
                     />
                     <LessonDocument
                       key={`${pin}:${knownLesson.lessonId}`}

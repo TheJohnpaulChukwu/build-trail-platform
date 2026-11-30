@@ -10,31 +10,35 @@ afterEach(async () => {
     await new Promise<void>((r) => s.close(() => r()));
   }
 });
-it("recognizes private progress reads and refuses anonymous access", async () => {
-  const s = createServer(
-    createApplicationHandler(
-      loadServerConfig({
-        APP_ENV: "test",
-        SUPABASE_URL: "http://127.0.0.1:54321",
-        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
-        APP_ORIGIN: "http://localhost:5173",
-        RELEASE: "test",
-        REQUEST_TIMEOUT_MS: "1000",
-      }),
-      fetch,
-      () => {},
-    ),
-  );
-  servers.push(s);
-  s.listen(0, "127.0.0.1");
-  await once(s, "listening");
-  const a = s.address();
-  if (!a || typeof a === "string") throw Error("No server");
-  const response = await fetch(
-    `http://127.0.0.1:${a.port}/api/v1/lessons/progress?courseId=cc000000-0000-4000-8000-000000000001&lessonId=ec000000-0000-4000-8000-000000000001`,
-  );
-  expect(response.status).toBe(401);
-});
+it.each(["progress", "checklists", "checklist"])(
+  "recognizes private %s and refuses anonymous access",
+  async (route) => {
+    const s = createServer(
+      createApplicationHandler(
+        loadServerConfig({
+          APP_ENV: "test",
+          SUPABASE_URL: "http://127.0.0.1:54321",
+          SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+          APP_ORIGIN: "http://localhost:5173",
+          RELEASE: "test",
+          REQUEST_TIMEOUT_MS: "1000",
+        }),
+        fetch,
+        () => {},
+      ),
+    );
+    servers.push(s);
+    s.listen(0, "127.0.0.1");
+    await once(s, "listening");
+    const a = s.address();
+    if (!a || typeof a === "string") throw Error("No server");
+    const response = await fetch(
+      `http://127.0.0.1:${a.port}/api/v1/lessons/${route}?courseId=cc000000-0000-4000-8000-000000000001&lessonId=ec000000-0000-4000-8000-000000000001`,
+      { method: route === "checklist" ? "POST" : "GET" },
+    );
+    expect(response.status).toBe(401);
+  },
+);
 
 it("rejects malformed, failed, mismatched and racing provider reads", async () => {
   const { createProgressReadAccess } =

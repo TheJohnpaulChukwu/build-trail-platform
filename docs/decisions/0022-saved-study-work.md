@@ -1,0 +1,27 @@
+# Saved study work in the learner interface
+
+Status: implementation in progress under the owner's authorization to complete six bounded tasks, testing and committing each before the next. No push or deployment is authorized by this batch.
+
+## Delivery order
+
+1. Saved checklist answers.
+2. Private lesson notes and recoverable drafts.
+3. Reflection answers and plain-text evidence.
+4. Persisted reading preferences, outline state and resume.
+5. Course progress overview and continue-learning link.
+6. Integrated study-flow verification and fixes.
+
+Each completed task records its actual evidence in BUILD_LOG.md. Unfinished work is not implied complete by this decision.
+
+## Decisions made during implementation
+
+- Reuse existing database transactions, public-key/caller-token access and portable application identities. No schema change is needed for the checklist interface. Applied migrations and production data remain untouched.
+- Browser features use private HTTP endpoints; provider RPC calls stay inside the backend adapter. New checklist routes are GET `/api/v1/lessons/checklists` and POST `/api/v1/lessons/checklist`.
+- Each authored checklist item saves independently with its stable ID, workspace epoch and decimal-string revision. The UI displays acknowledged values and retries the identical command after uncertain failures. Conflicts require explicit reload and a new user choice.
+- Checklist completion never changes lesson completion or review status. A different enrolled edition disables these controls rather than silently writing against another edition.
+- Read snapshots are fenced by workspace reads before and after the RLS-protected records. A concurrent change produces an unavailable response, never a falsely authoritative snapshot. Reads reject duplicate IDs and excess records rather than silently truncating them.
+- The current UI foundation is retained. Design polish and wider operational release work are outside this batch.
+
+## Verification boundaries
+
+Local integration uses disposable synthetic accounts and the existing local Supabase stack. No real provider login, production smoke test or deployment is part of these commits. Browser checks distinguish guest journeys from authenticated component/API verification. The existing hosted recovery and broader accessibility gates remain open.

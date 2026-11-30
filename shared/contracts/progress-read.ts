@@ -28,3 +28,16 @@ export const ProgressReadSchema = z.strictObject({
   progress: ProgressRecordSchema.nullable(),
 });
 export type ProgressSnapshot = z.infer<typeof ProgressReadSchema>;
+
+export const ChecklistRecordSchema = z.strictObject({
+  lessonId: uuid,
+  itemId: uuid,
+  checked: z.boolean(),
+  revision: RevisionSchema,
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+export const ChecklistReadSchema = z.strictObject({
+  workspace: WorkspaceDescriptorSchema,
+  answers: z.array(ChecklistRecordSchema).max(500),
+});
+export type ChecklistSnapshot = z.infer<typeof ChecklistReadSchema>;
