@@ -497,3 +497,7 @@ Verified Vercel CLI login and exact project linkage. Built the production artifa
 ## First live deployment
 
 Owner directed continuation without password rotation; recorded that unresolved item. Deployed approved artifact to buildtrail-jworks.vercel.app. Verified HTTP 200 frontend, 200 health with expected release, 401 unauthenticated account endpoint, and JSON 404 unknown APIs. Browser renders the empty catalogue correctly. Course upload requires privately supplied operator Storage key; real OAuth remains pending. No paid changes, push or merge.
+
+## Hosted course publication verified
+
+Published rate-limiter-python v1.2.0 using the existing trusted importer and private Supabase Storage, without rebuilding or redeploying the app. Course UUID 9e0e6113-fb20-490c-b6a1-55775e79316f; hosted version UUID f8968c77-decc-41c9-8f24-0a6fc5dbcbc9; 30 lessons. Browser verified the live catalogue, outline and complete lesson-one reader. Downloaded the real production starter ZIP: all 11 file SHA-256 values match the importer mirror and ZIP CRC verification passes. No browser warning/error logs observed in this guest journey. This is not yet proof of large ZIP streaming, authenticated progress, full accessibility or managed recovery. GitHub OAuth registration form prepared with exact homepage and Supabase callback; owner credential creation/entry is pending. Google remains pending.
