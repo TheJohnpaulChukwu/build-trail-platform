@@ -478,3 +478,8 @@ A plain Python static file server on loopback port 5175 served `dist/docs/client
 - Full npm run verify passed: 25 tooling, 259 unit, 77 frontend, 258 database assertions, core/upgrade and concurrency checks, 451 combined backend tests plus one skipped Storage test. Coverage gates passed (97.06% statements, 93.42% branches, 99.52% functions, 97.76% lines). Hosting package smoke and 17-second disposable encrypted backup/restore rehearsal passed.
 - Browser reader/download and bounded keyboard/mobile/contrast checks completed; all 11 downloaded ZIP files matched accepted bytes. Real OAuth, authenticated browser persistence, hosted Storage/recovery, full accessibility audit and managed staging acceptance remain explicit gates. See docs/verification/online-study-release/checks.md and docs/runbooks/online-study-release.md.
 - Meaningful initial failing tests obtained for route precedence, selected local container identity and Storage config/download behavior; recovery tooling was implementation followed by real integration checks, not test-first. Final review was self-review.
+
+## 2026-11-29 — Simplified hosted release
+
+- Owner chose one live Vercel project and the existing Supabase project; removed the permanent staging plan/template. Local testing and disposable recovery checks remain.
+- Browser verified that buildtrail.vercel.app already serves another application. Final name remains an owner choice; production template now explicitly uses a placeholder. No resource created or deployment performed.

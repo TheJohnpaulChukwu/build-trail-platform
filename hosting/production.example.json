@@ -1,6 +1,6 @@
 {
   "environment": "production",
-  "appOrigin": "https://buildtrail-study-jayworks.vercel.app",
+  "appOrigin": "https://replace-with-approved-name.vercel.app",
   "supabaseUrl": "https://smkwzdegawcqaenxytcq.supabase.co",
   "region": "pdx1",
   "release": "replace-with-reviewed-commit"
