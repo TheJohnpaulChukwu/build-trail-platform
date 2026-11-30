@@ -10,7 +10,7 @@ afterEach(async () => {
     await new Promise<void>((r) => s.close(() => r()));
   }
 });
-it.each(["progress", "checklists", "checklist"])(
+it.each(["progress", "checklists", "checklist", "notes"])(
   "recognizes private %s and refuses anonymous access",
   async (route) => {
     const s = createServer(

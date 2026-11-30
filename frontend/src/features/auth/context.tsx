@@ -1,4 +1,10 @@
 import {
+  stopNotes,
+  pendingNotes,
+  exportNotes,
+  discardNotes,
+} from "../study/note-registry.js";
+import {
   createContext,
   useCallback,
   useContext,
@@ -70,6 +76,8 @@ export function AuthProvider({
   const [state, setState] = useState<AuthState>({
     kind: supplied || browserAuthConfig ? "loading" : "unconfigured",
   });
+  const [pendingLogout, setPendingLogout] = useState<string | null>(null);
+  const [logoutError, setLogoutError] = useState("");
   const [retry, setRetry] = useState(0);
   const request = useRef<AbortController | null>(null);
   const signingOut = useRef(false);
@@ -78,28 +86,34 @@ export function AuthProvider({
   const sessionRequests = useRef(new AbortController());
   const authenticatedRequest = useCallback<SessionRequest>(
     async (accountId, path, init = {}) => {
+      const rpc = path === "/rpc/save_note";
       if (
         !token.current ||
         verifiedAccount.current !== accountId ||
         signingOut.current ||
-        !path.startsWith("/api/v1/lessons/")
+        (!path.startsWith("/api/v1/lessons/") && !rpc) ||
+        (rpc && !browserAuthConfig)
       )
         throw new Error("Sign in required");
       const scope = sessionRequests.current;
-      const response = await fetch(path, {
-        ...init,
-        headers: {
-          ...Object.fromEntries(new Headers(init.headers)),
-          Authorization: `Bearer ${token.current}`,
+      const response = await fetch(
+        rpc ? `${browserAuthConfig!.url}/rest/v1${path}` : path,
+        {
+          ...init,
+          headers: {
+            ...Object.fromEntries(new Headers(init.headers)),
+            Authorization: `Bearer ${token.current}`,
+            ...(rpc ? { apikey: browserAuthConfig!.key } : {}),
+          },
+          credentials: "omit",
+          cache: "no-store",
+          signal: AbortSignal.any([
+            scope.signal,
+            AbortSignal.timeout(5000),
+            ...(init.signal ? [init.signal] : []),
+          ]),
         },
-        credentials: "omit",
-        cache: "no-store",
-        signal: AbortSignal.any([
-          scope.signal,
-          AbortSignal.timeout(5000),
-          ...(init.signal ? [init.signal] : []),
-        ]),
-      });
+      );
       scope.signal.throwIfAborted();
       if (response.status === 401 || response.status === 403) {
         verifiedAccount.current = null;
@@ -117,6 +131,8 @@ export function AuthProvider({
     [queryClient],
   );
   function clearPrivate() {
+    void stopNotes();
+    setPendingLogout(null);
     void queryClient.cancelQueries({
       predicate: (q) => q.queryKey[0] === "private",
     });
@@ -186,8 +202,42 @@ export function AuthProvider({
     };
     // queryClient is stable; verification deliberately restarts on explicit Retry.
   }, [port, retry, queryClient]);
-  async function signOut() {
+  async function signOut(discard = false) {
     if (!port || signingOut.current) return;
+    const accountId = verifiedAccount.current;
+    if (accountId && !discard) {
+      try {
+        const pending = await pendingNotes(accountId);
+        if (verifiedAccount.current !== accountId) return;
+        if (pending) {
+          setPendingLogout(accountId);
+          return;
+        }
+      } catch {
+        if (verifiedAccount.current !== accountId) return;
+        setPendingLogout(accountId);
+        setLogoutError(
+          "Could not inspect local drafts. Download any open notes before signing out.",
+        );
+        return;
+      }
+      if (verifiedAccount.current !== accountId) return;
+    }
+    if (discard && pendingLogout) {
+      if (verifiedAccount.current !== pendingLogout) {
+        setPendingLogout(null);
+        return;
+      }
+      try {
+        await discardNotes(pendingLogout);
+      } catch {
+        setLogoutError(
+          "Could not clear browser drafts. Restore storage access before signing out.",
+        );
+        return;
+      }
+    }
+    setPendingLogout(null);
     signingOut.current = true;
     verifiedAccount.current = null;
     sessionRequests.current.abort();
@@ -214,6 +264,38 @@ export function AuthProvider({
         signOut,
       }}
     >
+      {pendingLogout && (
+        <section role="alert" aria-label="Unsaved notes before sign out">
+          <h2>You have local drafts</h2>
+          <p>
+            Return to your notes to save or retry, or download your drafts
+            before explicitly discarding them.
+          </p>
+          {logoutError && <p role="alert">{logoutError}</p>}
+          <button
+            onClick={() => {
+              setPendingLogout(null);
+              setLogoutError("");
+            }}
+          >
+            Return to notes
+          </button>
+          <button
+            onClick={() =>
+              void exportNotes(pendingLogout).catch(() =>
+                setLogoutError(
+                  "Draft download failed. Download a local copy from each open note editor.",
+                ),
+              )
+            }
+          >
+            Download drafts
+          </button>
+          <button onClick={() => void signOut(true)}>
+            Discard drafts and sign out
+          </button>
+        </section>
+      )}
       {children}
     </AuthContext>
   );

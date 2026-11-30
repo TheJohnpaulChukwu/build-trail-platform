@@ -1,3 +1,4 @@
+import { TextBodySchema } from "./lesson-notes.js";
 import { z } from "zod";
 import { RevisionSchema } from "./common.js";
 import { StartLessonCommandSchema } from "./start-lesson.js";
@@ -41,3 +42,15 @@ export const ChecklistReadSchema = z.strictObject({
   answers: z.array(ChecklistRecordSchema).max(500),
 });
 export type ChecklistSnapshot = z.infer<typeof ChecklistReadSchema>;
+
+export const TextRecordSchema = z.strictObject({
+  lessonId: uuid,
+  body: TextBodySchema,
+  revision: RevisionSchema,
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+export const NoteReadSchema = z.strictObject({
+  workspace: WorkspaceDescriptorSchema,
+  note: TextRecordSchema.nullable(),
+});
+export type NoteSnapshot = z.infer<typeof NoteReadSchema>;

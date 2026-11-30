@@ -75,9 +75,10 @@ export function createHandler(
       "/api/v1/content/archive": "archive",
     };
     const downloadKind = downloadRoutes[path];
+    const isNoteRead = path === "/api/v1/lessons/notes";
     const isChecklistRead = path === "/api/v1/lessons/checklists";
     const isProgressRead =
-      path === "/api/v1/lessons/progress" || isChecklistRead;
+      path === "/api/v1/lessons/progress" || isChecklistRead || isNoteRead;
     const isLessonMutation = [
       "/api/v1/lessons/checklist",
       "/api/v1/lessons/start",
@@ -233,7 +234,7 @@ export function createHandler(
           return;
         }
         const result = await progressReadAccess?.[
-          isChecklistRead ? "checklists" : "read"
+          isNoteRead ? "notes" : isChecklistRead ? "checklists" : "read"
         ](bearer, query.data, deadline);
         if (result?.kind === "success") json(response, 200, result.data);
         else if (result?.kind === "unauthenticated")

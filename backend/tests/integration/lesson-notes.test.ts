@@ -535,3 +535,81 @@ it("shares request/study budgets and commits rejected-attempt accounting", async
     ),
   ).toBe("request:9,study:9");
 });
+
+it("loads private notes through HTTP and saves exact large text through the browser RPC transport", async () => {
+  const { createServer } = await import("node:http");
+  const { createApplicationHandler } = await import("../../src/composition.js");
+  const { loadServerConfig } = await import("../../src/config.js");
+  const { readNote, writeNote } =
+    await import("../../../frontend/src/infrastructure/http/notes.js");
+  const { SaveNoteCommandSchema } =
+    await import("../../../shared/contracts/lesson-notes.js");
+  const learner = await user(),
+    other = await user();
+  const server = createServer(
+    createApplicationHandler(
+      loadServerConfig({
+        APP_ENV: "test",
+        SUPABASE_URL: url!,
+        SUPABASE_PUBLISHABLE_KEY: key!,
+        APP_ORIGIN: "http://localhost:5173",
+        RELEASE: "test",
+        REQUEST_TIMEOUT_MS: "5000",
+      }),
+      fetch,
+      () => {},
+    ),
+  );
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (!address || typeof address === "string") throw Error("No server");
+  const base = `http://127.0.0.1:${address.port}`;
+  const request = async (_id: string, path: string, init?: RequestInit) =>
+    fetch(path.startsWith("/rpc/") ? `${url}/rest/v1${path}` : base + path, {
+      ...init,
+      headers: {
+        ...Object.fromEntries(new Headers(init?.headers)),
+        apikey: key!,
+        Authorization: `Bearer ${(await learner.client.auth.getSession()).data.session!.access_token}`,
+      },
+    });
+  try {
+    const signal = new AbortController().signal,
+      query = { courseId: course, lessonId: lesson };
+    expect(
+      (await readNote(request, learner.appId, query, signal)).note,
+    ).toBeNull();
+    const text = "😀".repeat(50000);
+    const input = SaveNoteCommandSchema.parse(command({ body: text }));
+    await writeNote(request, learner.appId, input, signal);
+    await writeNote(request, learner.appId, input, signal);
+    expect(
+      (await readNote(request, learner.appId, query, signal)).note,
+    ).toMatchObject({ body: text, revision: "1" });
+    await expect(
+      writeNote(
+        request,
+        learner.appId,
+        SaveNoteCommandSchema.parse(command({ body: "stale" })),
+        signal,
+      ),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    const second = await fetch(
+      `${base}/api/v1/lessons/notes?${new URLSearchParams(query)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${(await other.client.auth.getSession()).data.session!.access_token}`,
+        },
+      },
+    );
+    expect((await second.json()).note).toBeNull();
+    const anonymous = await fetch(
+      `${base}/api/v1/lessons/notes?${new URLSearchParams(query)}`,
+    );
+    expect(anonymous.status).toBe(401);
+    expect(second.headers.get("cache-control")).toBe("no-store");
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

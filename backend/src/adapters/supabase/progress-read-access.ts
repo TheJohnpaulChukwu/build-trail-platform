@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   ProgressReadSchema,
   ChecklistReadSchema,
+  NoteReadSchema,
 } from "../../../../shared/contracts/progress-read.js";
 import type { ProgressReadQuery } from "../../../../shared/contracts/progress-read.js";
 import { WorkspaceDescriptorSchema } from "../../../../shared/contracts/workspace-read.js";
@@ -17,7 +18,7 @@ export function createProgressReadAccess(
     bearer: string,
     query: ProgressReadQuery,
     signal: AbortSignal,
-    checklist: boolean,
+    kind: "progress" | "checklists" | "notes",
   ) {
     try {
       signal.throwIfAborted();
@@ -65,11 +66,19 @@ export function createProgressReadAccess(
         return { kind: "unavailable" } as const;
       // Cast bigint in PostgreSQL, before JSON decoding can lose precision.
       const row = await client
-        .from(checklist ? "checklist_answers" : "lesson_progress")
+        .from(
+          kind === "notes"
+            ? "lesson_notes"
+            : kind === "checklists"
+              ? "checklist_answers"
+              : "lesson_progress",
+        )
         .select(
-          checklist
-            ? "lessonId:lesson_id,itemId:item_id,checked,revision::text,updatedAt:updated_at"
-            : "lessonId:lesson_id,status,completedAt:completed_at,completedVersionId:completed_version_id,needsReview:needs_review,revision::text,updatedAt:updated_at",
+          kind === "notes"
+            ? "lessonId:lesson_id,body,revision::text,updatedAt:updated_at"
+            : kind === "checklists"
+              ? "lessonId:lesson_id,itemId:item_id,checked,revision::text,updatedAt:updated_at"
+              : "lessonId:lesson_id,status,completedAt:completed_at,completedVersionId:completed_version_id,needsReview:needs_review,revision::text,updatedAt:updated_at",
         )
         .eq("course_id", query.courseId)
         .eq("lesson_id", query.lessonId)
@@ -87,7 +96,7 @@ export function createProgressReadAccess(
         latest.workspaceRevision !== workspace.workspaceRevision
       )
         return { kind: "unavailable" } as const;
-      if (checklist) {
+      if (kind === "checklists") {
         const data = ChecklistReadSchema.parse({
           workspace,
           answers: row.data,
@@ -101,6 +110,15 @@ export function createProgressReadAccess(
         return { kind: "success", data } as const;
       }
       if (row.data.length > 1) return { kind: "unavailable" } as const;
+      if (kind === "notes") {
+        const data = NoteReadSchema.parse({
+          workspace,
+          note: row.data[0] ?? null,
+        });
+        if (data.note && data.note.lessonId !== query.lessonId)
+          return { kind: "unavailable" } as const;
+        return { kind: "success", data } as const;
+      }
       const data = ProgressReadSchema.parse({
         workspace,
         progress: row.data[0] ?? null,
@@ -113,13 +131,18 @@ export function createProgressReadAccess(
     }
   }
   return {
+    async notes(bearer, query, signal) {
+      const result = await read(bearer, query, signal, "notes");
+      if (result.kind !== "success") return result;
+      return { kind: "success", data: NoteReadSchema.parse(result.data) };
+    },
     async read(bearer, query, signal) {
-      const result = await read(bearer, query, signal, false);
+      const result = await read(bearer, query, signal, "progress");
       if (result.kind !== "success") return result;
       return { kind: "success", data: ProgressReadSchema.parse(result.data) };
     },
     async checklists(bearer, query, signal) {
-      const result = await read(bearer, query, signal, true);
+      const result = await read(bearer, query, signal, "checklists");
       if (result.kind !== "success") return result;
       return { kind: "success", data: ChecklistReadSchema.parse(result.data) };
     },

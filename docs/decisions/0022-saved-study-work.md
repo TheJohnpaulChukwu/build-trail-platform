@@ -25,3 +25,11 @@ Each completed task records its actual evidence in BUILD_LOG.md. Unfinished work
 ## Verification boundaries
 
 Local integration uses disposable synthetic accounts and the existing local Supabase stack. No real provider login, production smoke test or deployment is part of these commits. Browser checks distinguish guest journeys from authenticated component/API verification. The existing hosted recovery and broader accessibility gates remain open.
+
+## Task 2: private notes and local recovery
+
+- Preserve decision 0007's large-text boundary: note writes use the existing `save_note` RPC with the public key and the verified user's bearer, behind an exact allowlist in the session request adapter. Note reads use GET `/api/v1/lessons/notes`. The metadata API's 4 KiB limit remains unchanged. This refines the checklist-specific HTTP choice above; no new hosted endpoint/body-limit assumption is introduced.
+- One coordinator owns each account/environment/course/lesson note across editor mounts. It keeps submitted commands separate from newer typing, debounces 800 ms with a five-second typing ceiling, retries transient failures at bounded backoff intervals with the same command, and stops on conflicts or terminal errors. A fresh read after acknowledgement prevents historical receipts from replacing a newer server copy.
+- IndexedDB stores only scoped pending drafts and frozen commands, never credentials or the private query cache. Storage errors retain the in-memory text and expose download recovery. Malformed drafts remain quarantined rather than being silently overwritten. Local storage is disclosed as unencrypted.
+- Explicit sign-out checks pending drafts and offers return/save, download, or explicit discard. Expiry/account changes stop old coordinators but retain same-user recovery drafts. Clearing drafts waits for pending storage writes so an old asynchronous write cannot recreate a discarded draft.
+- Notes are plain text, limited by the existing 50,000-code-point/200,000-byte contract. Empty saves clear text without deleting its revision history. No automatic last-writer-wins resolution or completion gate is added.

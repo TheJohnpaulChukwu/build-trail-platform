@@ -1,3 +1,4 @@
+import { LessonNotes } from "../study/notes.js";
 import { LessonChecklists } from "../study/checklists.js";
 import { LessonProgress } from "../progress/controls.js";
 import { useEffect, useRef, useState } from "react";
@@ -361,6 +362,11 @@ function CoursePage({
                         courseSlug: course.data.slug,
                         outline: outline.data,
                       }}
+                    />
+                    <LessonNotes
+                      courseId={courseId}
+                      versionId={pin}
+                      lessonId={knownLesson.lessonId}
                     />
                   </>
                 ) : (
