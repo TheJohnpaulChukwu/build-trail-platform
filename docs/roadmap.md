@@ -45,7 +45,7 @@ Estimate content conversion and QA separately from platform work. Lesson volume 
 
 ## Longer-term goals
 
-**Documentation site (owner-approved):** A separate Fumadocs module now connects six repository guides and supports local preview/static builds. Search and broader browser checks are the next docs slice. It is not the learner app framework. See [decision 0019](decisions/0019-documentation-site.md).
+**Documentation site (owner-approved):** A separate Fumadocs module now connects six repository guides and supports local preview/static builds. Browser-based static search, desktop/mobile smoke checks and a dedicated static-build/search/link CI job are implemented. It is not the learner app framework. See [decision 0019](decisions/0019-documentation-site.md).
 
 **Visual direction (2026-11-29):** The owner selected A refined: graphite/teal, clear sans-serif typography, 18px lesson text and prominent explanatory diagrams. Applied to the frontend as the working foundation; revisit polish later. Design foundation merged in PR #17. Course navigation follows the reading API slice.
 

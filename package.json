@@ -52,7 +52,8 @@
     "preview": "vite preview --config frontend/vite.config.ts",
     "test:frontend": "vitest run --config frontend/vitest.config.ts",
     "dev:docs": "node scripts/docs-content.mjs && cd docs-site && react-router dev",
-    "build:docs": "node scripts/docs-content.mjs && tsc -p docs-site/tsconfig.json && cd docs-site && react-router build"
+    "build:docs": "node scripts/docs-content.mjs && tsc -p docs-site/tsconfig.json && cd docs-site && react-router build",
+    "test:docs": "npm run build:docs && node --test docs-site/tests/*.test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
