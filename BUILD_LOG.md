@@ -493,3 +493,7 @@ Owner approved configuring and deploying the single Hobby site at buildtrail-jwo
 ## Hosted database installed
 
 Verified Vercel CLI login and exact project linkage. Built the production artifact with real public configuration. Verified the empty hosted database with certificate-validated TLS, applied all 273 canonical migrations with the official Supabase CLI, and installed the approved issuer and private Storage bootstrap. SQL checks verified 273 migration records, 28 application tables, correct issuer, and non-public course-assets bucket. No course import or deployment yet; password rotation, operator Storage secret and OAuth credentials remain outstanding. No pushes or merges.
+
+## First live deployment
+
+Owner directed continuation without password rotation; recorded that unresolved item. Deployed approved artifact to buildtrail-jworks.vercel.app. Verified HTTP 200 frontend, 200 health with expected release, 401 unauthenticated account endpoint, and JSON 404 unknown APIs. Browser renders the empty catalogue correctly. Course upload requires privately supplied operator Storage key; real OAuth remains pending. No paid changes, push or merge.
