@@ -1,3 +1,4 @@
+import { createDownloadAccess } from "./adapters/supabase/download-access.js";
 import { createSupabaseContentAccess } from "./adapters/supabase/content-access.js";
 import { createSupabaseAccountAccess } from "./adapters/supabase/account-access.js";
 import { createSupabaseLessonAccess } from "./adapters/supabase/lesson-access.js";
@@ -20,5 +21,6 @@ export function createApplicationHandler(
     logger,
     createSupabaseLessonAccess(config, fetcher),
     createSupabaseContentAccess(config, fetcher),
+    createDownloadAccess(config, fetcher),
   );
 }

@@ -280,3 +280,33 @@ it("renders tables, lists and quotations semantically without loading image URLs
   );
   expect(document.querySelector("img")).toBeNull();
 });
+it("pins authored starter links to the reader edition and reports unavailable downloads", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response("{}", { status: 503 })),
+  );
+  render(
+    <MemoryRouter>
+      <ContentBlocks
+        context={context}
+        blocks={[
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "link",
+                destination: `asset:${other}`,
+                children: [{ type: "text", value: "Starter code" }],
+              },
+            ],
+          },
+        ]}
+      />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Starter code" }));
+  await screen.findByRole("alert");
+  expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe(
+    `/api/v1/content/file?courseId=${id}&versionId=${id}&assetId=${other}`,
+  );
+});

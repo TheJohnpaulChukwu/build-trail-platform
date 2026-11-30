@@ -6,7 +6,7 @@ Reader step 3 adds validated public reads for the course list, course-route look
 
 ## HTTP contracts
 
-All routes use GET under `/api/v1/content`, return JSON, and currently use `Cache-Control: no-store` so withdrawn content is not deliberately retained in an HTTP cache. Unknown/duplicate query parameters, invalid UUIDs/slugs, overlong URLs and out-of-range limits return 400; other methods return 405 with `Allow: GET`. Missing/unreadable content returns the same generic 404. Provider failures, timeout and invalid stored responses return 503 without internal error text. Request IDs and completion logging use the existing server boundary; queries are not logged.
+The five reading routes use GET under `/api/v1/content`, return JSON, and currently use `Cache-Control: no-store` so withdrawn content is not deliberately retained in an HTTP cache. Unknown/duplicate query parameters, invalid UUIDs/slugs, overlong URLs and out-of-range limits return 400; other methods return 405 with `Allow: GET`. Missing/unreadable content returns the same generic 404. Provider failures, timeout and invalid stored responses return 503 without internal error text. Request IDs and completion logging use the existing server boundary; queries are not logged.
 
 | Route        | Query                                                        | Response                                                                                                                               |
 | ------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,4 +42,22 @@ The lesson reader now adds `teaching: [{sectionId, stage, role}]` to a lesson re
 
 The API reads labels after the body and rejects unavailable or invalid metadata. A withdrawal between those reads fails closed. Shared validation requires a nonempty label projection to cover every mapped section exactly once. Five additive single-statement migrations install the private function and public adapter/grants; apply migrations before deploying the updated backend. No published lesson bodies or importer records are rewritten.
 
-The frontend renders inert AST nodes, preserves edition IDs in internal links, and exposes full/stage reading, authored hint disclosures, code copy/wrap, font/size controls and reference pages. Reading choices are currently in-session UI state, not account saves. Asset delivery/downloads and diagrams remain separate slices; unavailable assets are explicitly labelled rather than given fabricated URLs.
+The frontend renders inert AST nodes, preserves edition IDs in internal links, and exposes full/stage reading, authored hint disclosures, code copy/wrap, font/size controls and reference pages. Reading choices are currently in-session UI state, not account saves. Starter delivery is described below. Image delivery and diagrams remain separate slices; unavailable images are explicitly labelled rather than given fabricated URLs.
+
+## Starter downloads
+
+The reader now uses three additional GET endpoints under `/api/v1/content`:
+
+| Route      | Query                              | Response                                                                             |
+| ---------- | ---------------------------------- | ------------------------------------------------------------------------------------ |
+| `/starter` | `courseId`, `versionId`            | Edition label and file IDs, relative paths, sizes and SHA-256 checksums              |
+| `/file`    | `courseId`, `versionId`, `assetId` | Individual starter file as a `text/plain` attachment                                 |
+| `/archive` | `courseId`, `versionId`            | `starter-{version}.zip`, rooted at the starter directory and preserving nested paths |
+
+They share the existing public identity, RLS, strict query validation, no-store headers and generic 400/404/503 handling. Each request reads published-version metadata in one embedded query; retained published editions remain downloadable while the course is publicly readable. In-flight responses cannot be revoked after withdrawal. No new database function, schema or dependency is introduced.
+
+The server resolves files from the importer’s operator-owned directory, verifies containment, regular-file size and SHA-256 before returning bytes, and never accepts a caller-supplied filesystem path. The directory must not be writable by untrusted users. Inventories expose only starter-relative paths, not storage locations. File/aggregate limits match the importer: 1 MiB per file, 150 files and 25 MiB in total. ZIP entries are uncompressed, deterministic and preserve bytes; executable permission bits are not set, so run shell scripts with `sh`/`bash` as instructed by the course.
+
+Set `BUILDTRAIL_ASSETS_DIRECTORY` to the same directory passed to `course:import --assets`. Local/test default to `.local/course-assets`; hosted environments require explicit configuration and durable storage accessible to the server. Missing storage or corrupt files return 503. This implements local delivery; persistent hosted asset storage remains part of the online-use stage, without provisioning a paid service.
+
+The course overview lists starter files and the complete ZIP. Authored `asset:` links download individual starter files using the same edition pin. The browser validates response status/type before saving and shows pending/error/retry feedback. Image delivery remains separate. Downloads do not execute course code, enroll learners or change saved progress.

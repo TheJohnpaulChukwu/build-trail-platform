@@ -1,3 +1,8 @@
+import type { DownloadAccess } from "./download-access.js";
+import {
+  parseDownloadQuery,
+  type DownloadKind,
+} from "../../shared/contracts/content/downloads.js";
 import type { ContentAccess } from "./content-access.js";
 import {
   parseContentQuery,
@@ -43,6 +48,7 @@ export function createHandler(
   logger: CompletionLogger = stdoutLogger,
   lessonAccess?: LessonAccess,
   contentAccess?: ContentAccess,
+  downloadAccess?: DownloadAccess,
 ): NodeHandler {
   return async (
     request: IncomingMessage,
@@ -59,6 +65,12 @@ export function createHandler(
       "/api/v1/content/reference": "reference",
     };
     const contentKind = contentRoutes[path];
+    const downloadRoutes: Record<string, DownloadKind> = {
+      "/api/v1/content/starter": "starter",
+      "/api/v1/content/file": "file",
+      "/api/v1/content/archive": "archive",
+    };
+    const downloadKind = downloadRoutes[path];
     const isLessonMutation = [
       "/api/v1/lessons/start",
       "/api/v1/lessons/status",
@@ -68,7 +80,8 @@ export function createHandler(
       path === "/api/v1/health" ||
       path === "/api/v1/me" ||
       isLessonMutation ||
-      contentKind
+      contentKind ||
+      downloadKind
         ? path
         : "[unmatched]";
     const safeMethod = [
@@ -110,7 +123,8 @@ export function createHandler(
         path !== "/api/v1/health" &&
         path !== "/api/v1/me" &&
         !isLessonMutation &&
-        !contentKind
+        !contentKind &&
+        !downloadKind
       ) {
         fail(404, "NOT_FOUND", "Not found");
         return;
@@ -123,6 +137,43 @@ export function createHandler(
       }
       if (path === "/api/v1/health") {
         json(response, 200, { status: "ok", release: config.release });
+        return;
+      }
+      if (downloadKind) {
+        let query;
+        try {
+          if ((request.url?.length ?? 0) > 2048) throw Error("Long query");
+          query = parseDownloadQuery(
+            downloadKind,
+            new URL(request.url!, "http://local").searchParams,
+          );
+        } catch {
+          fail(400, "INVALID_INPUT", "Invalid download query");
+          return;
+        }
+        if (!downloadAccess) {
+          fail(503, "RETRYABLE_FAILURE", "Service temporarily unavailable");
+          return;
+        }
+        const result = await downloadAccess.read(
+          downloadKind,
+          query,
+          AbortSignal.timeout(config.requestTimeoutMs),
+        );
+        if (result.kind === "inventory") json(response, 200, result.data);
+        else if (result.kind === "bytes") {
+          response.statusCode = 200;
+          response.setHeader("content-type", result.mediaType);
+          response.setHeader(
+            "content-disposition",
+            `attachment; filename="download${result.mediaType === "application/zip" ? ".zip" : ""}"; filename*=UTF-8''${encodeURIComponent(result.filename).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16))}`,
+          );
+          response.setHeader("content-length", result.bytes.length);
+          response.setHeader("x-content-sha256", result.sha256);
+          response.end(result.bytes);
+        } else if (result.kind === "not-found")
+          fail(404, "NOT_FOUND", "Not found");
+        else fail(503, "RETRYABLE_FAILURE", "Download temporarily unavailable");
         return;
       }
       if (contentKind) {

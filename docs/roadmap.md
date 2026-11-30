@@ -27,8 +27,8 @@ The user requested small, separately reviewable steps. Work on one bounded step 
 2. **Design foundation:** review the supplied Designed to Scale lesson reference, define theme/type/spacing, and show a real-content desktop/mobile visual slice. The owner accepted A refined as the working foundation in [decision 0017](decisions/0017-design-foundation.md); applied to React, with visual refinement deferred and the latest browser validation still pending.
 3. **Reading APIs:** course list, outline, lesson and reference reads using existing access/version rules. Implemented in [decision 0018](decisions/0018-public-reading-apis.md); verification recorded in BUILD_LOG.md.
 4. **Course navigation:** implemented course selection, milestone outline, edition-pinned direct links and previous/next controls. Automated and real desktop/API checks pass; mobile verification completed with the lesson reader (see BUILD_LOG.md).
-5. **Lesson reader:** implemented safe content rendering, code copy/wrap, authored hints, references, full/stage reading and reading controls. Real course/API and desktop/320px/390px checks recorded in BUILD_LOG.md. Asset delivery/downloads and diagrams remain subsequent slices.
-6. **Starter downloads:** version-correct files and a ZIP preserving folder structure.
+5. **Lesson reader:** implemented safe content rendering, code copy/wrap, authored hints, references, full/stage reading and reading controls. Real course/API and desktop/320px/390px checks recorded in BUILD_LOG.md. Image delivery and diagrams remain subsequent slices.
+6. **Starter downloads:** implemented edition-pinned individual files, a ZIP preserving folders, course overview controls and authored asset links. Local integrity/access/browser checks are recorded in BUILD_LOG.md; hosted persistent storage remains stage 4.
 7. **Study checkpoint:** all-course validation, browser and accessibility/error-state checks; usable local reading.
 8. **Diagrams:** reusable explanatory graphics where the course benefits from them, with readable mobile alternatives.
 9. **One interactive example:** token bucket with step/reset controls and tested state transitions.
