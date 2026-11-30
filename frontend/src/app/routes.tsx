@@ -1,22 +1,9 @@
 import { Link, redirect, type RouteObject } from "react-router-dom";
 import { Connection } from "./connection.js";
 import styles from "./shell.module.css";
+import { Courses, CourseNavigation } from "../features/catalogue/navigation.js";
 import { Shell } from "./shell.js";
 
-function Courses() {
-  return (
-    <section className={styles.empty}>
-      <p className={styles.eyebrow}>YOUR LEARNING SPACE</p>
-      <h1>Courses</h1>
-      <p>The course library is being prepared.</p>
-      {import.meta.env.DEV && (
-        <Link className={styles.primaryLink} to="/design-preview">
-          Explore the study layout
-        </Link>
-      )}
-    </section>
-  );
-}
 function NotFound() {
   return (
     <section className={styles.empty}>
@@ -44,6 +31,11 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/", loader: () => redirect("/courses") },
       { path: "/courses", element: <Courses /> },
+      { path: "/courses/:courseSlug", element: <CourseNavigation /> },
+      {
+        path: "/courses/:courseSlug/lessons/:lessonSlug",
+        element: <CourseNavigation />,
+      },
       ...(import.meta.env.DEV
         ? [
             { path: "/connection", element: <Connection /> },

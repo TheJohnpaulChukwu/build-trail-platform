@@ -26,7 +26,7 @@ The user requested small, separately reviewable steps. Work on one bounded step 
 1. **Frontend setup:** app framework, strict types, local server, routing, API connection and build/test configuration. Implemented in [decision 0015](decisions/0015-frontend-setup.md); verification recorded in BUILD_LOG.md. The user-approved folder separation is recorded in [decision 0016](decisions/0016-repository-modules.md).
 2. **Design foundation:** review the supplied Designed to Scale lesson reference, define theme/type/spacing, and show a real-content desktop/mobile visual slice. The owner accepted A refined as the working foundation in [decision 0017](decisions/0017-design-foundation.md); applied to React, with visual refinement deferred and the latest browser validation still pending.
 3. **Reading APIs:** course list, outline, lesson and reference reads using existing access/version rules. Implemented in [decision 0018](decisions/0018-public-reading-apis.md); verification recorded in BUILD_LOG.md.
-4. **Course navigation:** course selection, milestone outline, direct links and previous/next controls.
+4. **Course navigation:** implemented course selection, milestone outline, edition-pinned direct links and previous/next controls. Automated and real desktop/API checks pass; mobile visual verification remains pending (see BUILD_LOG.md).
 5. **Lesson reader:** safe content rendering, code/copy, hints, references, stage/full reading and reading controls.
 6. **Starter downloads:** version-correct files and a ZIP preserving folder structure.
 7. **Study checkpoint:** all-course validation, browser and accessibility/error-state checks; usable local reading.
