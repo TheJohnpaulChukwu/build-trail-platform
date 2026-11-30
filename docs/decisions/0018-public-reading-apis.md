@@ -35,3 +35,11 @@ This slice returns the existing stored public lesson data. Stage/role assignment
 ## Verification
 
 See [verification instructions](../verification/reading-apis/README.md) and BUILD_LOG.md for actual results. The tests import a real synthetic two-lesson bundle, publish a renamed second edition, and exercise HTTP through the actual local Data API. Unit tests target strict query/AST validation and provider/HTTP failures. No frontend layout change is included, so no new design screenshot is applicable.
+
+## Lesson reader teaching projection
+
+The lesson reader now adds `teaching: [{sectionId, stage, role}]` to a lesson response. The narrowly scoped `read_lesson_teaching` RPC projects only these author-supplied labels from the immutable import manifest. It requires matching course/version/lesson IDs, a published requested edition, a listed course and a published active edition; there is no owner bypass. The private manifest and paths remain inaccessible. The Supabase wrapper sets no-store headers and grants only execution to anonymous/authenticated callers. Missing/unreadable content returns null; legacy published content without an import manifest returns an empty label array and remains available in full-reading mode.
+
+The API reads labels after the body and rejects unavailable or invalid metadata. A withdrawal between those reads fails closed. Shared validation requires a nonempty label projection to cover every mapped section exactly once. Five additive single-statement migrations install the private function and public adapter/grants; apply migrations before deploying the updated backend. No published lesson bodies or importer records are rewritten.
+
+The frontend renders inert AST nodes, preserves edition IDs in internal links, and exposes full/stage reading, authored hint disclosures, code copy/wrap, font/size controls and reference pages. Reading choices are currently in-session UI state, not account saves. Asset delivery/downloads and diagrams remain separate slices; unavailable assets are explicitly labelled rather than given fabricated URLs.

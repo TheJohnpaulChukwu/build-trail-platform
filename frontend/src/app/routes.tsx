@@ -36,6 +36,10 @@ export const routes: RouteObject[] = [
         path: "/courses/:courseSlug/lessons/:lessonSlug",
         element: <CourseNavigation />,
       },
+      {
+        path: "/courses/:courseSlug/reference/:referenceSlug",
+        element: <CourseNavigation />,
+      },
       ...(import.meta.env.DEV
         ? [
             { path: "/connection", element: <Connection /> },

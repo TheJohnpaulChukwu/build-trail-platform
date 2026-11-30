@@ -158,6 +158,13 @@ it("keeps outline and aliased lesson reads on the requested retained edition", a
     expect(data.slug).toBe(versionId === first ? "lesson-1" : "renamed-lesson");
     expect(data.ast.schemaVersion).toBe(1);
     expect(data.sections.length).toBeGreaterThan(0);
+    expect(data.teaching).toEqual(
+      manifest.lessons[0]!.sections.map(({ id, stage, role }) => ({
+        sectionId: id,
+        stage,
+        role,
+      })),
+    );
     expect(
       data.items.some((i: { kind: string }) => i.kind === "checklist"),
     ).toBe(true);
@@ -225,6 +232,14 @@ it("denies draft editions and normalizes UUID query casing", async () => {
   await sql(`insert into public.course_versions(id,course_id,version_label,source_hash,manifest_hash,title,summary,language,prerequisites,metadata)
     select '${draft}',course_id,'3.0.0',source_hash,manifest_hash,title,summary,language,prerequisites,metadata from public.course_versions where id='${second}';`);
   expect((await get("outline", pin(draft))).status).toBe(404);
+  await sql(`insert into public.milestone_versions select (jsonb_populate_record(null::public.milestone_versions, to_jsonb(m) || jsonb_build_object('version_id','${draft}'))).* from public.milestone_versions m where version_id='${first}';
+    insert into public.lesson_versions select (jsonb_populate_record(null::public.lesson_versions, to_jsonb(l) || jsonb_build_object('version_id','${draft}'))).* from public.lesson_versions l where version_id='${first}';
+    insert into private.course_imports select '${draft}',manifest from private.course_imports where version_id='${first}';`);
+  expect(
+    await sql(
+      `select public.read_lesson_teaching('${manifest.course.id}','${draft}','${manifest.lessons[0]!.id}') is null;`,
+    ),
+  ).toBe("t");
   expect(
     (
       await get("outline", {
@@ -233,4 +248,46 @@ it("denies draft editions and normalizes UUID query casing", async () => {
       })
     ).status,
   ).toBe(200);
+});
+
+it("exposes only authored teaching labels through the public RPC and denies hidden/mismatched content", async () => {
+  const lessonId = manifest.lessons[0]!.id;
+  const call = `public.read_lesson_teaching('${manifest.course.id}','${first}','${lessonId}')`;
+  const labels = JSON.parse(await sql(`set role anon; select ${call};`));
+  expect(labels).toEqual(
+    manifest.lessons[0]!.sections.map(({ id, stage, role }) => ({
+      sectionId: id,
+      stage,
+      role,
+    })),
+  );
+  expect(
+    await sql(
+      `select public.read_lesson_teaching('${randomUUID()}','${first}','${lessonId}') is null;`,
+    ),
+  ).toBe("t");
+  expect(
+    await sql(
+      `select public.read_lesson_teaching('${manifest.course.id}','${randomUUID()}','${lessonId}') is null;`,
+    ),
+  ).toBe("t");
+  // Even the function owner cannot use this public-only projection to reveal withdrawn material.
+  expect(
+    await sql(
+      `begin; update public.courses set visibility='withdrawn' where id='${manifest.course.id}'; select ${call} is null; rollback;`,
+    ),
+  ).toBe("t");
+  expect(
+    await sql(
+      `begin; update public.courses set active_version_id=null where id='${manifest.course.id}'; select ${call} is null; rollback;`,
+    ),
+  ).toBe("t");
+  await expect(
+    sql(
+      `set role anon; select private.read_lesson_teaching('${manifest.course.id}','${first}','${lessonId}');`,
+    ),
+  ).rejects.toThrow();
+  await expect(
+    sql("set role anon; select manifest from private.course_imports limit 1;"),
+  ).rejects.toThrow();
 });

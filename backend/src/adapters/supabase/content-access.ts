@@ -140,7 +140,17 @@ export function createSupabaseContentAccess(
             .maybeSingle();
           if (result.error) return { kind: "unavailable" };
           if (!result.data) return { kind: "not-found" };
-          const data = LessonSchema.parse(result.data);
+          const teaching = await client.rpc("read_lesson_teaching", {
+            target_course_id: query.courseId,
+            target_version_id: query.versionId,
+            target_lesson_id: lessonId,
+          });
+          if (teaching.error) return { kind: "unavailable" };
+          if (teaching.data === null) return { kind: "not-found" };
+          const data = LessonSchema.parse({
+            ...result.data,
+            teaching: teaching.data,
+          });
           if (
             data.courseId !== query.courseId ||
             data.versionId !== query.versionId ||

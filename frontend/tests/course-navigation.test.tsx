@@ -37,7 +37,10 @@ const outline = {
 function respond(value: unknown, status = 200) {
   return new Response(JSON.stringify(value), { status });
 }
-function setup(path = "/courses", transform = (value: unknown) => value) {
+function setup(
+  path = "/courses",
+  transform: (value: unknown, input: string) => unknown = (value) => value,
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string) =>
@@ -48,6 +51,7 @@ function setup(path = "/courses", transform = (value: unknown) => value) {
             : input.includes("/outline?")
               ? outline
               : course,
+          input,
         ),
       ),
     ),
@@ -241,4 +245,90 @@ it("shows a loading state and sends public cancellable no-store requests", async
   expect(options?.credentials).toBe("omit");
   expect(options?.cache).toBe("no-store");
   expect(options?.signal).toBeInstanceOf(AbortSignal);
+});
+it("loads the selected lesson body and lets readers hide the course outline", async () => {
+  setup(
+    `/courses/rate-limiter/lessons/first?version=${versionId}`,
+    (value, input) =>
+      input.includes("/lesson?")
+        ? {
+            ...outline.lessons[0],
+            courseId,
+            versionId,
+            ast: {
+              schemaVersion: 1,
+              blocks: [
+                {
+                  type: "heading",
+                  level: 2,
+                  text: "Objective",
+                  anchor: "objective",
+                },
+                {
+                  type: "paragraph",
+                  inlines: [{ type: "text", value: "The actual lesson body" }],
+                },
+              ],
+            },
+            sections: [
+              { id: milestoneId, anchor: "objective", start: 0, end: 2 },
+            ],
+            items: [
+              {
+                itemId: milestoneId,
+                kind: "section",
+                label: "Objective",
+                position: 0,
+                anchor: "objective",
+              },
+            ],
+          }
+        : value,
+  );
+  await screen.findByText("The actual lesson body");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Hide course navigation" }),
+  );
+  expect(
+    screen.queryByRole("navigation", { name: "Course outline" }),
+  ).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Show course navigation" }),
+  );
+  expect(
+    screen.getByRole("navigation", { name: "Course outline" }),
+  ).toBeTruthy();
+});
+it("loads a reference through its pinned direct route", async () => {
+  setup(
+    `/courses/rate-limiter/reference/setup?version=${versionId}`,
+    (value, input) =>
+      input.includes("/reference?")
+        ? {
+            courseId,
+            versionId,
+            referenceId: milestoneId,
+            slug: "setup",
+            title: "Setup guide",
+            anchors: ["setup"],
+            ast: {
+              schemaVersion: 1,
+              blocks: [
+                {
+                  type: "heading",
+                  level: 2,
+                  text: "Local setup",
+                  anchor: "setup",
+                },
+                {
+                  type: "paragraph",
+                  inlines: [{ type: "text", value: "Real reference content" }],
+                },
+              ],
+            },
+          }
+        : value,
+  );
+  await screen.findByRole("heading", { name: "Setup guide" });
+  await screen.findByText("Real reference content");
 });
