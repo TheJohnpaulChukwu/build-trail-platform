@@ -115,3 +115,9 @@ Owner approved the exact OAuth-only Google project BuildTrail / buildtrail-jwork
 ## Google project and branding configured
 
 Owner accepted Google Cloud terms and separately accepted the API Services User Data Policy. Verified creation of the approved BuildTrail project (buildtrail-jworks-auth), then the console confirmed “OAuth configuration created!”. External audience and owner-approved support/developer email configured. Prepared web client with https://buildtrail-jworks.vercel.app as JavaScript origin and https://smkwzdegawcqaenxytcq.supabase.co/auth/v1/callback as redirect. Owner credential-creation handoff is pending; Google sign-in is not yet tested. No billing, trial or card setup. This supersedes the earlier project-provisioning blocker.
+
+## Real Google OAuth verified
+
+Owner created the Google web client and privately saved its credentials in Supabase. Live sign-in requested only email/profile; owner consent returned to lesson one with the original hosted course-version pin. Authenticated account controls and Saved / In progress were visible and survived a full page reload. GitHub sign-out also completed before the Google test. No credential values were read or committed. This verifies one real Google account, not the complete denial/expiry or two-account isolation matrix.
+
+Google Audience currently shows External / Testing, with Publish app disabled pending Branding configuration. Basic identity-only requests are exempt from the test-user allowlist and seven-day authorization expiry per [Google audience guidance](https://support.google.com/cloud/answer/15549945?hl=en); observed successful login with an empty test-user list agrees with this exception. The consent screen currently shows the Supabase hostname rather than verified BuildTrail branding. Do not report Google branding as verified or publishing status as Production.
