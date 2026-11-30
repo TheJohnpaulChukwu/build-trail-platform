@@ -541,3 +541,7 @@ Owner subsequently confirmed the database password issue has been handled. It is
 ## CI/CD implementation plan documented
 
 Recorded the owner-requested plan in docs/runbooks/ci-cd-plan.md and linked it from the roadmap/release runbook. Defines same-commit verification/build/migrate/deploy/smoke ordering, independent guarded course publication, shared production serialization, protected credentials, failure recovery and concrete acceptance checks. No workflow, hosted setting, secret or deployment changed; automation remains unimplemented and disabled pending a follow-up PR and activation review. Documentation links and formatting checked.
+
+## CI/CD plan PR and development handoff
+
+Confirmed release PR #29 merged at bf762c7. Started chore/ci-cd-plan in the isolated release worktree from current origin/main and carried forward the documentation-only plan. Added a copy-ready development-chat handoff covering live configuration, merged code, tested behavior, remaining gates and integration requirements. No automatic message sent to another chat; no deployment or production configuration changed. Documentation formatting, relative links and diff checks verified before push.
