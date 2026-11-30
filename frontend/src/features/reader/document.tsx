@@ -1,3 +1,4 @@
+import { LessonVisual } from "./visuals.js";
 import { createElement, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { z } from "zod";
@@ -356,11 +357,17 @@ export function LessonDocument({
                   "Hint"}
               </summary>
               <ContentBlocks blocks={blocks.slice(1)} context={context} />
+              {teaching.visuals.map((visual) => (
+                <LessonVisual key={visual.id} visual={visual} />
+              ))}
             </details>
           );
         return (
           <section key={section.id}>
             <ContentBlocks blocks={blocks} context={context} />
+            {teaching?.visuals.map((visual) => (
+              <LessonVisual key={visual.id} visual={visual} />
+            ))}
           </section>
         );
       })}

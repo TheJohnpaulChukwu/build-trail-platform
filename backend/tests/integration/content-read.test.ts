@@ -163,6 +163,7 @@ it("keeps outline and aliased lesson reads on the requested retained edition", a
         sectionId: id,
         stage,
         role,
+        visuals: manifest.lessons[0]!.visuals.filter((v) => v.sectionId === id),
       })),
     );
     expect(
@@ -259,6 +260,7 @@ it("exposes only authored teaching labels through the public RPC and denies hidd
       sectionId: id,
       stage,
       role,
+      visuals: manifest.lessons[0]!.visuals.filter((v) => v.sectionId === id),
     })),
   );
   expect(

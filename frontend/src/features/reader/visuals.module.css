@@ -1,0 +1,170 @@
+.figure {
+  margin: 2rem 0;
+  padding-block: 1.5rem;
+  border-block: 1px solid var(--border);
+  font-family: var(--font-proportional);
+}
+.figure > figcaption {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.figure > p {
+  font-size: 1rem;
+}
+.source,
+.scale {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+.diagram {
+  margin-block: 1.5rem;
+}
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1.5rem;
+  padding: 0;
+  margin: 0;
+}
+.steps li {
+  border-top: 3px solid var(--accent);
+  padding: 0.75rem 0;
+  position: relative;
+}
+.steps li:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  right: -0.95rem;
+  top: 0.5rem;
+  color: var(--accent-text);
+}
+.steps strong {
+  display: block;
+  font-size: 1rem;
+}
+.steps p,
+.trace p {
+  margin: 0.4rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.number {
+  font: 0.75rem var(--font-mono);
+  color: var(--text-muted);
+}
+.lanes {
+  display: grid;
+  gap: 1.5rem;
+}
+.lane {
+  border-left: 3px solid var(--border);
+  padding-left: 1rem;
+}
+.laneTitle {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: 1.0625rem;
+}
+.trace {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.trace li {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
+}
+.trace li > p {
+  grid-column: 2;
+}
+.event strong {
+  display: block;
+  font-size: 0.9375rem;
+}
+.event > span {
+  text-transform: uppercase;
+  font: 0.7rem var(--font-mono);
+  color: var(--text-muted);
+}
+.event [data-decision="allow"] {
+  color: var(--accent-text);
+}
+.event [data-decision="reject"] {
+  background: var(--warning);
+  color: var(--warning-text);
+  padding: 0.15rem 0.25rem;
+}
+.bars {
+  display: grid;
+  gap: 0.4rem;
+}
+.bars > div > span {
+  font: 0.75rem var(--font-mono);
+}
+.track {
+  height: 0.65rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+}
+.track > span {
+  display: block;
+  height: 100%;
+  background: var(--text-muted);
+}
+.track [data-bar="after"] {
+  background: var(--accent);
+}
+.figure summary {
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  padding-block: 0.5rem;
+}
+.table {
+  overflow: auto;
+  max-width: 100%;
+  font-size: 0.875rem;
+}
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table caption {
+  text-align: left;
+  padding-block: 0.5rem;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+}
+@media (max-width: 600px) {
+  .steps {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .steps li:not(:last-child)::after {
+    content: "↓";
+    right: 0;
+    top: auto;
+    bottom: -1rem;
+  }
+  .trace li {
+    grid-template-columns: 1fr;
+  }
+  .trace li > p {
+    grid-column: 1;
+  }
+  .event {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}

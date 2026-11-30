@@ -137,3 +137,23 @@ it("accounts for every source block and freezes the reviewed output hashes", asy
     ).toBe(output.sha256);
   }
 });
+it("provides a section-bound explanatory diagram for every lesson in the new edition", async () => {
+  const { manifest } = await validateCourseDirectory(root);
+  expect(manifest.version).toBe("1.1.1");
+  const types = new Set<string>();
+  for (const lesson of manifest.lessons) {
+    const diagrams = lesson.visuals.filter(
+      (v) => v.rendererId !== "state-ledger",
+    );
+    expect(diagrams, lesson.title).toHaveLength(1);
+    expect(lesson.sections.some((s) => s.id === diagrams[0]!.sectionId)).toBe(
+      true,
+    );
+    types.add(diagrams[0]!.rendererId);
+  }
+  expect([...types].sort()).toEqual([
+    "comparison",
+    "process-flow",
+    "state-trace",
+  ]);
+});
