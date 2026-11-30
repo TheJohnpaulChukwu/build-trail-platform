@@ -368,6 +368,26 @@ function CoursePage({
                       versionId={pin}
                       lessonId={knownLesson.lessonId}
                     />
+                    {alias.data.items
+                      .filter((i) => i.kind === "reflection")
+                      .map((item) => (
+                        <LessonNotes
+                          key={item.itemId}
+                          courseId={courseId}
+                          versionId={pin}
+                          lessonId={knownLesson.lessonId}
+                          kind="reflection"
+                          itemId={item.itemId}
+                          label={item.label}
+                        />
+                      ))}
+                    <LessonNotes
+                      courseId={courseId}
+                      versionId={pin}
+                      lessonId={knownLesson.lessonId}
+                      kind="evidence"
+                      label="Your evidence (plain text)"
+                    />
                   </>
                 ) : (
                   <p role="alert">

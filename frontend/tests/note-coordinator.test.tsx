@@ -247,3 +247,21 @@ it("allows in-memory editing when IndexedDB is unavailable", async () => {
     text: "memory copy",
   });
 });
+it("includes the stable reflection item in a frozen save", async () => {
+  const f = fixture();
+  const itemId = "55555555-5555-4555-8555-555555555555";
+  const coordinator = new NoteCoordinator(
+    { ...scope, kind: "reflection", itemId },
+    versionId,
+    f.port,
+    f.store,
+  );
+  active.push(coordinator);
+  await coordinator.load();
+  coordinator.edit("reflection answer");
+  await coordinator.flush();
+  expect(f.port.write).toHaveBeenCalledWith(
+    expect.objectContaining({ itemId, body: "reflection answer" }),
+    expect.any(AbortSignal),
+  );
+});

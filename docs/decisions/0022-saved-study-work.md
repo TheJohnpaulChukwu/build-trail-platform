@@ -33,3 +33,10 @@ Local integration uses disposable synthetic accounts and the existing local Supa
 - IndexedDB stores only scoped pending drafts and frozen commands, never credentials or the private query cache. Storage errors retain the in-memory text and expose download recovery. Malformed drafts remain quarantined rather than being silently overwritten. Local storage is disclosed as unencrypted.
 - Explicit sign-out checks pending drafts and offers return/save, download, or explicit discard. Expiry/account changes stop old coordinators but retain same-user recovery drafts. Clearing drafts waits for pending storage writes so an old asynchronous write cannot recreate a discarded draft.
 - Notes are plain text, limited by the existing 50,000-code-point/200,000-byte contract. Empty saves clear text without deleting its revision history. No automatic last-writer-wins resolution or completion gate is added.
+
+## Task 3: reflections and evidence
+
+- Reuse the text coordinator for notes, each stable reflection prompt and the independent lesson evidence field. Draft keys include field kind and, for reflections, item ID. Existing version-1 note keys remain readable; adding supported fields requires no IndexedDB store migration.
+- Reflection reads require one item ID and return one answer, rather than collecting potentially large private text for every prompt. Evidence reads return one lesson record. Both use the same before/after workspace fence and caller-only RLS. Writes retain the approved `save_reflection`/`save_evidence` RPCs and exact text limits.
+- Evidence is private plain text, not an attachment upload, executable code, automatic grading or a completion prerequisite. Reflection labels come from the imported lesson items. Each field has independent revision, draft, retry and conflict state.
+- The privacy page describes these newly exposed study records. The working design foundation stays unchanged; these are functional study controls, not a new theme.

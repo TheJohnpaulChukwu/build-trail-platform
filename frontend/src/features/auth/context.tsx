@@ -86,7 +86,11 @@ export function AuthProvider({
   const sessionRequests = useRef(new AbortController());
   const authenticatedRequest = useCallback<SessionRequest>(
     async (accountId, path, init = {}) => {
-      const rpc = path === "/rpc/save_note";
+      const rpc = [
+        "/rpc/save_note",
+        "/rpc/save_reflection",
+        "/rpc/save_evidence",
+      ].includes(path);
       if (
         !token.current ||
         verifiedAccount.current !== accountId ||

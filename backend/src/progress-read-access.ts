@@ -3,8 +3,27 @@ import type {
   ProgressSnapshot,
   ChecklistSnapshot,
   NoteSnapshot,
+  ReflectionSnapshot,
+  EvidenceSnapshot,
+  ReflectionReadQuery,
 } from "../../shared/contracts/progress-read.js";
 export interface ProgressReadAccess {
+  reflection(
+    bearer: string,
+    query: ReflectionReadQuery,
+    signal: AbortSignal,
+  ): Promise<
+    | { kind: "success"; data: ReflectionSnapshot }
+    | { kind: "unauthenticated" | "forbidden" | "not-found" | "unavailable" }
+  >;
+  evidence(
+    bearer: string,
+    query: ProgressReadQuery,
+    signal: AbortSignal,
+  ): Promise<
+    | { kind: "success"; data: EvidenceSnapshot }
+    | { kind: "unauthenticated" | "forbidden" | "not-found" | "unavailable" }
+  >;
   notes(
     bearer: string,
     query: ProgressReadQuery,

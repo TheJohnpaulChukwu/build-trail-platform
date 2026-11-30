@@ -35,9 +35,9 @@ export function Component() {
         BuildTrail assigns an internal account identifier to connect your
         sign-in with your saved work. Your study records include the courses and
         editions you start, lesson progress, completion and review flags,
-        checklist answers, private notes, and related activity and update times.
-        Starting a lesson while signed in can automatically save an “in
-        progress” record.
+        checklist answers, private notes, reflection answers, evidence text, and
+        related activity and update times. Starting a lesson while signed in can
+        automatically save an “in progress” record.
       </p>
       <p>
         If you contact us, we also receive the information you include in your
@@ -93,7 +93,7 @@ export function Component() {
         Neither action deletes your saved account or study records.
       </p>
       <p>
-        Unsaved note drafts are kept in IndexedDB in this browser for recovery.
+        Unsaved study drafts are kept in IndexedDB in this browser for recovery.
         Drafts are scoped to your account but are not encrypted on your device.
         A session expiry retains them for the same account; explicit sign-out
         asks you to save, download or discard pending drafts. Clearing site data

@@ -3,6 +3,8 @@ import {
   ProgressReadSchema,
   ChecklistReadSchema,
   NoteReadSchema,
+  ReflectionReadSchema,
+  EvidenceReadSchema,
 } from "../../../../shared/contracts/progress-read.js";
 import type { ProgressReadQuery } from "../../../../shared/contracts/progress-read.js";
 import { WorkspaceDescriptorSchema } from "../../../../shared/contracts/workspace-read.js";
@@ -16,9 +18,9 @@ export function createProgressReadAccess(
 ): ProgressReadAccess {
   async function read(
     bearer: string,
-    query: ProgressReadQuery,
+    query: ProgressReadQuery & { itemId?: string },
     signal: AbortSignal,
-    kind: "progress" | "checklists" | "notes",
+    kind: "progress" | "checklists" | "notes" | "reflection" | "evidence",
   ) {
     try {
       signal.throwIfAborted();
@@ -65,24 +67,42 @@ export function createProgressReadAccess(
       if (workspace.courseId !== query.courseId)
         return { kind: "unavailable" } as const;
       // Cast bigint in PostgreSQL, before JSON decoding can lose precision.
-      const row = await client
-        .from(
-          kind === "notes"
-            ? "lesson_notes"
-            : kind === "checklists"
-              ? "checklist_answers"
-              : "lesson_progress",
-        )
-        .select(
-          kind === "notes"
-            ? "lessonId:lesson_id,body,revision::text,updatedAt:updated_at"
-            : kind === "checklists"
-              ? "lessonId:lesson_id,itemId:item_id,checked,revision::text,updatedAt:updated_at"
-              : "lessonId:lesson_id,status,completedAt:completed_at,completedVersionId:completed_version_id,needsReview:needs_review,revision::text,updatedAt:updated_at",
-        )
+      const sources = {
+        progress: {
+          table: "lesson_progress",
+          columns:
+            "lessonId:lesson_id,status,completedAt:completed_at,completedVersionId:completed_version_id,needsReview:needs_review,revision::text,updatedAt:updated_at",
+        },
+        checklists: {
+          table: "checklist_answers",
+          columns:
+            "lessonId:lesson_id,itemId:item_id,checked,revision::text,updatedAt:updated_at",
+        },
+        notes: {
+          table: "lesson_notes",
+          columns:
+            "lessonId:lesson_id,body,revision::text,updatedAt:updated_at",
+        },
+        reflection: {
+          table: "reflection_answers",
+          columns:
+            "lessonId:lesson_id,itemId:item_id,body,revision::text,updatedAt:updated_at",
+        },
+        evidence: {
+          table: "lesson_evidence",
+          columns:
+            "lessonId:lesson_id,body,revision::text,updatedAt:updated_at",
+        },
+      } as const;
+      const source = sources[kind];
+      const records = client
+        .from(source.table)
+        .select(source.columns)
         .eq("course_id", query.courseId)
         .eq("lesson_id", query.lessonId)
         .limit(501);
+      if (kind === "reflection") records.eq("item_id", query.itemId!);
+      const row = await records;
       if (row.error) return { kind: "unavailable" } as const;
       const after = await client.rpc("read_workspace", {
         target_course_id: query.courseId,
@@ -110,6 +130,28 @@ export function createProgressReadAccess(
         return { kind: "success", data } as const;
       }
       if (row.data.length > 1) return { kind: "unavailable" } as const;
+      if (kind === "reflection") {
+        const data = ReflectionReadSchema.parse({
+          workspace,
+          answer: row.data[0] ?? null,
+        });
+        if (
+          data.answer &&
+          (data.answer.lessonId !== query.lessonId ||
+            data.answer.itemId !== query.itemId)
+        )
+          return { kind: "unavailable" } as const;
+        return { kind: "success", data } as const;
+      }
+      if (kind === "evidence") {
+        const data = EvidenceReadSchema.parse({
+          workspace,
+          evidence: row.data[0] ?? null,
+        });
+        if (data.evidence && data.evidence.lessonId !== query.lessonId)
+          return { kind: "unavailable" } as const;
+        return { kind: "success", data } as const;
+      }
       if (kind === "notes") {
         const data = NoteReadSchema.parse({
           workspace,
@@ -131,6 +173,16 @@ export function createProgressReadAccess(
     }
   }
   return {
+    async reflection(bearer, query, signal) {
+      const result = await read(bearer, query, signal, "reflection");
+      if (result.kind !== "success") return result;
+      return { kind: "success", data: ReflectionReadSchema.parse(result.data) };
+    },
+    async evidence(bearer, query, signal) {
+      const result = await read(bearer, query, signal, "evidence");
+      if (result.kind !== "success") return result;
+      return { kind: "success", data: EvidenceReadSchema.parse(result.data) };
+    },
     async notes(bearer, query, signal) {
       const result = await read(bearer, query, signal, "notes");
       if (result.kind !== "success") return result;

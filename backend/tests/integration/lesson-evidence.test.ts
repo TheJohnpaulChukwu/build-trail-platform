@@ -585,3 +585,49 @@ it("keeps evidence independent of notes and completion with a shared quota", asy
     enrollment_count: 1,
   });
 });
+
+it("saves and reloads independent evidence through the browser transport", async () => {
+  const { studyHttp } = await import("../helpers/study-http.js");
+  const { readStudyText, writeStudyText } =
+    await import("../../../frontend/src/infrastructure/http/study-text.js");
+  const { SaveNoteCommandSchema } =
+    await import("../../../shared/contracts/lesson-notes.js");
+  const learner = await user(),
+    other = await user();
+  const http = await studyHttp(learner.client),
+    second = await studyHttp(other.client);
+  const scope = {
+    environment: http.base,
+    accountId: learner.appId,
+    courseId: course,
+    lessonId: lesson,
+    kind: "evidence" as const,
+  };
+  const signal = new AbortController().signal;
+  try {
+    expect((await readStudyText(http.request, scope, signal)).note).toBeNull();
+    const input = SaveNoteCommandSchema.parse(
+      command({ body: "Evidence stays plain: <script>example</script>" }),
+    );
+    await writeStudyText(http.request, scope, input, signal);
+    expect(
+      (await readStudyText(http.request, scope, signal)).note,
+    ).toMatchObject({ body: input.body, revision: "1" });
+    expect(
+      (await readStudyText(http.request, { ...scope, kind: "note" }, signal))
+        .note,
+    ).toBeNull();
+    expect(
+      (
+        await readStudyText(
+          second.request,
+          { ...scope, accountId: other.appId },
+          signal,
+        )
+      ).note,
+    ).toBeNull();
+  } finally {
+    await http.close();
+    await second.close();
+  }
+});

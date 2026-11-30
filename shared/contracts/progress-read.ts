@@ -54,3 +54,18 @@ export const NoteReadSchema = z.strictObject({
   note: TextRecordSchema.nullable(),
 });
 export type NoteSnapshot = z.infer<typeof NoteReadSchema>;
+
+export const ReflectionReadQuerySchema = ProgressReadQuerySchema.extend({
+  itemId: uuid,
+});
+export type ReflectionReadQuery = z.infer<typeof ReflectionReadQuerySchema>;
+export const ReflectionReadSchema = z.strictObject({
+  workspace: WorkspaceDescriptorSchema,
+  answer: TextRecordSchema.extend({ itemId: uuid }).nullable(),
+});
+export const EvidenceReadSchema = z.strictObject({
+  workspace: WorkspaceDescriptorSchema,
+  evidence: TextRecordSchema.nullable(),
+});
+export type ReflectionSnapshot = z.infer<typeof ReflectionReadSchema>;
+export type EvidenceSnapshot = z.infer<typeof EvidenceReadSchema>;

@@ -25,10 +25,11 @@ export type NoteState = {
   localFailure: boolean;
   retryAt: number;
 };
+export type TextCommand = SaveNoteCommand & { itemId?: string };
 type Ack = { revision: string; workspaceEpoch: string };
 export type NotePort = {
   read(signal: AbortSignal): Promise<NoteSnapshot>;
-  write(command: SaveNoteCommand, signal: AbortSignal): Promise<Ack>;
+  write(command: TextCommand, signal: AbortSignal): Promise<Ack>;
 };
 /** Owns one record across editor mounts. Frozen retries, local generations and server revisions have separate lifetimes. */
 export class NoteCoordinator {
@@ -44,7 +45,7 @@ export class NoteCoordinator {
   private controller = new AbortController();
   private base = { epoch: "0", revision: "0" };
   private generation = 0;
-  private pending: SaveNoteCommand | null = null;
+  private pending: TextCommand | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private firstEdit = 0;
   private attempts = 0;
@@ -120,7 +121,7 @@ export class NoteCoordinator {
       if (snapshot.workspace.versionId !== this.versionId) {
         this.emit({
           phase: "unavailable",
-          message: "Open your saved course edition to edit notes.",
+          message: "Open your saved course edition to edit saved work.",
         });
         return;
       }
@@ -149,7 +150,7 @@ export class NoteCoordinator {
           text: draft.text,
           serverText,
           message: conflict
-            ? "Your saved note changed. Compare both copies before saving."
+            ? "Your saved work changed. Compare both copies before saving."
             : "Recovered a local draft; it is not yet confirmed saved.",
         });
         if (!conflict) void this.flush();
@@ -165,7 +166,7 @@ export class NoteCoordinator {
         phase: "unavailable",
         text: draft?.text ?? "",
         message:
-          "Saved notes could not be loaded. Editing is disabled until a successful read.",
+          "Saved work could not be loaded. Editing is disabled until a successful read.",
       });
     }
   }
@@ -182,7 +183,7 @@ export class NoteCoordinator {
       phase: conflicting ? "conflict" : "dirty",
       message: TextBodySchema.safeParse(text).success
         ? ""
-        : "Notes must be valid text up to 50,000 characters and 200,000 bytes.",
+        : "Answers must be valid text up to 50,000 characters and 200,000 bytes.",
     });
     void this.persist();
     if (conflicting || this.state.message || (this.pending && !this.writing))
@@ -217,6 +218,7 @@ export class NoteCoordinator {
       mutationId: crypto.randomUUID(),
       courseId: this.scope.courseId,
       lessonId: this.scope.lessonId,
+      ...(this.scope.itemId ? { itemId: this.scope.itemId } : {}),
       expectedWorkspaceEpoch: this.base.epoch,
       expectedRevision: this.base.revision,
       body: this.state.text,
@@ -270,7 +272,7 @@ export class NoteCoordinator {
             phase: "conflict",
             serverText: latest.note?.body ?? "",
             message:
-              "This note changed elsewhere. Compare both copies before saving.",
+              "This answer changed elsewhere. Compare both copies before saving.",
           });
         } catch {
           this.emit({
@@ -392,7 +394,7 @@ export class NoteCoordinator {
       if (!this.hasPending)
         this.emit({
           phase: "unavailable",
-          message: "Could not refresh saved notes. Retry before editing.",
+          message: "Could not refresh saved work. Retry before editing.",
         });
     }
   }

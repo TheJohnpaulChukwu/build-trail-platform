@@ -5,7 +5,10 @@ import {
   draftKey,
   type DraftScope,
 } from "../../infrastructure/drafts/notes.js";
-import { readNote, writeNote } from "../../infrastructure/http/notes.js";
+import {
+  readStudyText,
+  writeStudyText,
+} from "../../infrastructure/http/study-text.js";
 import type { SessionRequest } from "../auth/port.js";
 import { NoteCoordinator } from "./note-coordinator.js";
 const records = new Map<
@@ -32,15 +35,9 @@ export function acquireNote(
         scope,
         versionId,
         {
-          read: (signal) =>
-            readNote(
-              request,
-              scope.accountId,
-              { courseId: scope.courseId, lessonId: scope.lessonId },
-              signal,
-            ),
+          read: (signal) => readStudyText(request, scope, signal),
           write: (command, signal) =>
-            writeNote(request, scope.accountId, command, signal),
+            writeStudyText(request, scope, command, signal),
         },
         noteDrafts,
       ),

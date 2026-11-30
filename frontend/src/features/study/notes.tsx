@@ -4,7 +4,14 @@ import { useAuth } from "../auth/context.js";
 import { acquireNote, downloadText, exportNotes } from "./note-registry.js";
 import type { NoteCoordinator } from "./note-coordinator.js";
 import styles from "./study.module.css";
-type Props = { courseId: string; versionId: string; lessonId: string };
+type Props = {
+  courseId: string;
+  versionId: string;
+  lessonId: string;
+  kind?: "note" | "reflection" | "evidence";
+  itemId?: string;
+  label?: string;
+};
 export function LessonNotes(props: Props) {
   const auth = useAuth();
   const location = useLocation();
@@ -14,13 +21,18 @@ export function LessonNotes(props: Props) {
         <Link
           to={`/login?returnTo=${encodeURIComponent(location.pathname + location.search + location.hash)}`}
         >
-          Sign in to keep private lesson notes
+          Sign in to keep private{" "}
+          {props.kind === "reflection"
+            ? "reflection answers"
+            : props.kind === "evidence"
+              ? "evidence"
+              : "lesson notes"}
         </Link>
       </p>
     );
   return (
     <SignedInNote
-      key={`${auth.state.account.userId}:${props.courseId}:${props.versionId}:${props.lessonId}`}
+      key={`${auth.state.account.userId}:${props.courseId}:${props.versionId}:${props.lessonId}:${props.kind ?? "note"}:${props.itemId ?? ""}`}
       {...props}
       accountId={auth.state.account.userId}
     />
@@ -31,6 +43,9 @@ function SignedInNote({
   courseId,
   lessonId,
   versionId,
+  kind = "note",
+  itemId,
+  label,
 }: Props & { accountId: string }) {
   const { request } = useAuth();
   const [coordinator, setCoordinator] = useState<NoteCoordinator | null>(null);
@@ -41,18 +56,31 @@ function SignedInNote({
         accountId,
         courseId,
         lessonId,
-        kind: "note",
+        kind,
+        ...(itemId ? { itemId } : {}),
       },
       versionId,
       request,
     );
     setCoordinator(entry.coordinator);
     return entry.release;
-  }, [accountId, courseId, lessonId, versionId, request]);
+  }, [accountId, courseId, lessonId, versionId, kind, itemId, request]);
   if (!coordinator) return <p role="status">Loading notes…</p>;
-  return <NoteEditor coordinator={coordinator} />;
+  return <NoteEditor coordinator={coordinator} {...(label ? { label } : {})} />;
 }
-export function NoteEditor({ coordinator }: { coordinator: NoteCoordinator }) {
+export function NoteEditor({
+  coordinator,
+  label = "Your notes",
+}: {
+  coordinator: NoteCoordinator;
+  label?: string;
+}) {
+  const title =
+    coordinator.scope.kind === "reflection"
+      ? "Private reflection"
+      : coordinator.scope.kind === "evidence"
+        ? "Private lesson evidence"
+        : "Private lesson notes";
   const state = useSyncExternalStore(
     coordinator.subscribe,
     coordinator.getSnapshot,
@@ -74,10 +102,10 @@ export function NoteEditor({ coordinator }: { coordinator: NoteCoordinator }) {
   }, [state.retryAt]);
   const unavailable = ["loading", "unavailable"].includes(state.phase);
   return (
-    <section className={styles.panel} aria-label="Private lesson notes">
-      <h2>Private lesson notes</h2>
+    <section className={styles.panel} aria-label={title}>
+      <h2>{title}</h2>
       <label>
-        Your notes
+        {label}
         <textarea
           rows={8}
           value={state.text}
@@ -159,9 +187,9 @@ export function NoteEditor({ coordinator }: { coordinator: NoteCoordinator }) {
         </div>
       )}
       <p className={styles.help}>
-        Only you can read these notes. Unsaved drafts may remain in this browser
-        for recovery; browser storage is not encrypted. Avoid leaving drafts on
-        a shared device.
+        Only you can read this saved work. Unsaved drafts may remain in this
+        browser for recovery; browser storage is not encrypted. Avoid leaving
+        drafts on a shared device.
       </p>
     </section>
   );

@@ -1,5 +1,8 @@
 import { SetChecklistCommandSchema } from "../../shared/contracts/checklist-answers.js";
-import { ProgressReadQuerySchema } from "../../shared/contracts/progress-read.js";
+import {
+  ProgressReadQuerySchema,
+  ReflectionReadQuerySchema,
+} from "../../shared/contracts/progress-read.js";
 import type { ProgressReadAccess } from "./progress-read-access.js";
 import type { DownloadAccess } from "./download-access.js";
 import {
@@ -75,10 +78,16 @@ export function createHandler(
       "/api/v1/content/archive": "archive",
     };
     const downloadKind = downloadRoutes[path];
+    const isReflectionRead = path === "/api/v1/lessons/reflection";
+    const isEvidenceRead = path === "/api/v1/lessons/evidence";
     const isNoteRead = path === "/api/v1/lessons/notes";
     const isChecklistRead = path === "/api/v1/lessons/checklists";
     const isProgressRead =
-      path === "/api/v1/lessons/progress" || isChecklistRead || isNoteRead;
+      path === "/api/v1/lessons/progress" ||
+      isChecklistRead ||
+      isNoteRead ||
+      isReflectionRead ||
+      isEvidenceRead;
     const isLessonMutation = [
       "/api/v1/lessons/checklist",
       "/api/v1/lessons/start",
@@ -222,20 +231,32 @@ export function createHandler(
       const deadline = AbortSignal.timeout(config.requestTimeoutMs);
       if (isProgressRead) {
         const params = new URL(request.url!, "http://local").searchParams;
-        const query = ProgressReadQuerySchema.safeParse(
-          Object.fromEntries(params),
-        );
+        const query = (
+          isReflectionRead ? ReflectionReadQuerySchema : ProgressReadQuerySchema
+        ).safeParse(Object.fromEntries(params));
         if (
           !query.success ||
-          [...params].length !== 2 ||
+          [...params].length !== (isReflectionRead ? 3 : 2) ||
           request.url!.length > 2048
         ) {
           fail(400, "INVALID_INPUT", "Invalid progress query");
           return;
         }
-        const result = await progressReadAccess?.[
-          isNoteRead ? "notes" : isChecklistRead ? "checklists" : "read"
-        ](bearer, query.data, deadline);
+        const result = isReflectionRead
+          ? await progressReadAccess?.reflection(
+              bearer,
+              ReflectionReadQuerySchema.parse(query.data),
+              deadline,
+            )
+          : await progressReadAccess?.[
+              isEvidenceRead
+                ? "evidence"
+                : isNoteRead
+                  ? "notes"
+                  : isChecklistRead
+                    ? "checklists"
+                    : "read"
+            ](bearer, query.data, deadline);
         if (result?.kind === "success") json(response, 200, result.data);
         else if (result?.kind === "unauthenticated")
           fail(401, "UNAUTHENTICATED", "Sign in required");

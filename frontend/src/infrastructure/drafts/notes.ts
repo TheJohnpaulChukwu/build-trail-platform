@@ -1,3 +1,4 @@
+import { SaveReflectionCommandSchema } from "../../../../shared/contracts/lesson-reflections.js";
 import { z } from "zod";
 import {
   SaveNoteCommandSchema,
@@ -7,13 +8,19 @@ import {
   RevisionSchema,
   UuidSchema,
 } from "../../../../shared/contracts/common.js";
-export const DraftScopeSchema = z.strictObject({
-  environment: z.string().min(1),
-  accountId: UuidSchema,
-  courseId: UuidSchema,
-  lessonId: UuidSchema,
-  kind: z.literal("note"),
-});
+export const DraftScopeSchema = z
+  .strictObject({
+    environment: z.string().min(1),
+    accountId: UuidSchema,
+    courseId: UuidSchema,
+    lessonId: UuidSchema,
+    kind: z.enum(["note", "reflection", "evidence"]),
+    itemId: UuidSchema.optional(),
+  })
+  .refine(
+    (s) => (s.kind === "reflection" ? !!s.itemId : s.itemId === undefined),
+    "Invalid study field scope",
+  );
 export type DraftScope = z.infer<typeof DraftScopeSchema>;
 export const NoteDraftSchema = z
   .strictObject({
@@ -23,14 +30,19 @@ export const NoteDraftSchema = z
     revision: RevisionSchema,
     generation: z.number().int().nonnegative().safe(),
     text: TextBodySchema,
-    pending: SaveNoteCommandSchema.nullable(),
+    pending: z
+      .union([SaveNoteCommandSchema, SaveReflectionCommandSchema])
+      .nullable(),
     updatedAt: z.number().finite(),
   })
   .refine(
     (d) =>
       !d.pending ||
       (d.pending.courseId === d.scope.courseId &&
-        d.pending.lessonId === d.scope.lessonId),
+        d.pending.lessonId === d.scope.lessonId &&
+        ("itemId" in d.pending
+          ? d.pending.itemId === d.scope.itemId
+          : d.scope.itemId === undefined)),
     "Draft command scope mismatch",
   );
 export type NoteDraft = z.infer<typeof NoteDraftSchema>;
@@ -47,6 +59,7 @@ export function draftKey(scope: DraftScope) {
     scope.courseId,
     scope.lessonId,
     scope.kind,
+    ...(scope.itemId ? [scope.itemId] : []),
   ]);
 }
 function open(): Promise<IDBDatabase> {
