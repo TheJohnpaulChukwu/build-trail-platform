@@ -485,3 +485,7 @@ A plain Python static file server on loopback port 5175 served `dist/docs/client
 - Browser verified that buildtrail.vercel.app already serves another application. Final name remains an owner choice; production template now explicitly uses a placeholder. No resource created or deployment performed.
 
 - Owner selected buildtrail-jworks.vercel.app. Updated the production origin and application OAuth callback; browser returned DEPLOYMENT_NOT_FOUND, which is not proof of reservation. No hosted changes or deployment.
+
+## Approved hosted setup checkpoint
+
+Owner approved configuring and deploying the single Hobby site at buildtrail-jworks.vercel.app while watching. Created and named the Vercel project, assigned that address to Production, and saved the existing Supabase project Site URL and exact /auth/callback allowlist. Verified saved values in both dashboards. Real Google/GitHub providers remain disabled. No deployment, hosted SQL migration, content upload, paid change, push or merge yet. Opened official Vercel CLI device authorization for owner action. Existing local verification results remain unchanged; these dashboard settings do not constitute live OAuth or deployment acceptance.

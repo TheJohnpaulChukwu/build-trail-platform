@@ -1,6 +1,6 @@
 # First online study release
 
-Status: preparation, not deployment approval or production readiness. No hosted resources have been created or modified by this work. User confirmed personal/non-commercial use, course/starter distribution rights, and that the existing Supabase project is for BuildTrail. User requires course imports without rebuilding the app. The separate release worktree started at `500c2d9` and was updated to merged lesson/progress commit `b7d0056`.
+Status: owner approved the single-site destination and configuration; hosted setup is in progress, not production readiness. Vercel Hobby project `buildtrail-jworks` has been created under `jay-works1` (project ID `prj_ieQBe8xSuJTAvK8Vl4VoaK3MyHgM`), and `buildtrail-jworks.vercel.app` is assigned to Production. No deployment exists yet. Supabase Site URL and the exact `/auth/callback` redirect have been saved. User confirmed personal/non-commercial use, course/starter distribution rights, and that the existing Supabase project is for BuildTrail. User requires course imports without rebuilding the app. The separate release worktree started at `500c2d9` and was updated to merged lesson/progress commit `b7d0056`.
 
 ## Single hosted environment — owner-approved simplification
 
@@ -11,7 +11,7 @@ The owner chose one live environment for this personal project. No permanent sta
 | Web/API         | Vercel JayWorks (`jay-works1`), project `buildtrail-jworks` | Hobby; Node 24; one API function; Portland `pdx1`; 60s ceiling; 10s upstream deadline |
 | Data/Auth/files | Supabase JWorks, existing project `smkwzdegawcqaenxytcq`    | Free; existing us-west-2; private `course-assets` bucket                              |
 
-The owner selected `https://buildtrail-jworks.vercel.app`. A browser check returned `DEPLOYMENT_NOT_FOUND`; this shows no serving deployment, not a reservation or guarantee of availability. Confirm the domain assignment in Vercel before publication. The earlier requested `buildtrail.vercel.app` serves another application. The production template now uses the chosen origin; its release commit still must be set before packaging. No domain purchase, paid upgrade, Git integration or automatic deployment is authorized. Final deployment approval remains required.
+The owner selected `https://buildtrail-jworks.vercel.app`. A browser check returned `DEPLOYMENT_NOT_FOUND`; this shows no serving deployment, not a reservation or guarantee of availability. Confirm the domain assignment in Vercel before publication. The earlier requested `buildtrail.vercel.app` serves another application. The production template now uses the chosen origin; its release commit still must be set before packaging. No domain purchase, paid upgrade, Git integration or automatic deployment is authorized. The owner subsequently explicitly approved this destination and configuration for deployment.
 
 The dashboard inspection showed JayWorks Hobby with no Vercel projects. JWorks Free showed one project in us-west-2, database 27/500 MB, egress 0/5 GB, users 0/50,000 and files 0/1 GB. A later successful dashboard inspection showed the project healthy in us-west-2, no recorded migrations or backups, and no Storage buckets. OAuth/provider secret settings have not been inspected. No second project is planned.
 
@@ -84,4 +84,8 @@ The owner subsequently directed this chat to reuse the other chat's existing loc
 
 For future parallel local work, `BUILDTRAIL_SUPABASE_WORKDIR` selects an explicit isolated configuration directory. SQL helpers derive the container name from that same config instead of assuming `supabase_db_build-trail-platform`. Copy current migrations/tests into that workdir, choose a unique project ID and unused loopback ports, and inspect bindings before testing. This option does not imply that a second full stack was successfully tested here. The real Storage integration test remains opt-in (`TEST_STORAGE_ENABLED=1`) and unrun because the existing baseline disables Storage; do not enable it or restart shared services merely to make a test pass.
 
-Pending owner choices: final available application domain and deployment approval; backup operator/location/scheduler/key recovery; support contact; test accounts/devices. No push, PR or merge is authorized for this release branch.
+Pending owner inputs: CLI authorization and provider credential entry; backup operator/location/scheduler/key recovery; support contact; test accounts/devices. No push, PR or merge is authorized for this release branch.
+
+### Hosted setup checkpoint
+
+Vercel project and domain assignment are verified in the dashboard. The automatically created `project-5nqbc.vercel.app` alias also remains assigned to the same project; it is not a second environment. No Git integration, paid option, deployment, hosted migration or course upload has been performed. Supabase Google and GitHub providers are both disabled pending their real client configuration. Official Vercel CLI 68.0.0 device authorization has been opened for the owner; credentials must remain in the local CLI credential store, never repository files or logs.
