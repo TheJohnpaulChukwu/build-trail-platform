@@ -537,3 +537,11 @@ Published the approved privacy notice at https://buildtrail-jworks.vercel.app/pr
 Owner authorized committing, pushing and opening the release PR. Refreshed origin/main; no incoming commits beyond the already integrated lesson/progress base. Added the live privacy-page screenshot for review. Full verification covered release backend/storage code before the later privacy-only change; the latter passed all 77 frontend tests, typecheck, targeted lint, production build and browser checks. Hosted recovery, large ZIP streaming, broader accessibility/provider-denial checks and Google brand verification remain unfinished; do not treat merging this PR as passing those gates. After merge, check the integrated main build against the production release, then smoke-test public reading/download, both OAuth providers and saved progress before deploying any newer artifact. No original checkout services or databases changed.
 
 Owner subsequently confirmed the database password issue has been handled. It is no longer listed as an outstanding owner action; no replacement credential was read or independently retested in this checkpoint.
+
+## CI/CD implementation plan documented
+
+Recorded the owner-requested plan in docs/runbooks/ci-cd-plan.md and linked it from the roadmap/release runbook. Defines same-commit verification/build/migrate/deploy/smoke ordering, independent guarded course publication, shared production serialization, protected credentials, failure recovery and concrete acceptance checks. No workflow, hosted setting, secret or deployment changed; automation remains unimplemented and disabled pending a follow-up PR and activation review. Documentation links and formatting checked.
+
+## CI/CD plan PR and development handoff
+
+Confirmed release PR #29 merged at bf762c7. Started chore/ci-cd-plan in the isolated release worktree from current origin/main and carried forward the documentation-only plan. Added a copy-ready development-chat handoff covering live configuration, merged code, tested behavior, remaining gates and integration requirements. No automatic message sent to another chat; no deployment or production configuration changed. Documentation formatting, relative links and diff checks verified before push.

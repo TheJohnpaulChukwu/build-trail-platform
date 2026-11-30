@@ -43,6 +43,10 @@ The existing source course and starter are available. Convert/package them into 
 
 Estimate content conversion and QA separately from platform work. Lesson volume affects validation, import and performance within supported limits; new content types or custom demonstrations are separate capability work. Do not promise a date from lesson count or an unmeasured weeks-long estimate. The delivery estimate must cover importer, reader, saved-work UI, deployment and verification, plus a clearly separated content-preparation estimate.
 
+## Deployment automation follow-up
+
+The [CI/CD implementation plan](runbooks/ci-cd-plan.md) defines tested-main deployment to the existing single production environment, ordered database migrations and independent course publication. Existing CI runs tests; automatic production deployment is not yet implemented or enabled. Implement after release PR #29, with recovery prerequisites and owner review before activation.
+
 ## Longer-term goals
 
 **Documentation site (owner-approved):** A separate Fumadocs module now connects six repository guides and supports local preview/static builds. Browser-based static search, desktop/mobile smoke checks and a dedicated static-build/search/link CI job are implemented. It is not the learner app framework. See [decision 0019](decisions/0019-documentation-site.md).
