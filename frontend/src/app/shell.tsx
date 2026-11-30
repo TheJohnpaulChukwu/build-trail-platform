@@ -1,3 +1,4 @@
+import { AccountControl } from "../features/auth/account-control.js";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { applyTheme, readTheme, saveTheme } from "./appearance.js";
@@ -36,6 +37,7 @@ export function Shell() {
             <NavLink to="/design-preview">Design preview</NavLink>
           )}
         </nav>
+        <AccountControl />
         <button
           className={styles.theme}
           type="button"
