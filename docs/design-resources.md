@@ -1,0 +1,42 @@
+# Design and frontend resources
+
+Reviewed 2026-11-29 at the owner's request. This is a curated inventory, not a new design decision or a requirement to adopt every tool. Reviewed the site's main sections and relevant detailed guides; not every translated page, article or individual template. Codex Design is an independent third-party publisher, not OpenAI.
+
+## Available now
+
+| Resource                                                                                                                           | BuildTrail use                                                                                                                                                  | Status                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [React Best Practices](https://github.com/openai/plugins/tree/main/plugins/build-web-apps/skills/react-best-practices)             | Avoid fetch waterfalls, excess bundle weight and unnecessary rendering. Apply React/Vite guidance; retain TanStack Query.                                       | Installed in the user's Codex skills directory earlier.                                                                                 |
+| [Frontend Testing Debugging](https://github.com/openai/plugins/tree/main/plugins/build-web-apps/skills/frontend-testing-debugging) | Verify actual page content, runtime logs, interactions and desktop/mobile rendering.                                                                            | Installed as a standalone skill. Use current browser-tool instructions over older API examples; never bypass a browser security denial. |
+| [pretty-ui](https://github.com/ummydev/pretty-ui)                                                                                  | For visual design work, compare real-content directions, preserve the current stack and record the chosen system. Includes comparison and static-check scripts. | Installed as a standalone skill with its bundled references and scripts. Used for the completed canvas design comparison.               |
+
+These are user-local agent tools, not npm dependencies or shipped application code. Installation does not establish tool correctness or complete an application audit. Static design heuristics cannot establish accessibility or good visual design.
+
+## Useful references without installation
+
+- [Design systems](https://codexdesign.io/design-systems): 30 systems listed, including light/dark tokens, typography and layout guidance. Paper and Swiss are possible future reading/layout references, not chosen replacements. The site says these systems are free to use. Preserve attribution/licensing when importing source assets.
+- [DESIGN.md guidance](https://codexdesign.io/guides/design-md): record one agreed visual system and reference it from repository instructions. Existing decision 0017 and theme CSS remain the current sources; avoid introducing a conflicting second specification.
+- [AI design tells](https://codexdesign.io/guides/ai-ui-design-tells): useful review prompts for repeated panels, filler copy and weak hierarchy. Do not treat stylistic preferences as universal prohibitions.
+- [Prompt library](https://codexdesign.io/prompts): useful examples for briefs, states and comparing alternatives. Adapt to a lesson reader instead of copying marketing-page flows.
+- [Free tools](https://codexdesign.io/tools): contrast checks, image palette extraction, DESIGN.md generation, palette/OKLCH conversion, favicon generation and PNG/JPG/WebP/SVG conversion. Site describes these as browser-local tools; this review did not independently audit their network behavior. Existing contrast tests and local asset tooling remain useful.
+- [Templates](https://codexdesign.io/templates): listed as MIT-licensed, including HTML/Tailwind and React/shadcn examples for dashboards, commerce and mobile apps. Useful for later settings/admin references; no listed template is a direct replacement for our course reader. Inspect each repository's license before copying.
+
+## Save for later
+
+| Resource                                                                           | When it helps                                                                                     | Decision                                                                                                  |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [Codex Design canvas](https://codexdesign.io/)                                     | Comparing HTML screens/images and adjusting visual properties side by side.                       | Installed and enabled (0.2.2); used the free canvas to select A refined.                                  |
+| [Canvas pricing](https://codexdesign.io/pricing)                                   | One canvas project is listed as free, unlimited projects as USD 5/month; model usage is separate. | No subscription or paid service authorized. Recheck prices before adoption.                               |
+| [Product Design Audit](https://codexdesign.io/skills/product-design-audit)         | Evidence-based review of a complete study flow.                                                   | Consider when the reader and saved work are connected; plugin/browser routing dependencies need checking. |
+| [Design QA](https://codexdesign.io/skills/product-design-qa)                       | Compare an implemented page with an accepted mockup.                                              | Optional later audit; A refined is now the accepted working direction.                                    |
+| [Impeccable](https://github.com/pbakaus/impeccable)                                | Focused layout/type/polish commands and automated design checks.                                  | Alternative to pretty-ui, not an additional default. Its engine/hooks require separate evaluation.        |
+| [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)           | Searchable styles, font pairings and design-system guidance.                                      | Alternative for future visual-system exploration; no need to install overlapping design guidance now.     |
+| [Taste Skill comparison](https://codexdesign.io/guides/anti-ai-slop-design-skills) | Comparing competing approaches to design generation.                                              | Marketing-oriented workflows are lower priority than the study app.                                       |
+| Figma / Canva                                                                      | Collaboration around source designs or external visual assets.                                    | Existing capability only when needed; no additional accounts or integrations required now.                |
+| Fumadocs                                                                           | Separate future documentation site.                                                               | Reserved in roadmap; not the learner interface.                                                           |
+
+## Outside the current scope
+
+Native SwiftUI/Expo skills, game HUDs, live dashboards, unrelated templates and model-comparison articles do not advance the immediate reader. Existing image generation, Sites, skill creation/installation and browser tools already cover several directory entries. No need to install duplicates or replace the backend/framework.
+
+The working CodeCrafters/Designed to Scale-inspired baseline remains in place. The owner deferred further visual polish to focus on study functionality. Next implementation step remains reading APIs. The owner subsequently authorized commit, push and PR creation for the design foundation; no deployment.
