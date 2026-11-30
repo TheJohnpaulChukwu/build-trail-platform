@@ -43,6 +43,7 @@ export function Courses() {
   const courses = query.data?.pages.flatMap((page) => page.courses) ?? [];
   return (
     <section className={styles.library}>
+      <title>Courses · BuildTrail</title>
       <p className={styles.label}>YOUR LEARNING SPACE</p>
       <h1>Courses</h1>
       <p>Choose a course and explore what you’ll build.</p>
@@ -91,6 +92,7 @@ export function CourseNavigation() {
   )
     return (
       <section className={styles.library}>
+        <title>Invalid course link · BuildTrail</title>
         <h1>Invalid course link.</h1>
         <Link to="/courses">Back to courses</Link>
       </section>
@@ -155,11 +157,13 @@ function CoursePage({
   const ready =
     !!course.data &&
     !!outline.data &&
-    (!lessonSlug || !!knownLesson) &&
+    (!lessonSlug || (!!knownLesson && !!alias.data)) &&
     (!referenceSlug || !!reference.data);
   useEffect(() => {
-    if (ready && !location.hash)
+    if (ready && !location.hash) {
       heading.current?.focus({ preventScroll: true });
+      heading.current?.scrollIntoView?.({ block: "start" });
+    }
   }, [ready, location.pathname, location.search, location.hash]);
   if (course.isError)
     return (
@@ -221,8 +225,13 @@ function CoursePage({
   const previous = lessons[index - 1];
   const next = lessons[index + 1];
   const retained = pin !== course.data.edition.versionId;
+  const pageTitle = referenceSlug
+    ? (reference.data?.title ?? "Reference")
+    : (knownLesson?.title ??
+      (retained ? "Course outline" : course.data.edition.title));
   return (
     <>
+      <title>{`${pageTitle} · BuildTrail`}</title>
       <div className={styles.navigationToggle}>
         <button
           aria-expanded={showOutline}
@@ -305,10 +314,7 @@ function CoursePage({
                 : "COURSE OVERVIEW"}
           </p>
           <h1 ref={heading} tabIndex={-1}>
-            {referenceSlug
-              ? (reference.data?.title ?? "Reference")
-              : (knownLesson?.title ??
-                (retained ? "Course outline" : course.data.edition.title))}
+            {pageTitle}
           </h1>
           {referenceSlug ? (
             reference.isError ? (
@@ -316,6 +322,7 @@ function CoursePage({
             ) : reference.data ? (
               <ReferenceDocument
                 key={`${pin}:${reference.data.referenceId}`}
+                title={reference.data.title}
                 blocks={reference.data.ast.blocks}
                 context={{
                   courseSlug: course.data.slug,

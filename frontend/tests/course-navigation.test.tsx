@@ -332,3 +332,42 @@ it("loads a reference through its pinned direct route", async () => {
   await screen.findByRole("heading", { name: "Setup guide" });
   await screen.findByText("Real reference content");
 });
+it("opens the next lesson at its heading and updates the browser title", async () => {
+  const scroll = vi.fn();
+  const original = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = scroll;
+  try {
+    setup(
+      `/courses/rate-limiter/lessons/first?version=${versionId}`,
+      (value, input) => {
+        if (!input.includes("/lesson?")) return value;
+        const selected =
+          outline.lessons[input.includes("slug=second") ? 1 : 0]!;
+        return {
+          ...selected,
+          courseId,
+          versionId,
+          ast: { schemaVersion: 1, blocks: [] },
+          sections: [],
+          items: [],
+          teaching: [],
+        };
+      },
+    );
+    await screen.findByLabelText("Reading view");
+    expect(document.title).toBe("First lesson · BuildTrail");
+    scroll.mockClear();
+    fireEvent.click(screen.getByRole("link", { name: /Next lesson/ }));
+    const heading = await screen.findByRole("heading", {
+      name: "Second lesson",
+      level: 1,
+    });
+    await vi.waitFor(() =>
+      expect(document.title).toBe("Second lesson · BuildTrail"),
+    );
+    await vi.waitFor(() => expect(scroll.mock.contexts).toContain(heading));
+    expect(document.activeElement).toBe(heading);
+  } finally {
+    HTMLElement.prototype.scrollIntoView = original;
+  }
+});

@@ -34,4 +34,4 @@ Parsed invalid clock directives terminate with structured stderr and exit 2; mal
 
 ## Release boundary
 
-This is the owner's personal-study bundle. Original-file provenance does not grant redistribution rights. The starter reserves rights and records that distribution terms require owner confirmation before a public release; it does not claim an open-source licence. No third-party fixture files are redistributed. The reader, downloadable ZIP and hosted storage delivery are subsequent tasks.
+This is the owner's personal-study bundle. Original-file provenance does not grant redistribution rights. The starter reserves rights and records that distribution terms require owner confirmation before a public release; it does not claim an open-source licence. No third-party fixture files are redistributed. The local reader and starter downloads are implemented and verified. Hosted storage delivery remains a subsequent task.
