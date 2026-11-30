@@ -46,6 +46,8 @@ concurrency/migration evidence and review method. Separate local checks from CI.
 [Delivered scope, deferred work, deployment status and links to runnable guidance.]
 ```
 
+For visual/design changes, include relevant images in the PR description. Prefer screenshots of the implemented UI, including desktop/mobile or before/after views where useful. Label prototype/reference images explicitly; never present them as implementation or verification evidence. If browser capture is blocked, record the limitation.
+
 Scale detail to the change: a documentation-only PR may be brief, while a backend slice needs enough behavioral and verification detail to assess it. Keep the title and body aligned with the final diff. Omit conversational history and abandoned approaches unless they explain a remaining tradeoff. Updating a description does not authorize pushing, merging or deploying.
 
 ## Commit Message Style

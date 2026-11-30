@@ -24,7 +24,7 @@ The initial upload mechanism is a documented trusted command accepting the suppo
 The user requested small, separately reviewable steps. Work on one bounded step at a time; frontend setup does not include the design or study screens.
 
 1. **Frontend setup:** app framework, strict types, local server, routing, API connection and build/test configuration. Implemented in [decision 0015](decisions/0015-frontend-setup.md); verification recorded in BUILD_LOG.md. The user-approved folder separation is recorded in [decision 0016](decisions/0016-repository-modules.md).
-2. **Design foundation:** review the supplied Designed to Scale lesson reference, define theme/type/spacing, and show a real-content desktop/mobile visual slice.
+2. **Design foundation:** review the supplied Designed to Scale lesson reference, define theme/type/spacing, and show a real-content desktop/mobile visual slice. The owner accepted A refined as the working foundation in [decision 0017](decisions/0017-design-foundation.md); applied to React, with visual refinement deferred and the latest browser validation still pending.
 3. **Reading APIs:** course list, outline, lesson and reference reads using existing access/version rules.
 4. **Course navigation:** course selection, milestone outline, direct links and previous/next controls.
 5. **Lesson reader:** safe content rendering, code/copy, hints, references, stage/full reading and reading controls.
@@ -44,6 +44,10 @@ The existing source course and starter are available. Convert/package them into 
 Estimate content conversion and QA separately from platform work. Lesson volume affects validation, import and performance within supported limits; new content types or custom demonstrations are separate capability work. Do not promise a date from lesson count or an unmeasured weeks-long estimate. The delivery estimate must cover importer, reader, saved-work UI, deployment and verification, plus a clearly separated content-preparation estimate.
 
 ## Longer-term goals
+
+**Documentation option saved for later:** [Fumadocs](https://www.fumadocs.dev/docs) is reserved for a future documentation purpose at the user's request. It is not the selected theme or framework for the learner app; no installation or migration is authorized by this note.
+
+**Visual direction (2026-11-29):** The owner selected A refined: graphite/teal, clear sans-serif typography, 18px lesson text and prominent explanatory diagrams. Applied to the frontend as the working foundation; revisit polish later. Keep changes uncommitted until authorized. Reading APIs remain the next bounded feature task.
 
 | Area                              | Deferred deliverable                                                                                                                                                                                                  |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
