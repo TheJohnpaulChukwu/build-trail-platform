@@ -1,5 +1,7 @@
 # First online study release
 
+Deployment automation is planned separately in the [CI/CD implementation plan](ci-cd-plan.md). Current production releases are manual; merging to main does not deploy automatically.
+
 Status: owner approved the single-site destination and configuration; hosted setup is in progress, not production readiness. Vercel Hobby project `buildtrail-jworks` has been created under `jay-works1` (project ID `prj_ieQBe8xSuJTAvK8Vl4VoaK3MyHgM`), and `buildtrail-jworks.vercel.app` is assigned to Production. The initial production deployment now exists; see the live checkpoint below. Supabase Site URL and the exact `/auth/callback` redirect have been saved. User confirmed personal/non-commercial use, course/starter distribution rights, and that the existing Supabase project is for BuildTrail. User requires course imports without rebuilding the app. The separate release worktree started at `500c2d9` and was updated to merged lesson/progress commit `b7d0056`.
 
 ## Single hosted environment — owner-approved simplification
