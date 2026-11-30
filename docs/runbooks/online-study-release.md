@@ -94,7 +94,7 @@ Vercel project and domain assignment are verified in the dashboard. The automati
 
 The official CLI is authenticated and the release worktree is linked to the verified Vercel project. Production packaging succeeded with the real publishable Supabase key; no secret/admin key is included. Hosted database preflight found no application or migration tables. Supabase CLI dry-run then installation applied all 273 existing migrations; migration history was verified. Installed the reviewed issuer bootstrap and private course-assets bucket/policy; SQL verification reports 28 application tables, bucket public=false, and the exact approved issuer. Connections verified TLS using the official Supabase CA from the dashboard. No application source or canonical SQL changed.
 
-Database password rotation remains an unresolved security item because the owner previously pasted the password into chat; the owner explicitly directed continuation without rotation. Password entry is through an ignored local getpass helper, stored outside Git in an owner-only pgpass file. Never record its contents. Course import requires the separate Storage operator secret; real OAuth, hosted content/download acceptance and managed-provider recovery are still pending.
+The owner subsequently confirmed that the database password issue has been handled. That is an owner-reported resolution; the replacement credential was not inspected or retested in this checkpoint. Password entry is through an ignored local getpass helper, stored outside Git in an owner-only pgpass file. Never record its contents. Course import requires the separate Storage operator secret; real OAuth, hosted content/download acceptance and managed-provider recovery are still pending.
 
 ### Initial live deployment
 
