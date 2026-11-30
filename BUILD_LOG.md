@@ -505,3 +505,7 @@ Published rate-limiter-python v1.2.0 using the existing trusted importer and pri
 ## Real GitHub OAuth and progress verified
 
 Owner created GitHub OAuth client and entered client ID/secret directly in Supabase. Live browser sign-in reached GitHub consent requesting only user:email; owner authorized. Callback returned to the same lesson and hosted course-version pin, with authenticated account UI and saved In progress state. Completion and Needs review were saved and both survived a full reload; lesson was then reopened and review cleared to restore initial progress state. This verifies one real GitHub account and session persistence, not two-account isolation or the full denial/expiry matrix. Google OAuth project form prepared (BuildTrail / buildtrail-jworks-auth, no billing account); exact project creation approval pending. No secrets recorded in source.
+
+## Google project provisioning blocker
+
+Owner approved the exact OAuth-only Google project BuildTrail / buildtrail-jworks-auth with no billing. Submitted creation; Google notification explicitly rejected it because the account Terms of Service have not been accepted. Project creation is not confirmed and must not be reported successful. Owner handoff requested for terms acceptance; no free trial, card or billing setup authorized. Resume by checking existing projects before retrying to avoid duplicates.
