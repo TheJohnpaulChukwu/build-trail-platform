@@ -1,3 +1,8 @@
+import type { ContentAccess } from "./content-access.js";
+import {
+  parseContentQuery,
+  type ContentKind,
+} from "../../shared/contracts/content/read.js";
 import {
   SetLessonStatusCommandSchema,
   SetReviewFlagCommandSchema,
@@ -37,6 +42,7 @@ export function createHandler(
   accountAccess: AccountAccess,
   logger: CompletionLogger = stdoutLogger,
   lessonAccess?: LessonAccess,
+  contentAccess?: ContentAccess,
 ): NodeHandler {
   return async (
     request: IncomingMessage,
@@ -45,13 +51,24 @@ export function createHandler(
     const requestId = randomUUID();
     const started = performance.now();
     const path = (request.url ?? "").split("?")[0] ?? "";
+    const contentRoutes: Record<string, ContentKind> = {
+      "/api/v1/content/courses": "courses",
+      "/api/v1/content/course": "course",
+      "/api/v1/content/outline": "outline",
+      "/api/v1/content/lesson": "lesson",
+      "/api/v1/content/reference": "reference",
+    };
+    const contentKind = contentRoutes[path];
     const isLessonMutation = [
       "/api/v1/lessons/start",
       "/api/v1/lessons/status",
       "/api/v1/lessons/review",
     ].includes(path);
     const safePath =
-      path === "/api/v1/health" || path === "/api/v1/me" || isLessonMutation
+      path === "/api/v1/health" ||
+      path === "/api/v1/me" ||
+      isLessonMutation ||
+      contentKind
         ? path
         : "[unmatched]";
     const safeMethod = [
@@ -92,7 +109,8 @@ export function createHandler(
       if (
         path !== "/api/v1/health" &&
         path !== "/api/v1/me" &&
-        !isLessonMutation
+        !isLessonMutation &&
+        !contentKind
       ) {
         fail(404, "NOT_FOUND", "Not found");
         return;
@@ -105,6 +123,32 @@ export function createHandler(
       }
       if (path === "/api/v1/health") {
         json(response, 200, { status: "ok", release: config.release });
+        return;
+      }
+      if (contentKind) {
+        let query;
+        try {
+          if ((request.url?.length ?? 0) > 2048) throw new Error("Long query");
+          query = parseContentQuery(
+            contentKind,
+            new URL(request.url!, "http://local").searchParams,
+          );
+        } catch {
+          fail(400, "INVALID_INPUT", "Invalid content query");
+          return;
+        }
+        if (!contentAccess) {
+          fail(503, "RETRYABLE_FAILURE", "Service temporarily unavailable");
+          return;
+        }
+        const result = await contentAccess.read(
+          query,
+          AbortSignal.timeout(config.requestTimeoutMs),
+        );
+        if (result.kind === "success") json(response, 200, result.data);
+        else if (result.kind === "not-found")
+          fail(404, "NOT_FOUND", "Not found");
+        else fail(503, "RETRYABLE_FAILURE", "Service temporarily unavailable");
         return;
       }
       const authorization = request.headers.authorization;

@@ -28,3 +28,7 @@ This audit maps the frozen data/API specification section 6 to the implemented b
 ## Study-first selection
 
 Use the merged workspace read in the saved-work UI. Add one-lesson private state and the minimum course lookup/pinned outline/lesson reads with stages 2–3. Do not require a general catalogue, all search endpoints, a multi-course dashboard or an archived-work browser before first study use. Basic selection of imported courses and generic course/version lookup are required; they must not hardcode one course. Keep all existing privacy, version pinning, exact revision and unavailable-versus-absent requirements. The [roadmap](roadmap.md) is the current delivery order.
+
+## Reader API slice (2026-11-29)
+
+[Decision 0018](decisions/0018-public-reading-apis.md) implements basic paginated course selection, course alias lookup, pinned outline, aliased lesson and reference HTTP reads with shared AST validation. Slice 3's basic selection/lookup and slice 4's outline/lesson/reference boundary are now available; broader catalogue search, search index parts, asset delivery and teaching-manifest metadata projection remain later work. This does not complete private lesson state, My Learning or archived-work reads.
