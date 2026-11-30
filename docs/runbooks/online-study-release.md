@@ -1,0 +1,87 @@
+# First online study release
+
+Status: preparation, not deployment approval or production readiness. No hosted resources have been created or modified by this work. User confirmed personal/non-commercial use, course/starter distribution rights, and that the existing Supabase project is for BuildTrail. User requires course imports without rebuilding the app. The separate release worktree started at `500c2d9` and was updated to merged lesson/progress commit `b7d0056`.
+
+## Proposed destinations — require owner approval
+
+| Purpose                        | Destination                                                                  | Configuration                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Production web/API             | Vercel JayWorks (`jay-works1`), proposed project `buildtrail-study-jayworks` | Hobby; Node 24; one API function; Portland `pdx1`; 60s ceiling; 10s upstream deadline |
+| Production data/Auth/files     | Supabase JWorks, existing project `smkwzdegawcqaenxytcq`                     | Free; existing us-west-2; private `course-assets` bucket                              |
+| Stable staging web/API         | Same Vercel account, proposed `buildtrail-study-staging-jayworks`            | Separate project; same runtime/region; application environment `staging`              |
+| Stable staging data/Auth/files | Proposed new Supabase `buildtrail-staging`                                   | Free only, us-west-2; synthetic accounts/data; separate OAuth clients                 |
+
+Proposed canonical origins are `https://buildtrail-study-jayworks.vercel.app` and `https://buildtrail-study-staging-jayworks.vercel.app`. These names have **not** been reserved or proven available. Stop and revise the destination sheet if either is unavailable; never silently choose another origin. No domain purchase, paid upgrade, Git integration or automatic deployment is authorized. If the account cannot create the staging project for free, stop rather than use production as a destructive test target.
+
+The dashboard inspection showed JayWorks Hobby with no Vercel projects. JWorks Free showed one project in us-west-2, database 27/500 MB, egress 0/5 GB, users 0/50,000 and files 0/1 GB. A later project-detail navigation failed with a Supabase permissions-fetch/network error; no detailed database/provider settings were inspected. Actual remaining free-project entitlement still must be confirmed at creation.
+
+## Free-tier budget checked 2026-11-29
+
+| Service                             | Published allowance/restriction                                                                                                                                        | Release consequence                                                                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel Hobby                        | Personal/non-commercial; 100 GB fast transfer, 10 GB origin transfer, 1 million CDN requests and function invocations, 4 CPU-hours and 360 GB-hours provisioned memory | Suitable for an initial personal pilot, with quota checks; exhaustion can stop availability rather than authorize payment              |
+| Supabase Free                       | Two active free projects; 500 MB database/project; 1 GB file storage; 50,000 MAU; 5 GB egress plus 5 GB cached egress                                                  | Use separate staging and production only within verified account entitlement; preserve headroom for retained editions and learner work |
+| Supabase Free availability/recovery | Low-activity projects can pause after seven days; off-site exports recommended                                                                                         | No always-on promise or included reliable recovery claim; choose backup ownership/destination/schedule                                 |
+| Vercel Node functions               | 250 MB uncompressed function size; 4.5 MB buffered response limit; streaming responses exempt                                                                          | Bundle one small API; enable response streaming and test a >4.5 MB starter ZIP on actual staging before approval to release            |
+
+Official sources: [Vercel Hobby](https://vercel.com/docs/plans/hobby), [function limits](https://vercel.com/docs/functions/limitations), [regions](https://vercel.com/docs/regions), [Supabase pricing](https://supabase.com/pricing), [pausing](https://supabase.com/docs/guides/platform/free-project-pausing), [backups](https://supabase.com/docs/guides/platform/backups). Dashboard figures are observations, not forecasts. Review usage at 70%, investigate at 80%; set alerts where available after approval. No analytics/session replay is added.
+
+## Application package and environment
+
+The current source layout, not obsolete frozen paths, governs deployment: `frontend/` builds to `dist/web`; backend runtime is `backend/src/runtime.ts`; HTTP entries live under `backend/api`. `npm run build:hosting -- hosting.json` builds the web/API and emits Vercel Build Output API v3 under ignored `.vercel/output`. One bundled Node function retains all handler routes, including unknown-API JSON 404s; API routing comes before static lookup and SPA deep-link fallback. Assets use immutable caching, HTML revalidates, application API responses retain no-store. Security headers include CSP, nosniff, frame denial and no-referrer. Inline styles remain allowed for the existing UI; inline scripts are not allowed.
+
+The build command does not upload, link a Vercel project, provision or deploy. Use `hosting/*.example.json` only as reviewed templates. Set the exact commit in `release`, and replace the staging project URL after its approved creation. Browser build inputs are only `VITE_PUBLIC_SUPABASE_URL` and `VITE_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The latter must be an anon/publishable key, never an admin secret. Supply these in a protected operator environment before building. Manifest/project URLs must match the browser build.
+
+The function configuration carries only public configuration: `APP_ENV`, `APP_ORIGIN`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `RELEASE`, `REQUEST_TIMEOUT_MS=10000`, `BUILDTRAIL_ASSETS_BUCKET=course-assets`. Never put OAuth secrets, database passwords or service-role/secret keys into Vercel runtime or Vite environment. Those belong solely in provider settings or trusted importer/backup tooling. Dynamic branch previews must not inherit production credentials or gain wildcard OAuth callbacks.
+
+After explicit approval, link only the intended Vercel project and inspect `.vercel/project.json` locally before any prebuilt upload. Deploy the reviewed artifact to the stable staging project first (Vercel's production environment for that separate project, but BuildTrail `APP_ENV=staging`). Production needs separate approval after staging evidence. The official [Build Output primitives](https://vercel.com/docs/build-output-api/primitives) and [routing configuration](https://vercel.com/docs/build-output-api/configuration) define the generated artifact. Local packaging is not proof of Vercel execution or streaming behavior.
+
+## Database and files
+
+Apply the existing canonical/assembled migrations unchanged, verify issuer configuration before enabling signup, and install the reviewed private Storage bucket/policy. Ordinary requests keep public project credentials plus the verified caller token where needed. Never use an administrative key to bypass runtime access checks.
+
+The trusted importer continues to validate supported directory bundles, preserve stable identities/edition pins, and publish through its existing transaction. Hosted mode uploads immutable files and verifies them before the database publication becomes visible. Upload failures must roll back database publication; orphan objects may remain and must not be deleted merely because a request timed out. Identical import replay verifies retained files. The operator retains the local immutable mirror and original accepted bundles for recovery. The private bucket's reads must match existing course asset readability; no anonymous/authenticated upload, overwrite or delete policy is added. API downloads retain size/hash validation and private/no-store response semantics. Course imports therefore require no app rebuild.
+
+Before launch prove new import, identical retry, changed-content rejection, stale-active rejection, upload failure rollback, old-edition access, withdrawal denial, cross-course/path denial, corrupt/missing bytes and starter ZIP integrity using actual Storage. Existing local filesystem tests cannot substitute for this evidence. Image delivery beyond currently implemented reader features remains separately scoped.
+
+## OAuth configuration
+
+Production Supabase URL: `https://smkwzdegawcqaenxytcq.supabase.co`.
+
+Production Google **Authorized redirect URI** and GitHub OAuth app **Authorization callback URL**, both exactly:
+
+```text
+https://smkwzdegawcqaenxytcq.supabase.co/auth/v1/callback
+```
+
+After the proposed application domain is reserved and approved, production Supabase **Site URL** is `https://buildtrail-study-jayworks.vercel.app`; its exact **Redirect URLs** entry is:
+
+```text
+https://buildtrail-study-jayworks.vercel.app/auth/callback
+```
+
+Use that application origin for Google's authorized JavaScript origin where required by the selected web-client setup, and the GitHub OAuth app homepage. The provider callback above is not the application callback. Do not enter the application's `/auth/callback` as Google's/GitHub's Supabase callback.
+
+Staging application redirect is provisionally `https://buildtrail-study-staging-jayworks.vercel.app/auth/callback`. Its provider callback must be copied from the **new staging project's actual Auth configuration** after creation; the project reference does not exist yet and must not be invented. Use separate Google/GitHub apps/credentials for staging and production. No wildcard preview URLs. Owner enters client secrets directly into provider/Supabase secret fields; stop screen capture and avoid DOM reads while secret values are visible.
+
+Configure trusted issuer `https://smkwzdegawcqaenxytcq.supabase.co/auth/v1` for production before signup, and the corresponding staging issuer for staging. `scripts/hosting/configure-auth.sql` prepares the guarded operator transaction: reject an existing different issuer, insert the singleton only if absent, and provision existing Auth users in the same transaction. Pass the exact public issuer as psql variable `issuer`; use protected connection configuration, never a password-bearing command line. This hosted bootstrap has not yet been exercised against an approved hosted project. Do not run the local configuration command against hosted targets or match existing accounts by email. Ownership is explicitly assigned to a verified application UUID; first signup is never owner automatically.
+
+Test both providers separately: successful sign-in, return to pinned lesson, reload/session restore, cancellation, denied/expired callback, sign-out and account isolation. Then test actual lesson start, completion/reopening and independent review flags across reloads. Real provider acceptance remains blocked until approved destinations, provider clients/secrets and test accounts exist. See [Google setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), [GitHub setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-github), and [redirect allowlists](https://supabase.com/docs/guides/auth/redirect-urls).
+
+## Recovery and release gates
+
+Use [backup/restore](backup-restore.md). The disposable standalone PostgreSQL rehearsal is evidence only for the tested logical database/local-mirror procedure. Managed Auth identity recovery, private Storage upload/download recovery and a dependable encrypted off-provider schedule remain mandatory separate gates. No real learner data should be admitted before those gates pass. Owner must choose backup destination, scheduler, retention and recoverable key custody; daily with 7 daily/4 weekly points is a proposal, not a running service.
+
+Staging acceptance must cover fresh migrations, ordinary/RLS access denials, both real OAuth providers, all available reader/download/study journeys, mobile/keyboard/zoom and automated accessibility, large streamed ZIPs, and full database-plus-Storage recovery. Record unavailable text editors/preferences/resume features honestly rather than claiming the complete roadmap is shipped. Support/privacy contact and real-device/screen-reader checks remain owner inputs where unavailable.
+
+For application rollback, redeploy the prior reviewed artifact only if its schema remains compatible. Preserve current data and files. Course rollback is a separate reviewed active-version operation; existing learners retain their edition. Neither operation authorizes destructive restore of live production. Before any future migration/import take a verified recovery point and retain referenced old editions.
+
+## Coordination and integration
+
+The other chat's lesson/progress work merged as PR #28 (`b7d0056`) and is now included in this release branch. Re-run full verification and browser study journeys on the final combined commit; earlier `500c2d9` checks are baseline only. Keep the new private query account isolation and uncertain-save retry semantics. Do not change its original checkout or services.
+
+The owner subsequently directed this chat to reuse the other chat's existing local database after its work merged. Normal verification now uses that running stack without a reset or restart. Restore/corruption rehearsals use disposable standalone containers with no host ports. The attempt to start a second full Supabase stack was stopped: Podman secret-file copying failed, and no speculative wrapper fix was retained.
+
+For future parallel local work, `BUILDTRAIL_SUPABASE_WORKDIR` selects an explicit isolated configuration directory. SQL helpers derive the container name from that same config instead of assuming `supabase_db_build-trail-platform`. Copy current migrations/tests into that workdir, choose a unique project ID and unused loopback ports, and inspect bindings before testing. This option does not imply that a second full stack was successfully tested here. The real Storage integration test remains opt-in (`TEST_STORAGE_ENABLED=1`) and unrun because the existing baseline disables Storage; do not enable it or restart shared services merely to make a test pass.
+
+Pending owner choices: exact destinations/domain names and region approval; backup operator/location/scheduler/key recovery; support contact; test accounts/devices. No push, PR or merge is authorized for this release branch.

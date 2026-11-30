@@ -8,7 +8,13 @@ import {
   validateIdentityHistory,
 } from "../../../shared/contracts/content/manifest.js";
 import { hash, validateCourseDirectory } from "./bundle.js";
+/** A trusted remote store must create immutable objects and verify persisted bytes. */
+export interface ImportAssetStore {
+  write(path: string, bytes: Buffer, mediaType: string): Promise<void>;
+  verify(path: string, bytes: number, sha256: string): Promise<void>;
+}
 export interface ImportOptions {
+  assetStore?: ImportAssetStore;
   directory: string;
   databaseUrl: string;
   assetsDirectory: string;
@@ -21,8 +27,9 @@ export interface ImportResult {
 }
 
 /** Trusted operator command. Database publication is atomic; immutable local files
- * are written first. A failed/ambiguous commit may leave unreferenced files, never
- * a public version pointing at partially written files. Never delete on timeout. */
+ * and optional remote objects are written and verified first. A failed/ambiguous
+ * commit may leave unreferenced files, never a public version pointing at partially
+ * written files. Never delete on timeout. */
 export async function importCourse(
   options: ImportOptions,
 ): Promise<ImportResult> {
@@ -67,8 +74,9 @@ export async function importCourse(
       const files = await client.query<{
         storage_path: string;
         sha256: string;
+        bytes: number;
       }>(
-        "select storage_path, sha256 from public.asset_versions where version_id=$1",
+        "select storage_path, sha256, bytes from public.asset_versions where version_id=$1",
         [version.id],
       );
       for (const file of files.rows) {
@@ -80,6 +88,11 @@ export async function importCourse(
           throw new Error(
             "Stored asset hash mismatch; restore the accepted files before retrying",
           );
+        await options.assetStore?.verify(
+          file.storage_path,
+          file.bytes,
+          file.sha256,
+        );
       }
       await client.query("commit");
       return {
@@ -290,6 +303,7 @@ export async function importCourse(
       const destination = join(options.assetsDirectory, storagePath);
       await mkdir(dirname(destination), { recursive: true });
       await writeFile(destination, asset.bytes, { flag: "wx", mode: 0o600 });
+      await options.assetStore?.write(storagePath, asset.bytes, asset.mime);
       await client.query(
         "insert into public.asset_versions(version_id,course_id,asset_id,storage_path,media_type,bytes,sha256,purpose) values($1,$2,$3,$4,$5,$6,$7,$8)",
         [

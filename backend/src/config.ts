@@ -40,6 +40,7 @@ function exactOrigin(value: string, local: boolean): boolean {
 }
 const schema = z.object({
   APP_ENV: environmentSchema,
+  BUILDTRAIL_ASSETS_BUCKET: z.literal("course-assets").optional(),
   BUILDTRAIL_ASSETS_DIRECTORY: z.string().min(1).max(4096).optional(),
   SUPABASE_URL: z.string(),
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1).max(4096).refine(publicKey),
@@ -53,6 +54,7 @@ const schema = z.object({
 });
 export type ServerConfig = Readonly<{
   assetsDirectory?: string;
+  assetsBucket?: "course-assets";
   environment: z.infer<typeof environmentSchema>;
   supabaseUrl: string;
   supabasePublishableKey: string;
@@ -66,14 +68,19 @@ export function loadServerConfig(env: NodeJS.ProcessEnv): ServerConfig {
   const value = result.data;
   const local = value.APP_ENV === "local" || value.APP_ENV === "test";
   if (
+    (value.BUILDTRAIL_ASSETS_BUCKET !== undefined &&
+      value.BUILDTRAIL_ASSETS_DIRECTORY !== undefined) ||
     !exactOrigin(value.APP_ORIGIN, local) ||
     !exactOrigin(value.SUPABASE_URL, local)
   )
     throw new Error("Invalid server configuration");
   return Object.freeze({
+    ...(value.BUILDTRAIL_ASSETS_BUCKET
+      ? { assetsBucket: value.BUILDTRAIL_ASSETS_BUCKET }
+      : {}),
     ...(value.BUILDTRAIL_ASSETS_DIRECTORY
       ? { assetsDirectory: value.BUILDTRAIL_ASSETS_DIRECTORY }
-      : local
+      : local && !value.BUILDTRAIL_ASSETS_BUCKET
         ? { assetsDirectory: ".local/course-assets" }
         : {}),
     environment: value.APP_ENV,

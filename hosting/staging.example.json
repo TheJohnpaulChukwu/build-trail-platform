@@ -1,0 +1,7 @@
+{
+  "environment": "staging",
+  "appOrigin": "https://buildtrail-study-staging-jayworks.vercel.app",
+  "supabaseUrl": "https://replace-with-staging-project.supabase.co",
+  "region": "pdx1",
+  "release": "replace-with-reviewed-commit"
+}

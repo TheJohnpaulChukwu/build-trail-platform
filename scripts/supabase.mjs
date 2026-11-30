@@ -1,6 +1,24 @@
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+export function localWorkdir() {
+  return process.env.BUILDTRAIL_SUPABASE_WORKDIR
+    ? resolve(process.env.BUILDTRAIL_SUPABASE_WORKDIR)
+    : fileURLToPath(new URL("../database", import.meta.url));
+}
+/** Derive SQL container identity from the same trusted configuration as the CLI. */
+export function localDatabaseContainer(workdir = localWorkdir()) {
+  const config = readFileSync(
+    resolve(workdir, "supabase/config.jsonc"),
+    "utf8",
+  );
+  const matches = [...config.matchAll(/"project_id"\s*:\s*"([^"]+)"/g)];
+  const id = matches[0]?.[1];
+  if (matches.length !== 1 || !id || !/^[a-zA-Z0-9_-]{1,64}$/.test(id))
+    throw new Error("Invalid local Supabase project identity");
+  return `supabase_db_${id}`;
+}
 export function localEnvironment() {
   const env = { ...process.env };
   const socket = `/run/user/${process.getuid?.()}/podman/podman.sock`;
@@ -30,11 +48,7 @@ export function localEnvironment() {
 export function cli(args, options = {}) {
   return spawnSync(
     fileURLToPath(new URL("../node_modules/.bin/supabase", import.meta.url)),
-    [
-      "--workdir",
-      fileURLToPath(new URL("../database", import.meta.url)),
-      ...args,
-    ],
+    ["--workdir", localWorkdir(), ...args],
     { env: localEnvironment(), encoding: "utf8", ...options },
   );
 }

@@ -25,12 +25,15 @@ export async function sql(input: string): Promise<string> {
       throw new Error("Fixture SQL requires a local container socket");
   if (process.env.DOCKER_CONTEXT && process.env.DOCKER_CONTEXT !== "default")
     throw new Error("Fixture SQL requires the default local container context");
+  const container = process.env.TEST_DATABASE_CONTAINER;
+  if (!container || !/^supabase_db_[A-Za-z0-9_-]{1,64}$/.test(container))
+    throw new Error("Use the integration runner to select the local database");
   const command = exec(
     engine,
     [
       "exec",
       "-i",
-      "supabase_db_build-trail-platform",
+      container,
       "psql",
       "-X",
       "-q",

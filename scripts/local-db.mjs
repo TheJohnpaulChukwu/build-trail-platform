@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { cli, localEnvironment } from "./supabase.mjs";
+import { cli, localEnvironment, localDatabaseContainer } from "./supabase.mjs";
 export function query(sql) {
   const status = cli(["status", "-o", "json"]);
   if (status.status !== 0) throw new Error("Local Supabase must be running");
@@ -16,7 +16,7 @@ export function query(sql) {
     [
       "exec",
       "-i",
-      "supabase_db_build-trail-platform",
+      localDatabaseContainer(),
       "psql",
       "-X",
       "-q",

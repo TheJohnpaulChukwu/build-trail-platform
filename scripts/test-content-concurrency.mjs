@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import { cli, localEnvironment } from "./supabase.mjs";
+import { cli, localEnvironment, localDatabaseContainer } from "./supabase.mjs";
 
 // Synthetic fixtures only. Never invoke this concurrently with resets/other DB suites.
 const status = cli(["status", "-o", "json"]);
@@ -29,7 +29,7 @@ function session(suffix) {
       "-i",
       "-e",
       `PGAPPNAME=${name}`,
-      "supabase_db_build-trail-platform",
+      localDatabaseContainer(),
       "psql",
       "-X",
       "-q",
