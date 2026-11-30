@@ -390,3 +390,48 @@ it("keeps diagrams with their authored sections when switching reading stages", 
     }).success,
   ).toBe(false);
 });
+
+it("loads authored demos only in their section and validates preset bindings", async () => {
+  const demo = { id: "token-bucket", sectionId: id, preset: "unit" };
+  const interactive = LessonSchema.parse({
+    ...lesson,
+    teaching: lesson.teaching.map((t) => ({
+      ...t,
+      demos: t.sectionId === id ? [demo] : [],
+    })),
+  });
+  render(
+    <MemoryRouter>
+      <LessonDocument lesson={interactive} context={context} />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByRole("button", { name: "Step" })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Reading view"), {
+    target: { value: "build" },
+  });
+  expect(screen.queryByRole("button", { name: "Step" })).toBeNull();
+  for (const invalid of [
+    { ...demo, preset: "execute-code" },
+    { ...demo, sectionId: other },
+    { ...demo, script: "alert(1)" },
+  ]) {
+    expect(
+      LessonSchema.safeParse({
+        ...interactive,
+        teaching: interactive.teaching.map((t) => ({
+          ...t,
+          demos: t.sectionId === id ? [invalid] : [],
+        })),
+      }).success,
+    ).toBe(false);
+  }
+  expect(
+    LessonSchema.safeParse({
+      ...interactive,
+      teaching: interactive.teaching.map((t) => ({
+        ...t,
+        demos: t.sectionId === id ? [demo, demo] : [],
+      })),
+    }).success,
+  ).toBe(false);
+});

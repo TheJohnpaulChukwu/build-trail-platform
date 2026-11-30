@@ -1,0 +1,100 @@
+.demo {
+  margin-block: 2rem;
+  padding-block: 1.5rem;
+  border-block: 1px solid var(--border);
+}
+.demo h3 {
+  font-size: 1.4rem;
+}
+.demo p {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.demo label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+.demo select,
+.demo input,
+.demo button {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  padding: 0.6rem;
+  min-height: 44px;
+  max-width: 100%;
+}
+.demo input,
+.demo select {
+  width: 100%;
+  min-width: 0;
+}
+.demo button {
+  cursor: pointer;
+}
+.demo button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.demo fieldset {
+  min-width: 0;
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 1rem;
+}
+.controls {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.diagram {
+  border-left: 3px solid var(--accent);
+  padding: 1rem;
+  background: var(--surface-muted);
+}
+.track {
+  height: 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.table {
+  overflow: auto;
+  max-width: 100%;
+  font-size: 0.875rem;
+}
+.table table {
+  min-width: 34rem;
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  padding: 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.table caption {
+  text-align: left;
+  padding-block: 0.5rem;
+}
+.table tr[data-selected="true"] {
+  background: var(--surface-muted);
+}
+.table button[aria-pressed="true"] {
+  border-color: var(--accent-text);
+  outline: 1px solid var(--accent-text);
+}

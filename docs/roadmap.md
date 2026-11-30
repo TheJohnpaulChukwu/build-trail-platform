@@ -31,7 +31,7 @@ The user requested small, separately reviewable steps. Work on one bounded step 
 6. **Starter downloads:** implemented edition-pinned individual files, a ZIP preserving folders, course overview controls and authored asset links. Local integrity/access/browser checks are recorded in BUILD_LOG.md; hosted persistent storage remains stage 4.
 7. **Study checkpoint:** local reading validated across all 30 lessons, 11 references, 94 internal links and 11 starter downloads. Fixed next-lesson scroll/focus, browser titles and duplicate reference titles. Desktop/mobile, keyboard and real API outage/retry checks recorded in BUILD_LOG.md; formal screen-reader, real-device and browser-zoom audits remain release checks.
 8. **Diagrams:** implemented reusable process flows, scenario comparisons and state traces across all 30 rate-limiter lessons, with mobile layouts and text/data alternatives. Course edition 1.1.1 preserves existing lesson IDs and bodies. Interactive simulations are the next slice.
-9. **One interactive example:** token bucket with step/reset controls and tested state transitions.
+9. **One interactive example:** implemented a lazy-loaded token-bucket demonstration in lessons 11–12: Step/Reset, unit/weighted presets, custom requests/time, exact bounded arithmetic and selectable history. Verification recorded in BUILD_LOG.md. Next main platform task: login and saved work.
 10. **Login and saved work:** connect existing progress, checklist, notes, reflection, evidence, preference and resume APIs with reliable saving and recovery.
 11. **Online use:** hosting, OAuth, persistent files and backup verification under the free-tier target; deployment needs explicit authorization.
 

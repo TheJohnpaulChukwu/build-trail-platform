@@ -1,3 +1,4 @@
+import { LessonDemos } from "../demos/lesson-demos.js";
 import { LessonVisual } from "./visuals.js";
 import { createElement, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -357,6 +358,7 @@ export function LessonDocument({
                   "Hint"}
               </summary>
               <ContentBlocks blocks={blocks.slice(1)} context={context} />
+              <LessonDemos demos={teaching.demos} />
               {teaching.visuals.map((visual) => (
                 <LessonVisual key={visual.id} visual={visual} />
               ))}
@@ -365,6 +367,7 @@ export function LessonDocument({
         return (
           <section key={section.id}>
             <ContentBlocks blocks={blocks} context={context} />
+            {teaching && <LessonDemos demos={teaching.demos} />}
             {teaching?.visuals.map((visual) => (
               <LessonVisual key={visual.id} visual={visual} />
             ))}

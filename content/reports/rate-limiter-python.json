@@ -12973,7 +12973,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "35f036b58f30a4e0af0c29949f5556eae342e5a6e5ff6440d70de2e637ae5642"
+      "sha256": "bb8ff0c20315721a065a1f496ac997ce32a70ebc62de4f2ac4bcdefb78237dd7"
     },
     {
       "path": "references/algorithm-comparison.md",
@@ -13256,6 +13256,24 @@
         "visualId": "40ecc99b-95bb-5218-88a2-17fe9ecbcbf9",
         "sourceSectionId": "9c9414f7-7e32-4877-9c9a-708d75ca41ae",
         "rendererId": "process-flow"
+      }
+    ]
+  },
+  "demoAdditions": {
+    "version": "1.2.0",
+    "scope": "Shipped token-bucket teaching presets bound to original worked examples; source bodies and diagrams unchanged.",
+    "bindings": [
+      {
+        "lessonId": "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "id": "token-bucket",
+        "sectionId": "580e9149-0b9d-4722-840b-77b61501d4e0",
+        "preset": "unit"
+      },
+      {
+        "lessonId": "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "id": "token-bucket",
+        "sectionId": "c58210e5-1a01-47cb-b003-6dd496dfcbd8",
+        "preset": "weighted"
       }
     ]
   }
