@@ -156,3 +156,53 @@ it("keeps private state hidden when sign-out fails and supports retry", async ()
   fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
   await screen.findByText("guest");
 });
+
+it("binds private requests to the verified account and aborts stale responses", async () => {
+  let privateInit: RequestInit | undefined;
+  let finish: (value: Response) => void = () => {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === "/api/v1/me") return new Response(JSON.stringify(account));
+      privateInit = init;
+      return new Promise<Response>((resolve) => {
+        finish = resolve;
+      });
+    }),
+  );
+  const f = fixture();
+  let invoke: ReturnType<typeof useAuth>["request"] = async () => {
+    throw Error("Not mounted");
+  };
+  function RequestProbe() {
+    const auth = useAuth();
+    invoke = auth.request;
+    return <p>{auth.state.kind}</p>;
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AuthProvider port={f.port}>
+        <RequestProbe />
+      </AuthProvider>
+    </QueryClientProvider>,
+  );
+  f.emit("session-token");
+  await screen.findByText("authenticated");
+  await expect(
+    invoke("other-account", "/api/v1/lessons/progress"),
+  ).rejects.toThrow();
+  await expect(invoke(account.userId, "https://other.test")).rejects.toThrow();
+  const pending = invoke(account.userId, "/api/v1/lessons/progress");
+  const rejected = expect(pending).rejects.toThrow();
+  await waitFor(() => expect(privateInit).toBeDefined());
+  expect(privateInit).toMatchObject({
+    credentials: "omit",
+    cache: "no-store",
+    headers: { Authorization: "Bearer session-token" },
+  });
+  f.emit(null);
+  await screen.findByText("guest");
+  expect(privateInit?.signal?.aborted).toBe(true);
+  finish(new Response("{}"));
+  await rejected;
+});

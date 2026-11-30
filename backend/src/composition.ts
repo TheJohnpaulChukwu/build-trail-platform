@@ -1,3 +1,4 @@
+import { createProgressReadAccess } from "./adapters/supabase/progress-read-access.js";
 import { createDownloadAccess } from "./adapters/supabase/download-access.js";
 import { createSupabaseContentAccess } from "./adapters/supabase/content-access.js";
 import { createSupabaseAccountAccess } from "./adapters/supabase/account-access.js";
@@ -22,5 +23,6 @@ export function createApplicationHandler(
     createSupabaseLessonAccess(config, fetcher),
     createSupabaseContentAccess(config, fetcher),
     createDownloadAccess(config, fetcher),
+    createProgressReadAccess(config, fetcher),
   );
 }
