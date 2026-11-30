@@ -12973,7 +12973,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "9e04b17615de09ec9866cd02cd2862a6e5979b9da8d4f72e4669aa59fb054d78"
+      "sha256": "35f036b58f30a4e0af0c29949f5556eae342e5a6e5ff6440d70de2e637ae5642"
     },
     {
       "path": "references/algorithm-comparison.md",
@@ -13072,5 +13072,191 @@
     "duplicateBlocks": 458,
     "outputFiles": 53,
     "outputBytes": 334522
+  },
+  "visualAdditions": {
+    "version": "1.1.1",
+    "scope": "Thirty authored explanatory diagrams derived from each lesson, added without changing lesson bodies, stable learning IDs, starter files or provenance. Prior evidence ledgers retained. Static illustrations, not executed learner code or performance measurements.",
+    "lessons": [
+      {
+        "lessonId": "ed9e29e7-7b4f-4340-bde6-3344317ca51d",
+        "visualId": "25bf289e-ce3b-5947-bdd3-7ca6d3286635",
+        "sourceSectionId": "80242c1c-74c4-4b8b-9fc0-f41c2c733eb0",
+        "rendererId": "state-trace"
+      },
+      {
+        "lessonId": "ecc7eb1a-05f8-42e2-a1e4-709d851ccb92",
+        "visualId": "90de59f3-d4fc-5333-ab38-6e83d71213aa",
+        "sourceSectionId": "f9353d06-7013-4841-9073-f0d4568909f8",
+        "rendererId": "comparison"
+      },
+      {
+        "lessonId": "82b9deb9-b72b-4786-afcb-374c7d50e1b4",
+        "visualId": "48025d30-0328-55e9-a5b2-afe5072c68fe",
+        "sourceSectionId": "0bdd2134-0683-47c8-ab3e-f51a88418712",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "7849d9c3-8a87-428f-a27b-4069eb741707",
+        "visualId": "f98bc28a-d23f-52b3-8940-9209265ab716",
+        "sourceSectionId": "05857bb1-691c-4f07-9b4b-fba09784bb97",
+        "rendererId": "state-trace"
+      },
+      {
+        "lessonId": "48527339-c4c4-4e46-87d1-98651ca1dd97",
+        "visualId": "47ea5bf8-29eb-5d18-8c5f-567d2e7eb492",
+        "sourceSectionId": "800d695a-d06c-42e4-9e6b-f32ce91dc9ef",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "0ee72f7e-71e5-4a0d-b7a5-51f2053baa90",
+        "visualId": "530c6553-3c79-57ca-8b6a-501bee2f954d",
+        "sourceSectionId": "fb7602ee-9b96-4de7-9142-f84587700913",
+        "rendererId": "comparison"
+      },
+      {
+        "lessonId": "2bad5c7b-0258-4265-b1c7-fc50b1e7a3eb",
+        "visualId": "be431620-56d2-5701-ac87-7e00d8578208",
+        "sourceSectionId": "45b6a0b6-8453-4660-a823-8509b115008c",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "c930468f-6a06-4494-b545-86b7a78bc465",
+        "visualId": "c89902c9-60ce-51e3-9e50-23dcd551f23c",
+        "sourceSectionId": "08d128eb-994d-4a12-850f-deaeeec310ca",
+        "rendererId": "comparison"
+      },
+      {
+        "lessonId": "63dbc90c-e24a-4b70-95d0-691235bea6ff",
+        "visualId": "6c3bd03e-04e3-537c-8523-4e5955966ff8",
+        "sourceSectionId": "7f566473-1a7d-4e32-9635-c94897f92c92",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "9f7f54d0-a4b2-4dbd-b315-f86c2aa42a39",
+        "visualId": "e38e6ed9-5565-58ca-bf6a-6070d4af9f60",
+        "sourceSectionId": "1e0dc17d-8256-4f03-b971-99a7cc7f3263",
+        "rendererId": "state-trace"
+      },
+      {
+        "lessonId": "ddbb9b7f-05a7-42c1-b2f0-788b96f3053d",
+        "visualId": "e87199aa-bbf8-5e53-9984-b408d6dfd3a7",
+        "sourceSectionId": "580e9149-0b9d-4722-840b-77b61501d4e0",
+        "rendererId": "state-trace"
+      },
+      {
+        "lessonId": "d20c9034-9e24-442c-8043-8fcd6e6bb738",
+        "visualId": "d6342e47-2c53-5507-8f4d-7801d5f704a4",
+        "sourceSectionId": "c58210e5-1a01-47cb-b003-6dd496dfcbd8",
+        "rendererId": "state-trace"
+      },
+      {
+        "lessonId": "dd7a9252-1e7c-46ad-9f3a-38ee0163d77c",
+        "visualId": "720cc0e2-7687-5f2d-bd13-961b42ba9974",
+        "sourceSectionId": "6ea729be-e531-4415-aad1-50c3e56d0ca0",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "cb9f76b7-8b4d-4692-b7c0-5981a55b942e",
+        "visualId": "efb4decf-956a-550b-9d53-953acf149da4",
+        "sourceSectionId": "8b57daed-f5c3-4f6a-b3fd-1704de2e35b6",
+        "rendererId": "comparison"
+      },
+      {
+        "lessonId": "09e8e556-f76d-404c-b088-9cc9c2504584",
+        "visualId": "d543e1b9-9c8f-5b8a-8f5f-e98dfb7d7d41",
+        "sourceSectionId": "8e77f278-6346-422a-ba97-7da1715d0d56",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "9ddfb969-0637-43fb-a4cd-e4dbe25f670c",
+        "visualId": "88658564-89ee-545a-859c-ed6ac04ef624",
+        "sourceSectionId": "6e3f17b1-a274-4e01-8ffa-081e9327310a",
+        "rendererId": "comparison"
+      },
+      {
+        "lessonId": "cdee5174-f8fe-4460-b269-82b4301ededf",
+        "visualId": "11dae412-927d-5e46-bf2f-8cfd42688047",
+        "sourceSectionId": "ca80ba85-6119-419e-896c-e953d068faeb",
+        "rendererId": "state-trace"
+      },
+      {
+        "lessonId": "7fc2db86-8069-4afa-b2c4-db9cffd27f16",
+        "visualId": "8d66df24-a02b-54e8-a397-d6783582e0a0",
+        "sourceSectionId": "cdb47f13-bab5-4fa0-bea1-000c68759239",
+        "rendererId": "comparison"
+      },
+      {
+        "lessonId": "578c1f38-f654-4dc4-a3eb-bc7129b99761",
+        "visualId": "e0944bf8-df41-5227-9f29-2cddceea3e52",
+        "sourceSectionId": "06a3be74-a9f4-47af-aab8-9e171de8edd0",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "de919603-d01e-4178-929f-202b61060e43",
+        "visualId": "4b4c8c3c-f1dd-5101-967a-831714b4a02c",
+        "sourceSectionId": "d2234fa7-b44d-4e18-8cb8-1b2b8ea33b0a",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "17f0dd83-1024-48df-8681-92e6309609ad",
+        "visualId": "ae37b4a7-1776-5ee9-b2ab-04bbba566bb6",
+        "sourceSectionId": "42f4ba32-cb96-48b0-8bed-13373ba2a2b2",
+        "rendererId": "comparison"
+      },
+      {
+        "lessonId": "9d2da8b5-12ce-4365-8268-1fe988362a52",
+        "visualId": "7ebe595d-66b7-5734-aaa8-5d373f187e3a",
+        "sourceSectionId": "218ad16a-3e64-47ab-9032-ca77b49b9054",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "43e3e0c6-c4e3-40d4-a9f7-f5f1794d0f19",
+        "visualId": "9a329de6-3109-54b4-aa28-3b7d2da601d7",
+        "sourceSectionId": "b705d2ab-43b4-4777-a9c6-d461f24cbdd2",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "b6d13369-1ee2-436e-8a18-2f95ee4570e9",
+        "visualId": "bf4cff1a-341a-59b5-b7e6-a88d1bbf3685",
+        "sourceSectionId": "6791764c-6b73-4c0b-bf3b-3e80cb0526dc",
+        "rendererId": "comparison"
+      },
+      {
+        "lessonId": "263c0598-3ae2-4f6c-a434-add1b2540d35",
+        "visualId": "f3c2ca4a-1985-5972-a28b-76b7367f361d",
+        "sourceSectionId": "91b2a0d0-5403-488a-825c-7cb02d527443",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "48ed44de-2ae5-43e2-860c-5e47f2bd9756",
+        "visualId": "b385c6ca-60bc-5c5c-80e1-779d36a4f4fd",
+        "sourceSectionId": "0ae6ecc1-aa0b-4785-b174-542fd244bef3",
+        "rendererId": "comparison"
+      },
+      {
+        "lessonId": "f856619c-5357-4d41-9205-dec994e517a4",
+        "visualId": "fed232e0-a90f-5902-9f82-b6358e221b98",
+        "sourceSectionId": "b40f5de8-c4b4-44bb-a16f-fe2f90b0bb92",
+        "rendererId": "process-flow"
+      },
+      {
+        "lessonId": "150013c2-2449-4b19-95f4-7324b6635c47",
+        "visualId": "90e44885-db30-54da-8a32-f68aebe9bb35",
+        "sourceSectionId": "382fde1b-2180-4b9d-8c17-0534ea9487af",
+        "rendererId": "state-trace"
+      },
+      {
+        "lessonId": "48d3b25b-d772-4304-ba5e-5a798c19ef7e",
+        "visualId": "17110e01-3162-58a8-9973-c67545b2b973",
+        "sourceSectionId": "7fd8cc56-0ae3-4df4-8041-08deef7f4574",
+        "rendererId": "comparison"
+      },
+      {
+        "lessonId": "7becff09-4c07-4975-9668-b3263b3ae762",
+        "visualId": "40ecc99b-95bb-5218-88a2-17fe9ecbcbf9",
+        "sourceSectionId": "9c9414f7-7e32-4877-9c9a-708d75ca41ae",
+        "rendererId": "process-flow"
+      }
+    ]
   }
 }

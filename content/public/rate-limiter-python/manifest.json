@@ -20,7 +20,7 @@
       "Redis in milestone 4"
     ]
   },
-  "version": "1.0.0",
+  "version": "1.1.1",
   "milestones": [
     {
       "id": "ce82f3f7-c5ac-4370-bf66-5b1651f551ca",
@@ -232,6 +232,69 @@
               ]
             ]
           }
+        },
+        {
+          "id": "25bf289e-ce3b-5947-bdd3-7ca6d3286635",
+          "rendererId": "state-trace",
+          "sectionId": "80242c1c-74c4-4b8b-9fc0-f41c2c733eb0",
+          "sourceExample": "Trace",
+          "caption": "Five admissions fill the counter; rejection leaves it unchanged.",
+          "alternative": "Request 1: 0 → 1 requests counted; allow. Compare before incrementing. Request 2: 1 → 2 requests counted; allow. Compare before incrementing. Request 3: 2 → 3 requests counted; allow. Compare before incrementing. Request 4: 3 → 4 requests counted; allow. Compare before incrementing. Request 5: 4 → 5 requests counted; allow. Compare before incrementing. Request 6: 5 → 5 requests counted; reject. The limit is reached; do not increment. Request 7: 5 → 5 requests counted; reject. No time reset exists in this first version.",
+          "data": {
+            "unit": "requests counted",
+            "maximum": 5,
+            "steps": [
+              {
+                "label": "Request 1",
+                "before": 0,
+                "after": 1,
+                "decision": "allow",
+                "note": "Compare before incrementing."
+              },
+              {
+                "label": "Request 2",
+                "before": 1,
+                "after": 2,
+                "decision": "allow",
+                "note": "Compare before incrementing."
+              },
+              {
+                "label": "Request 3",
+                "before": 2,
+                "after": 3,
+                "decision": "allow",
+                "note": "Compare before incrementing."
+              },
+              {
+                "label": "Request 4",
+                "before": 3,
+                "after": 4,
+                "decision": "allow",
+                "note": "Compare before incrementing."
+              },
+              {
+                "label": "Request 5",
+                "before": 4,
+                "after": 5,
+                "decision": "allow",
+                "note": "Compare before incrementing."
+              },
+              {
+                "label": "Request 6",
+                "before": 5,
+                "after": 5,
+                "decision": "reject",
+                "note": "The limit is reached; do not increment."
+              },
+              {
+                "label": "Request 7",
+                "before": 5,
+                "after": 5,
+                "decision": "reject",
+                "note": "No time reset exists in this first version."
+              }
+            ]
+          }
         }
       ]
     },
@@ -376,6 +439,44 @@
                 "Lesson 2 Give each client their own allowance",
                 "one test for an interleaved sequence and one for a previously unseen client after Alice exhausts her allowance."
               ]
+            ]
+          }
+        },
+        {
+          "id": "90de59f3-d4fc-5333-ab38-6e83d71213aa",
+          "rendererId": "comparison",
+          "sectionId": "f9353d06-7013-4841-9073-f0d4568909f8",
+          "sourceExample": "Build",
+          "caption": "Alice and Bob own separate counters.",
+          "alternative": "Alice: Alice’s count reaches 5. Alice remains at 5. Bob: Bob’s count is still 0. Bob reaches 1, independent of Alice.",
+          "data": {
+            "lanes": [
+              {
+                "label": "Alice",
+                "steps": [
+                  {
+                    "label": "Five accepted",
+                    "detail": "Alice’s count reaches 5."
+                  },
+                  {
+                    "label": "Sixth rejected",
+                    "detail": "Alice remains at 5."
+                  }
+                ]
+              },
+              {
+                "label": "Bob",
+                "steps": [
+                  {
+                    "label": "No requests yet",
+                    "detail": "Bob’s count is still 0."
+                  },
+                  {
+                    "label": "First accepted",
+                    "detail": "Bob reaches 1, independent of Alice."
+                  }
+                ]
+              }
             ]
           }
         }
@@ -525,6 +626,30 @@
               ]
             ]
           }
+        },
+        {
+          "id": "48025d30-0328-55e9-a5b2-afe5072c68fe",
+          "rendererId": "process-flow",
+          "sectionId": "0bdd2134-0683-47c8-ab3e-f51a88418712",
+          "sourceExample": "Build",
+          "caption": "Aligned windows change at 60, not sixty seconds after arrival.",
+          "alternative": "[0, 60): 0 and 59.999 both map to start 0. [60, 120): 60 and 119.999 both map to start 60. [120, 180): 120 maps to start 120. A first arrival at 47 still resets at 60.",
+          "data": {
+            "steps": [
+              {
+                "label": "[0, 60)",
+                "detail": "0 and 59.999 both map to start 0."
+              },
+              {
+                "label": "[60, 120)",
+                "detail": "60 and 119.999 both map to start 60."
+              },
+              {
+                "label": "[120, 180)",
+                "detail": "120 maps to start 120. A first arrival at 47 still resets at 60."
+              }
+            ]
+          }
         }
       ]
     },
@@ -671,6 +796,48 @@
                 "Lesson 4 Reset a fixed window correctly",
                 "the boundary call has remaining four; the next has remaining three."
               ]
+            ]
+          }
+        },
+        {
+          "id": "f98bc28a-d23f-52b3-8940-9209265ab716",
+          "rendererId": "state-trace",
+          "sectionId": "05857bb1-691c-4f07-9b4b-fba09784bb97",
+          "sourceExample": "Build",
+          "caption": "Renew the window before making the next decision.",
+          "alternative": "t=10, five calls: 0 → 5 requests counted; allow. Stored window starts at 0. t=59.999: 5 → 5 requests counted; reject. The aligned window has not changed. t=60: 0 → 1 requests counted; allow. Reset to 0 for the new window, then count the request. t=600: 0 → 1 requests counted; allow. Jump to the current window directly; no loop over empty windows.",
+          "data": {
+            "unit": "requests counted",
+            "maximum": 5,
+            "steps": [
+              {
+                "label": "t=10, five calls",
+                "before": 0,
+                "after": 5,
+                "decision": "allow",
+                "note": "Stored window starts at 0."
+              },
+              {
+                "label": "t=59.999",
+                "before": 5,
+                "after": 5,
+                "decision": "reject",
+                "note": "The aligned window has not changed."
+              },
+              {
+                "label": "t=60",
+                "before": 0,
+                "after": 1,
+                "decision": "allow",
+                "note": "Reset to 0 for the new window, then count the request."
+              },
+              {
+                "label": "t=600",
+                "before": 0,
+                "after": 1,
+                "decision": "allow",
+                "note": "Jump to the current window directly; no loop over empty windows."
+              }
             ]
           }
         }
@@ -822,6 +989,30 @@
               ]
             ]
           }
+        },
+        {
+          "id": "47ea5bf8-29eb-5d18-8c5f-567d2e7eb492",
+          "rendererId": "process-flow",
+          "sectionId": "800d695a-d06c-42e4-9e6b-f32ce91dc9ef",
+          "sourceExample": "Build",
+          "caption": "Keep fractional delay in the core; round up at HTTP delivery.",
+          "alternative": "At t=59.2: A full window ends at 60. Core delay: 0.8s: Calculate 60 − 59.2 without rounding state. Retry-After: 1: ceil(0.8) gives the client a safe whole-second delay. Other traffic can still use the quota.",
+          "data": {
+            "steps": [
+              {
+                "label": "At t=59.2",
+                "detail": "A full window ends at 60."
+              },
+              {
+                "label": "Core delay: 0.8s",
+                "detail": "Calculate 60 − 59.2 without rounding state."
+              },
+              {
+                "label": "Retry-After: 1",
+                "detail": "ceil(0.8) gives the client a safe whole-second delay. Other traffic can still use the quota."
+              }
+            ]
+          }
         }
       ]
     },
@@ -970,6 +1161,44 @@
                 "Lesson 6 Refactor without changing behaviour",
                 "instance-isolation tests and unchanged results for earlier traces."
               ]
+            ]
+          }
+        },
+        {
+          "id": "530c6553-3c79-57ca-8b6a-501bee2f954d",
+          "rendererId": "comparison",
+          "sectionId": "fb7602ee-9b96-4de7-9142-f84587700913",
+          "sourceExample": "Build",
+          "caption": "State belongs to an instance, then to a client key.",
+          "alternative": "Limiter instance A: Alice is exhausted in A. Bob remains independent inside A. Limiter instance B: A separate dictionary starts fresh. No dictionary is shared at class scope.",
+          "data": {
+            "lanes": [
+              {
+                "label": "Limiter instance A",
+                "steps": [
+                  {
+                    "label": "Alice → 5",
+                    "detail": "Alice is exhausted in A."
+                  },
+                  {
+                    "label": "Bob → 0",
+                    "detail": "Bob remains independent inside A."
+                  }
+                ]
+              },
+              {
+                "label": "Limiter instance B",
+                "steps": [
+                  {
+                    "label": "Alice → 0",
+                    "detail": "A separate dictionary starts fresh."
+                  },
+                  {
+                    "label": "Bob → 0",
+                    "detail": "No dictionary is shared at class scope."
+                  }
+                ]
+              }
             ]
           }
         }
@@ -1137,6 +1366,34 @@
               ]
             ]
           }
+        },
+        {
+          "id": "be431620-56d2-5701-ac87-7e00d8578208",
+          "rendererId": "process-flow",
+          "sectionId": "45b6a0b6-8453-4660-a823-8509b115008c",
+          "sourceExample": "Build",
+          "caption": "One input travels through parsing, policy and response formatting.",
+          "alternative": "JSONL fixture: Parse requests and simulated clock directives. handle(request, limiter, now): Choose identity and call the same core used by unit tests. Decision → response: Use harness.response; send debug text to stderr. Compare exact output: Fixture checks complement boundary and isolation unit tests.",
+          "data": {
+            "steps": [
+              {
+                "label": "JSONL fixture",
+                "detail": "Parse requests and simulated clock directives."
+              },
+              {
+                "label": "handle(request, limiter, now)",
+                "detail": "Choose identity and call the same core used by unit tests."
+              },
+              {
+                "label": "Decision → response",
+                "detail": "Use harness.response; send debug text to stderr."
+              },
+              {
+                "label": "Compare exact output",
+                "detail": "Fixture checks complement boundary and isolation unit tests."
+              }
+            ]
+          }
         }
       ]
     },
@@ -1294,6 +1551,44 @@
                 "Lesson 8 Break your fixed window on purpose",
                 "ten admissions under fixed-window rules and a written statement of the actual promise."
               ]
+            ]
+          }
+        },
+        {
+          "id": "c89902c9-60ce-51e3-9e50-23dcd551f23c",
+          "rendererId": "comparison",
+          "sectionId": "08d128eb-994d-4a12-850f-deaeeec310ca",
+          "sourceExample": "Build",
+          "caption": "Ten calls in 0.1 seconds can satisfy an aligned-window rule.",
+          "alternative": "Split across the boundary: Five allowed in [0,60). Five more allowed in [60,120). Total: ten. All in one window: First five allowed, next five rejected. The input timing changed; the algorithm is not broken.",
+          "data": {
+            "lanes": [
+              {
+                "label": "Split across the boundary",
+                "steps": [
+                  {
+                    "label": "59.9s: five calls",
+                    "detail": "Five allowed in [0,60)."
+                  },
+                  {
+                    "label": "60.0s: five calls",
+                    "detail": "Five more allowed in [60,120). Total: ten."
+                  }
+                ]
+              },
+              {
+                "label": "All in one window",
+                "steps": [
+                  {
+                    "label": "59.9s: ten calls",
+                    "detail": "First five allowed, next five rejected."
+                  },
+                  {
+                    "label": "Same implementation",
+                    "detail": "The input timing changed; the algorithm is not broken."
+                  }
+                ]
+              }
             ]
           }
         }
@@ -1456,6 +1751,30 @@
               ]
             ]
           }
+        },
+        {
+          "id": "6c3bd03e-04e3-537c-8523-4e5955966ff8",
+          "rendererId": "process-flow",
+          "sectionId": "7f566473-1a7d-4e32-9635-c94897f92c92",
+          "sourceExample": "Worked example",
+          "caption": "Discard timestamps at or before the rolling cutoff.",
+          "alternative": "At 59s: Accepted log: [0,10,20,30,40]. Reject; wait 1s. At 60s: first call: Cutoff is 0. Remove 0; append 60. Allow. At 60s: second call: Log is [10,20,30,40,60]. Reject; wait until 70.",
+          "data": {
+            "steps": [
+              {
+                "label": "At 59s",
+                "detail": "Accepted log: [0,10,20,30,40]. Reject; wait 1s."
+              },
+              {
+                "label": "At 60s: first call",
+                "detail": "Cutoff is 0. Remove 0; append 60. Allow."
+              },
+              {
+                "label": "At 60s: second call",
+                "detail": "Log is [10,20,30,40,60]. Reject; wait until 70."
+              }
+            ]
+          }
         }
       ]
     },
@@ -1615,6 +1934,41 @@
                 "Lesson 10 Trade exactness for smaller state",
                 "a comparison table showing both overestimation and underestimation."
               ]
+            ]
+          }
+        },
+        {
+          "id": "e38e6ed9-5565-58ca-bf6a-6070d4af9f60",
+          "rendererId": "state-trace",
+          "sectionId": "1e0dc17d-8256-4f03-b971-99a7cc7f3263",
+          "sourceExample": "Worked example",
+          "caption": "An approximate counter weights the previous window.",
+          "alternative": "Halfway: 4 → 4 estimated requests; observe. Previous 4 × 0.5 + current 2 = 4. Next request: 4 → 5 estimated requests; allow. Current count becomes 3; estimate becomes 5. Same-time request: 5 → 5 estimated requests; reject. Adding another request would exceed 5. This is an estimate, not the exact log.",
+          "data": {
+            "unit": "estimated requests",
+            "maximum": 5,
+            "steps": [
+              {
+                "label": "Halfway",
+                "before": 4,
+                "after": 4,
+                "decision": "observe",
+                "note": "Previous 4 × 0.5 + current 2 = 4."
+              },
+              {
+                "label": "Next request",
+                "before": 4,
+                "after": 5,
+                "decision": "allow",
+                "note": "Current count becomes 3; estimate becomes 5."
+              },
+              {
+                "label": "Same-time request",
+                "before": 5,
+                "after": 5,
+                "decision": "reject",
+                "note": "Adding another request would exceed 5. This is an estimate, not the exact log."
+              }
             ]
           }
         }
@@ -1779,6 +2133,48 @@
               ]
             ]
           }
+        },
+        {
+          "id": "e87199aa-bbf8-5e53-9984-b408d6dfd3a7",
+          "rendererId": "state-trace",
+          "sectionId": "580e9149-0b9d-4722-840b-77b61501d4e0",
+          "sourceExample": "Worked example",
+          "caption": "Refill before deciding; rejection keeps the refilled balance.",
+          "alternative": "0s: five requests: 5 → 0 tokens; allow. Capacity 5, refill 0.5 tokens/s, cost 1 per request. 1s: 0.5 → 0.5 tokens; reject. Only half a token is available. Keep it and save timestamp 1; wait 1s. 2s: 1 → 0 tokens; allow. Refill only the interval since 1s, then spend one token. 100s: 5 → 4 tokens; allow. Long-idle refill is capped at 5; one request spends 1.",
+          "data": {
+            "unit": "tokens",
+            "maximum": 5,
+            "steps": [
+              {
+                "label": "0s: five requests",
+                "before": 5,
+                "after": 0,
+                "decision": "allow",
+                "note": "Capacity 5, refill 0.5 tokens/s, cost 1 per request."
+              },
+              {
+                "label": "1s",
+                "before": 0.5,
+                "after": 0.5,
+                "decision": "reject",
+                "note": "Only half a token is available. Keep it and save timestamp 1; wait 1s."
+              },
+              {
+                "label": "2s",
+                "before": 1,
+                "after": 0,
+                "decision": "allow",
+                "note": "Refill only the interval since 1s, then spend one token."
+              },
+              {
+                "label": "100s",
+                "before": 5,
+                "after": 4,
+                "decision": "allow",
+                "note": "Long-idle refill is capped at 5; one request spends 1."
+              }
+            ]
+          }
         }
       ]
     },
@@ -1940,6 +2336,48 @@
                 "Lesson 12 Charge different amounts for different work",
                 "the weighted trace in the lesson and invalid-input tests."
               ]
+            ]
+          }
+        },
+        {
+          "id": "d6342e47-2c53-5507-8f4d-7801d5f704a4",
+          "rendererId": "state-trace",
+          "sectionId": "c58210e5-1a01-47cb-b003-6dd496dfcbd8",
+          "sourceExample": "Worked example",
+          "caption": "Expensive rejection does not block a cheaper affordable request.",
+          "alternative": "0s: quiz: 5 → 2 tokens; allow. Quiz costs 3. Capacity 5; refill 1 token/s. 0s: quiz again: 2 → 2 tokens; reject. Needs 3; wait 1s if no other request spends tokens. 0s: note: 2 → 1 tokens; allow. The note costs only 1. 2s: quiz: 3 → 0 tokens; allow. Two seconds replenish 2 tokens; spend 3.",
+          "data": {
+            "unit": "tokens",
+            "maximum": 5,
+            "steps": [
+              {
+                "label": "0s: quiz",
+                "before": 5,
+                "after": 2,
+                "decision": "allow",
+                "note": "Quiz costs 3. Capacity 5; refill 1 token/s."
+              },
+              {
+                "label": "0s: quiz again",
+                "before": 2,
+                "after": 2,
+                "decision": "reject",
+                "note": "Needs 3; wait 1s if no other request spends tokens."
+              },
+              {
+                "label": "0s: note",
+                "before": 2,
+                "after": 1,
+                "decision": "allow",
+                "note": "The note costs only 1."
+              },
+              {
+                "label": "2s: quiz",
+                "before": 3,
+                "after": 0,
+                "decision": "allow",
+                "note": "Two seconds replenish 2 tokens; spend 3."
+              }
             ]
           }
         }
@@ -2106,6 +2544,30 @@
               ]
             ]
           }
+        },
+        {
+          "id": "720cc0e2-7687-5f2d-bd13-961b42ba9974",
+          "rendererId": "process-flow",
+          "sectionId": "6ea729be-e531-4415-aad1-50c3e56d0ca0",
+          "sourceExample": "Trace",
+          "caption": "Reservations schedule work; they are not immediate admissions.",
+          "alternative": "Four arrivals at 0: Reserve starts at 0, 2, 4 and 6. The 0 reservation drains before the second arrival. Fifth arrival at 0: Three future reservations [2,4,6] fill the queue. Reject. Arrival at 2: Drain reservation 2; reserve the new job at 8. Earliest slot and scheduled start differ.",
+          "data": {
+            "steps": [
+              {
+                "label": "Four arrivals at 0",
+                "detail": "Reserve starts at 0, 2, 4 and 6. The 0 reservation drains before the second arrival."
+              },
+              {
+                "label": "Fifth arrival at 0",
+                "detail": "Three future reservations [2,4,6] fill the queue. Reject."
+              },
+              {
+                "label": "Arrival at 2",
+                "detail": "Drain reservation 2; reserve the new job at 8. Earliest slot and scheduled start differ."
+              }
+            ]
+          }
         }
       ]
     },
@@ -2269,6 +2731,63 @@
                 "Lesson 14 Compare algorithms with one experiment harness",
                 "four workloads, reproducible inputs, and three short product recommendations supported by traces."
               ]
+            ]
+          }
+        },
+        {
+          "id": "efb4decf-956a-550b-9d53-953acf149da4",
+          "rendererId": "comparison",
+          "sectionId": "8b57daed-f5c3-4f6a-b3fd-1704de2e35b6",
+          "sourceExample": "Build",
+          "caption": "Compare guarantees using the same arrival events.",
+          "alternative": "Fixed window: Small state; admits a boundary burst. Sliding log: Retains accepted timestamps; excludes the boundary burst. Sliding counter: Weighted counts save space but can disagree with exact history. Token bucket: Capacity bounds bursts; rate controls replenishment. Leaky queue: Smooths dispatch; report waiting time separately from admission.",
+          "data": {
+            "lanes": [
+              {
+                "label": "Fixed window",
+                "steps": [
+                  {
+                    "label": "Aligned budget",
+                    "detail": "Small state; admits a boundary burst."
+                  }
+                ]
+              },
+              {
+                "label": "Sliding log",
+                "steps": [
+                  {
+                    "label": "Exact rolling budget",
+                    "detail": "Retains accepted timestamps; excludes the boundary burst."
+                  }
+                ]
+              },
+              {
+                "label": "Sliding counter",
+                "steps": [
+                  {
+                    "label": "Approximate rolling budget",
+                    "detail": "Weighted counts save space but can disagree with exact history."
+                  }
+                ]
+              },
+              {
+                "label": "Token bucket",
+                "steps": [
+                  {
+                    "label": "Burst plus replenishment",
+                    "detail": "Capacity bounds bursts; rate controls replenishment."
+                  }
+                ]
+              },
+              {
+                "label": "Leaky queue",
+                "steps": [
+                  {
+                    "label": "Scheduled starts",
+                    "detail": "Smooths dispatch; report waiting time separately from admission."
+                  }
+                ]
+              }
             ]
           }
         }
@@ -2437,6 +2956,34 @@
               ]
             ]
           }
+        },
+        {
+          "id": "d543e1b9-9c8f-5b8a-8f5f-e98dfb7d7d41",
+          "rendererId": "process-flow",
+          "sectionId": "8e77f278-6346-422a-ba97-7da1715d0d56",
+          "sourceExample": "Build",
+          "caption": "Trust identity before selecting the quota key.",
+          "alternative": "Authenticate: Resolve demo credentials to a trusted user and plan. Ignore client-supplied plan claims. Parse route: GET /notes?q=python and ?q=redis share the /notes pathname. Select policy: Server-owned scope, capacity, refill and cost. Build key: Use (policy scope, user ID), never a raw credential.",
+          "data": {
+            "steps": [
+              {
+                "label": "Authenticate",
+                "detail": "Resolve demo credentials to a trusted user and plan. Ignore client-supplied plan claims."
+              },
+              {
+                "label": "Parse route",
+                "detail": "GET /notes?q=python and ?q=redis share the /notes pathname."
+              },
+              {
+                "label": "Select policy",
+                "detail": "Server-owned scope, capacity, refill and cost."
+              },
+              {
+                "label": "Build key",
+                "detail": "Use (policy scope, user ID), never a raw credential."
+              }
+            ]
+          }
         }
       ]
     },
@@ -2602,6 +3149,44 @@
                 "Lesson 16 Combine user and shared limits",
                 "one rejection cannot partially consume accepted-work budgets."
               ]
+            ]
+          }
+        },
+        {
+          "id": "88658564-89ee-545a-859c-ed6ac04ef624",
+          "rendererId": "comparison",
+          "sectionId": "6e3f17b1-a274-4e01-8ffa-081e9327310a",
+          "sourceExample": "Trace",
+          "caption": "Admission must consume all applicable quotas or none.",
+          "alternative": "Alice, fourth request: User policy rejects. User stays 3; network stays 3. Bob, next two requests: Both policies fit; admit and consume both. Bob is 2/3; network is 5/5. His third now rejects.",
+          "data": {
+            "lanes": [
+              {
+                "label": "Alice, fourth request",
+                "steps": [
+                  {
+                    "label": "User 3/3; network 3/5",
+                    "detail": "User policy rejects."
+                  },
+                  {
+                    "label": "After rejection",
+                    "detail": "User stays 3; network stays 3."
+                  }
+                ]
+              },
+              {
+                "label": "Bob, next two requests",
+                "steps": [
+                  {
+                    "label": "User 0/3; network 3/5",
+                    "detail": "Both policies fit; admit and consume both."
+                  },
+                  {
+                    "label": "After two admissions",
+                    "detail": "Bob is 2/3; network is 5/5. His third now rejects."
+                  }
+                ]
+              }
             ]
           }
         }
@@ -2772,6 +3357,48 @@
               ]
             ]
           }
+        },
+        {
+          "id": "11dae412-927d-5e46-bf2f-8cfd42688047",
+          "rendererId": "state-trace",
+          "sectionId": "ca80ba85-6119-419e-896c-e953d068faeb",
+          "sourceExample": "Worked example",
+          "caption": "Delete state only when recreating it cannot grant extra tokens.",
+          "alternative": "t=0: 0 → 0 tokens; observe. Capacity 5, rate 0.5; the bucket is empty. t=2, correct refill: 0 → 1 tokens; observe. Only one token has recovered. Keep the record. t=2, unsafe deletion: 1 → 5 tokens; observe. Recreating a full bucket would incorrectly grant four extra tokens. t=10, safe expiry: 5 → 5 tokens; observe. The bucket would already be full, assuming no other state depends on it.",
+          "data": {
+            "unit": "tokens",
+            "maximum": 5,
+            "steps": [
+              {
+                "label": "t=0",
+                "before": 0,
+                "after": 0,
+                "decision": "observe",
+                "note": "Capacity 5, rate 0.5; the bucket is empty."
+              },
+              {
+                "label": "t=2, correct refill",
+                "before": 0,
+                "after": 1,
+                "decision": "observe",
+                "note": "Only one token has recovered. Keep the record."
+              },
+              {
+                "label": "t=2, unsafe deletion",
+                "before": 1,
+                "after": 5,
+                "decision": "observe",
+                "note": "Recreating a full bucket would incorrectly grant four extra tokens."
+              },
+              {
+                "label": "t=10, safe expiry",
+                "before": 5,
+                "after": 5,
+                "decision": "observe",
+                "note": "The bucket would already be full, assuming no other state depends on it."
+              }
+            ]
+          }
         }
       ]
     },
@@ -2932,6 +3559,44 @@
                 "Lesson 18 Make concurrent decisions safe",
                 "five successful admissions out of 100 attempts at frozen time, plus a deterministic demonstration of the unsafe version."
               ]
+            ]
+          }
+        },
+        {
+          "id": "8d66df24-a02b-54e8-a397-d6783582e0a0",
+          "rendererId": "comparison",
+          "sectionId": "cdb47f13-bab5-4fa0-bea1-000c68759239",
+          "sourceExample": "Build",
+          "caption": "Protect the whole read–decide–write sequence.",
+          "alternative": "Unsafe interleaving: Worker B also reads 1 before A updates. Both spend the same remaining token. One critical section: Balance becomes 0 before the lock is released. B rejects. The lock covers refresh and decision too.",
+          "data": {
+            "lanes": [
+              {
+                "label": "Unsafe interleaving",
+                "steps": [
+                  {
+                    "label": "Worker A reads 1",
+                    "detail": "Worker B also reads 1 before A updates."
+                  },
+                  {
+                    "label": "Both decide allow",
+                    "detail": "Both spend the same remaining token."
+                  }
+                ]
+              },
+              {
+                "label": "One critical section",
+                "steps": [
+                  {
+                    "label": "A locks, reads, spends",
+                    "detail": "Balance becomes 0 before the lock is released."
+                  },
+                  {
+                    "label": "B locks and reads 0",
+                    "detail": "B rejects. The lock covers refresh and decision too."
+                  }
+                ]
+              }
             ]
           }
         }
@@ -3102,6 +3767,30 @@
                 "Lesson 19 Serve a real HTTP request",
                 "actual localhost requests receive the expected status, body, and headers."
               ]
+            ]
+          }
+        },
+        {
+          "id": "e0944bf8-df41-5227-9f29-2cddceea3e52",
+          "rendererId": "process-flow",
+          "sectionId": "06a3be74-a9f4-47af-aab8-9e171de8edd0",
+          "sourceExample": "Build",
+          "caption": "The HTTP adapter translates decisions without duplicating arithmetic.",
+          "alternative": "Validate request: Invalid input → 400; unknown credentials → 401. Call thread-safe limiter: Use trusted identity/policy and an injected clock. Choose the response: Allowed → 200 with the accepted response. Limited → 429 with JSON, ceil(delay) Retry-After and no-store. Set the encoded Content-Length for either response.",
+          "data": {
+            "steps": [
+              {
+                "label": "Validate request",
+                "detail": "Invalid input → 400; unknown credentials → 401."
+              },
+              {
+                "label": "Call thread-safe limiter",
+                "detail": "Use trusted identity/policy and an injected clock."
+              },
+              {
+                "label": "Choose the response",
+                "detail": "Allowed → 200 with the accepted response. Limited → 429 with JSON, ceil(delay) Retry-After and no-store. Set the encoded Content-Length for either response."
+              }
             ]
           }
         }
@@ -3282,6 +3971,34 @@
               ]
             ]
           }
+        },
+        {
+          "id": "4b4c8c3c-f1dd-5101-967a-831714b4a02c",
+          "rendererId": "process-flow",
+          "sectionId": "d2234fa7-b44d-4e18-8cb8-1b2b8ea33b0a",
+          "sourceExample": "Example",
+          "caption": "Respect server advice and stop retrying at bounded limits.",
+          "alternative": "429: delay 2s: Validate the delay-seconds header. Add jitter 0.3s: Wait 2.3s: never subtract from server advice. No valid advice: Fallback sequence: 0.5, 1, 2, 4 seconds, capped before optional jitter. Stop condition: Maximum attempts or overall deadline ends the operation. Do not blindly replay ambiguous side effects.",
+          "data": {
+            "steps": [
+              {
+                "label": "429: delay 2s",
+                "detail": "Validate the delay-seconds header."
+              },
+              {
+                "label": "Add jitter 0.3s",
+                "detail": "Wait 2.3s: never subtract from server advice."
+              },
+              {
+                "label": "No valid advice",
+                "detail": "Fallback sequence: 0.5, 1, 2, 4 seconds, capped before optional jitter."
+              },
+              {
+                "label": "Stop condition",
+                "detail": "Maximum attempts or overall deadline ends the operation. Do not blindly replay ambiguous side effects."
+              }
+            ]
+          }
         }
       ]
     },
@@ -3445,6 +4162,48 @@
                 "Lesson 21 Prove that local memory is insufficient",
                 "a before-and-after admission count of fifteen versus five."
               ]
+            ]
+          }
+        },
+        {
+          "id": "ae37b4a7-1776-5ee9-b2ab-04bbba566bb6",
+          "rendererId": "comparison",
+          "sectionId": "42f4ba32-cb96-48b0-8bed-13373ba2a2b2",
+          "sourceExample": "Build",
+          "caption": "Three local buckets do not form one global allowance.",
+          "alternative": "Independent process state: Five simultaneous calls admitted. Five more admitted. Five more: aggregate burst 15, not the desired 5. Shared decision state: Workers coordinate access to the same capacity-5 state. A process-local lock alone cannot enforce this shared limit.",
+          "data": {
+            "lanes": [
+              {
+                "label": "Independent process state",
+                "steps": [
+                  {
+                    "label": "Process A: capacity 5",
+                    "detail": "Five simultaneous calls admitted."
+                  },
+                  {
+                    "label": "Process B: capacity 5",
+                    "detail": "Five more admitted."
+                  },
+                  {
+                    "label": "Process C: capacity 5",
+                    "detail": "Five more: aggregate burst 15, not the desired 5."
+                  }
+                ]
+              },
+              {
+                "label": "Shared decision state",
+                "steps": [
+                  {
+                    "label": "One logical allowance",
+                    "detail": "Workers coordinate access to the same capacity-5 state."
+                  },
+                  {
+                    "label": "Atomic consumption required",
+                    "detail": "A process-local lock alone cannot enforce this shared limit."
+                  }
+                ]
+              }
             ]
           }
         }
@@ -3618,6 +4377,34 @@
                 "Lesson 22 Implement an atomic Redis fixed window",
                 "two independent Redis clients share the same fixed-window state and stale keys expire."
               ]
+            ]
+          }
+        },
+        {
+          "id": "7ebe595d-66b7-5734-aaa8-5d373f187e3a",
+          "rendererId": "process-flow",
+          "sectionId": "218ad16a-3e64-47ab-9032-ca77b49b9054",
+          "sourceExample": "Build",
+          "caption": "One bounded Redis operation owns the conditional decision.",
+          "alternative": "Validate arguments: Reject invalid configuration before any writes. Read time and window: Use consistent server time and one client-policy key. Read → decide → update: Perform the conditional consumption atomically. Expire at window end: For limit 5 at fixed test time, 100 concurrent attempts should admit exactly 5.",
+          "data": {
+            "steps": [
+              {
+                "label": "Validate arguments",
+                "detail": "Reject invalid configuration before any writes."
+              },
+              {
+                "label": "Read time and window",
+                "detail": "Use consistent server time and one client-policy key."
+              },
+              {
+                "label": "Read → decide → update",
+                "detail": "Perform the conditional consumption atomically."
+              },
+              {
+                "label": "Expire at window end",
+                "detail": "For limit 5 at fixed test time, 100 concurrent attempts should admit exactly 5."
+              }
             ]
           }
         }
@@ -3794,6 +4581,34 @@
               ]
             ]
           }
+        },
+        {
+          "id": "9a329de6-3109-54b4-aa28-3b7d2da601d7",
+          "rendererId": "process-flow",
+          "sectionId": "b705d2ab-43b4-4777-a9c6-d461f24cbdd2",
+          "sourceExample": "Build",
+          "caption": "Shared token arithmetic must preserve time and fractional refill.",
+          "alternative": "Read shared state: Read balance and timestamp from one key; obtain server time. Clamp effective time: Never move the stored timestamp backward. Refill and cap: Retain fractional precision; do not round away tiny refills. Decide and persist: Spend only on acceptance. TTL must not expire before the balance could recover to full.",
+          "data": {
+            "steps": [
+              {
+                "label": "Read shared state",
+                "detail": "Read balance and timestamp from one key; obtain server time."
+              },
+              {
+                "label": "Clamp effective time",
+                "detail": "Never move the stored timestamp backward."
+              },
+              {
+                "label": "Refill and cap",
+                "detail": "Retain fractional precision; do not round away tiny refills."
+              },
+              {
+                "label": "Decide and persist",
+                "detail": "Spend only on acceptance. TTL must not expire before the balance could recover to full."
+              }
+            ]
+          }
         }
       ]
     },
@@ -3967,6 +4782,44 @@
                 "Lesson 24 Decide what an outage means",
                 "all requests remain bounded by deadlines and fallback admissions are identifiable."
               ]
+            ]
+          }
+        },
+        {
+          "id": "bf4cff1a-341a-59b5-b7e6-a88d1bbf3685",
+          "rendererId": "comparison",
+          "sectionId": "6791764c-6b73-4c0b-bf3b-3e80cb0526dc",
+          "sourceExample": "Build",
+          "caption": "An unavailable quota store is not exhausted quota.",
+          "alternative": "Quiz generation: Fail closed within the request deadline. Do not claim the user exhausted quota with a 429. Search fallback: Capacity 2; refill 0.1/s, explicitly marked fallback. N processes can admit an initial burst of 2N. Resume shared enforcement on recovery.",
+          "data": {
+            "lanes": [
+              {
+                "label": "Quiz generation",
+                "steps": [
+                  {
+                    "label": "Store unavailable",
+                    "detail": "Fail closed within the request deadline."
+                  },
+                  {
+                    "label": "Response: 503",
+                    "detail": "Do not claim the user exhausted quota with a 429."
+                  }
+                ]
+              },
+              {
+                "label": "Search fallback",
+                "steps": [
+                  {
+                    "label": "Local bucket per process",
+                    "detail": "Capacity 2; refill 0.1/s, explicitly marked fallback."
+                  },
+                  {
+                    "label": "Weaker global guarantee",
+                    "detail": "N processes can admit an initial burst of 2N. Resume shared enforcement on recovery."
+                  }
+                ]
+              }
             ]
           }
         }
@@ -4145,6 +4998,34 @@
               ]
             ]
           }
+        },
+        {
+          "id": "f3c2ca4a-1985-5972-a28b-76b7367f361d",
+          "rendererId": "process-flow",
+          "sectionId": "91b2a0d0-5403-488a-825c-7cb02d527443",
+          "sourceExample": "Build",
+          "caption": "A stable operation ID recovers a lost admission response.",
+          "alternative": "First admission: Atomically memoize success with the quota mutation for a bounded retention period. Response lost; same ID retried: Same payload returns the original admission without another charge. Same ID, changed payload: Conflict. A different ID is a new consuming operation. Business operation still separate: Quota deduplication alone does not prevent duplicate quiz jobs.",
+          "data": {
+            "steps": [
+              {
+                "label": "First admission",
+                "detail": "Atomically memoize success with the quota mutation for a bounded retention period."
+              },
+              {
+                "label": "Response lost; same ID retried",
+                "detail": "Same payload returns the original admission without another charge."
+              },
+              {
+                "label": "Same ID, changed payload",
+                "detail": "Conflict. A different ID is a new consuming operation."
+              },
+              {
+                "label": "Business operation still separate",
+                "detail": "Quota deduplication alone does not prevent duplicate quiz jobs."
+              }
+            ]
+          }
         }
       ]
     },
@@ -4313,6 +5194,45 @@
                 "Lesson 26 Make decisions observable",
                 "accurate decision categories and no credentials in diagnostic output."
               ]
+            ]
+          }
+        },
+        {
+          "id": "b385c6ca-60bc-5c5c-80e1-779d36a4f4fd",
+          "rendererId": "comparison",
+          "sectionId": "0ae6ecc1-aa0b-4785-b174-542fd244bef3",
+          "sourceExample": "Build",
+          "caption": "Keep quota rejection separate from backend failure.",
+          "alternative": "Five allowed events: Record bounded route/algorithm/policy labels. One limited event: The store was available; the quota did not fit. One backend failure: Do not increment limited. Use correlation IDs, never credentials or user-ID metric labels.",
+          "data": {
+            "lanes": [
+              {
+                "label": "Five allowed events",
+                "steps": [
+                  {
+                    "label": "allowed += 5",
+                    "detail": "Record bounded route/algorithm/policy labels."
+                  }
+                ]
+              },
+              {
+                "label": "One limited event",
+                "steps": [
+                  {
+                    "label": "limited += 1",
+                    "detail": "The store was available; the quota did not fit."
+                  }
+                ]
+              },
+              {
+                "label": "One backend failure",
+                "steps": [
+                  {
+                    "label": "backend-failed += 1",
+                    "detail": "Do not increment limited. Use correlation IDs, never credentials or user-ID metric labels."
+                  }
+                ]
+              }
             ]
           }
         }
@@ -4491,6 +5411,34 @@
                 "Lesson 27 Test invariants and measure performance",
                 "at least 1,000 events, reproducible seeds, invariants, and a benchmark table with setup details."
               ]
+            ]
+          }
+        },
+        {
+          "id": "fed232e0-a90f-5902-9f82-b6358e221b98",
+          "rendererId": "process-flow",
+          "sectionId": "b40f5de8-c4b4-44bb-a16f-fe2f90b0bb92",
+          "sourceExample": "Build",
+          "caption": "Correctness tests and benchmarks answer different questions.",
+          "alternative": "Generate deterministic input: Record a seed and at least 1,000 nondecreasing-time events. Compare with a reference: Use the same exact algorithm; check isolation and capacity/refill invariants. Measure separately: Warm connections; record workload, concurrency, versions and environment. Report results honestly: Median/p95 latency, throughput, errors and variability are measurements, not universal guarantees.",
+          "data": {
+            "steps": [
+              {
+                "label": "Generate deterministic input",
+                "detail": "Record a seed and at least 1,000 nondecreasing-time events."
+              },
+              {
+                "label": "Compare with a reference",
+                "detail": "Use the same exact algorithm; check isolation and capacity/refill invariants."
+              },
+              {
+                "label": "Measure separately",
+                "detail": "Warm connections; record workload, concurrency, versions and environment."
+              },
+              {
+                "label": "Report results honestly",
+                "detail": "Median/p95 latency, throughput, errors and variability are measurements, not universal guarantees."
+              }
             ]
           }
         }
@@ -4672,6 +5620,41 @@
               ]
             ]
           }
+        },
+        {
+          "id": "90e44885-db30-54da-8a32-f68aebe9bb35",
+          "rendererId": "state-trace",
+          "sectionId": "382fde1b-2180-4b9d-8c17-0534ea9487af",
+          "sourceExample": "Worked example",
+          "caption": "Capacity changes clamp existing balance instead of creating a new bucket.",
+          "alternative": "Reduce 10 → 5: 8 → 5 tokens; observe. A user with eight tokens is clamped to the new capacity. Reduce 10 → 5: 2 → 2 tokens; observe. A user with two keeps two. Increase 5 → 10: 5 → 5 tokens; observe. Do not mint five extra tokens immediately; refill can grow toward ten.",
+          "data": {
+            "unit": "tokens",
+            "maximum": 10,
+            "steps": [
+              {
+                "label": "Reduce 10 → 5",
+                "before": 8,
+                "after": 5,
+                "decision": "observe",
+                "note": "A user with eight tokens is clamped to the new capacity."
+              },
+              {
+                "label": "Reduce 10 → 5",
+                "before": 2,
+                "after": 2,
+                "decision": "observe",
+                "note": "A user with two keeps two."
+              },
+              {
+                "label": "Increase 5 → 10",
+                "before": 5,
+                "after": 5,
+                "decision": "observe",
+                "note": "Do not mint five extra tokens immediately; refill can grow toward ten."
+              }
+            ]
+          }
         }
       ]
     },
@@ -4843,6 +5826,45 @@
                 "Lesson 29 Explore regional limits and virtual scheduling",
                 "the three policies' outcomes and the GCRA trace of three admissions at zero, rejection, then acceptance at two."
               ]
+            ]
+          }
+        },
+        {
+          "id": "17110e01-3162-58a8-9973-c67545b2b973",
+          "rendererId": "comparison",
+          "sectionId": "7fd8cc56-0ae3-4df4-8041-08deef7f4574",
+          "sourceExample": "Build a simulator",
+          "caption": "Regional budgets trade coordination against spare capacity.",
+          "alternative": "Two full independent budgets: Can admit 20 before refill, exceeding global budget 10. Static allocations: Never exceed 10 before refill, but one region may reject while the other has spare quota. Central authority: Requires successful coordination and valid shared-state assumptions; define partition behavior.",
+          "data": {
+            "lanes": [
+              {
+                "label": "Two full independent budgets",
+                "steps": [
+                  {
+                    "label": "10 + 10",
+                    "detail": "Can admit 20 before refill, exceeding global budget 10."
+                  }
+                ]
+              },
+              {
+                "label": "Static allocations",
+                "steps": [
+                  {
+                    "label": "6 + 4",
+                    "detail": "Never exceed 10 before refill, but one region may reject while the other has spare quota."
+                  }
+                ]
+              },
+              {
+                "label": "Central authority",
+                "steps": [
+                  {
+                    "label": "One budget of 10",
+                    "detail": "Requires successful coordination and valid shared-state assumptions; define partition behavior."
+                  }
+                ]
+              }
             ]
           }
         }
@@ -5017,6 +6039,34 @@
                 "Lesson 30 Build and defend the final system",
                 "a reproducible project plus a written architecture explanation supported by tests and measurements."
               ]
+            ]
+          }
+        },
+        {
+          "id": "40ecc99b-95bb-5218-88a2-17fe9ecbcbf9",
+          "rendererId": "process-flow",
+          "sectionId": "9c9414f7-7e32-4877-9c9a-708d75ca41ae",
+          "sourceExample": "Build",
+          "caption": "Defend guarantees with reproducible evidence.",
+          "alternative": "Identity and policy: Demonstrate separate users, weighted costs and the exact health bypass. Algorithm and atomic state: Replay boundary cases; show concurrency safety and shared-worker quota. Failures and retries: Inject outages and lost responses; distinguish quota from business deduplication. Operations and limits: Show safe cleanup, policy changes and contextual benchmarks; document the tradeoffs.",
+          "data": {
+            "steps": [
+              {
+                "label": "Identity and policy",
+                "detail": "Demonstrate separate users, weighted costs and the exact health bypass."
+              },
+              {
+                "label": "Algorithm and atomic state",
+                "detail": "Replay boundary cases; show concurrency safety and shared-worker quota."
+              },
+              {
+                "label": "Failures and retries",
+                "detail": "Inject outages and lost responses; distinguish quota from business deduplication."
+              },
+              {
+                "label": "Operations and limits",
+                "detail": "Show safe cleanup, policy changes and contextual benchmarks; document the tradeoffs."
+              }
             ]
           }
         }

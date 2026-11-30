@@ -17,7 +17,7 @@ Individual original lessons supplied the canonical bodies. Their top/bottom navi
 
 [The adaptation report](reports/rate-limiter-python.json) records original file/block hashes and line spans, target sections, transformations and exclusions, plus the reviewed output inventory and hashes. The original limiter scaffold and 11 core tests remain byte-identical. The one-time authoring helper is not a runtime dependency or a second importer. Content edits must update the report and frozen output hashes after review; automated tests reject drift.
 
-Each lesson has its original six checklist items, reflection prompt and a simple table of the evidence the learner should produce. These tables are explicitly instructions, not simulated or measured results. Bespoke diagrams and interactive demonstrations remain deferred under the study-first roadmap. The original source has explicit hint sections in 25 lessons; the conversion preserves them without inventing five extra hints.
+Each lesson has its original six checklist items, reflection prompt and a simple table of the evidence the learner should produce. These tables are explicitly instructions, not simulated or measured results. Edition 1.1.1 adds one explanatory diagram per lesson, using reusable process-flow, comparison and state-trace renderers. Text alternatives and equivalent tables accompany each diagram; interactive demonstrations remain the next slice. The provenance report records these additions separately from the original conversion. The original source has explicit hint sections in 25 lessons; the conversion preserves them without inventing five extra hints.
 
 ## Starter verification
 

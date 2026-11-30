@@ -42,7 +42,7 @@ The lesson reader now adds `teaching: [{sectionId, stage, role}]` to a lesson re
 
 The API reads labels after the body and rejects unavailable or invalid metadata. A withdrawal between those reads fails closed. Shared validation requires a nonempty label projection to cover every mapped section exactly once. Five additive single-statement migrations install the private function and public adapter/grants; apply migrations before deploying the updated backend. No published lesson bodies or importer records are rewritten.
 
-The frontend renders inert AST nodes, preserves edition IDs in internal links, and exposes full/stage reading, authored hint disclosures, code copy/wrap, font/size controls and reference pages. Reading choices are currently in-session UI state, not account saves. Starter delivery is described below. Image delivery and diagrams remain separate slices; unavailable images are explicitly labelled rather than given fabricated URLs.
+The frontend renders inert AST nodes, preserves edition IDs in internal links, and exposes full/stage reading, authored hint disclosures, code copy/wrap, font/size controls and reference pages. Reading choices are currently in-session UI state, not account saves. Starter delivery is described below. Image delivery remains a separate slice; unavailable images are explicitly labelled rather than given fabricated URLs.
 
 ## Starter downloads
 
@@ -61,3 +61,11 @@ The server resolves files from the importer’s operator-owned directory, verifi
 Set `BUILDTRAIL_ASSETS_DIRECTORY` to the same directory passed to `course:import --assets`. Local/test default to `.local/course-assets`; hosted environments require explicit configuration and durable storage accessible to the server. Missing storage or corrupt files return 503. This implements local delivery; persistent hosted asset storage remains part of the online-use stage, without provisioning a paid service.
 
 The course overview lists starter files and the complete ZIP. Authored `asset:` links download individual starter files using the same edition pin. The browser validates response status/type before saving and shows pending/error/retry feedback. Image delivery remains separate. Downloads do not execute course code, enroll learners or change saved progress.
+
+## Authored explanatory diagrams
+
+The existing teaching projection now includes each section's `visuals`; no extra endpoint or database round trip is added. Apply `20261211010000_lesson_visual_projection.sql` before the new API/frontend. It replaces only the private projection function, preserves its visibility predicates and grants, and whitelists visual fields without exposing the private manifest or provenance.
+
+A shared bounded discriminated union validates importer and reader data: existing `state-ledger`, plus `process-flow`, `comparison` and `state-trace`. Unknown renderers, executable fields, invalid scales, duplicate IDs and mismatched section attachments are rejected. A lesson contains at most ten visuals. Renderers are shipped React code; imports supply inert data only. Stage filters and hint disclosures also control their diagrams. Text alternatives and equivalent semantic tables are available through a keyboard-operable disclosure; colour is not the sole decision signal.
+
+Rate-limiter edition 1.1.1 adds thirty concept-specific explanatory diagrams and retains its thirty evidence ledgers. Lesson IDs, original bodies and starter files are unchanged; the provenance report identifies every authored addition. The initial local 1.1.0 review edition is retained after a response-branch clarification in 1.1.1. Publish a new edition through the trusted importer with the current `--expected-active` ID; never overwrite a published edition. Existing pinned editions continue to render their own visuals. Static diagrams are delivered here; interactive simulations and learner saves remain later slices.

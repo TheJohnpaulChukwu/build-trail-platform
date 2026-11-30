@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VisualSchema } from "./visuals.js";
 
 export const manifestLimits = Object.freeze({
   bytes: 256 * 1024,
@@ -157,25 +158,6 @@ const demoSchema = z.discriminatedUnion("id", [
     preset: z.enum(["unsafe", "atomic"]),
   }),
 ]);
-// Foundation fixture registry only. New visual families require their own schema.
-const ledgerSchema = z
-  .strictObject({
-    columns: z.array(text(120)).min(1).max(12),
-    rows: z.array(z.array(text(1000)).min(1).max(12)).max(200),
-  })
-  .refine(
-    (value) => value.rows.every((row) => row.length === value.columns.length),
-    "Ledger row width differs from columns",
-  );
-const visualSchema = z.strictObject({
-  id: uuid,
-  rendererId: z.literal("state-ledger"),
-  sectionId: uuid,
-  sourceExample: text(1000),
-  caption: text(1000),
-  alternative: text(4000),
-  data: ledgerSchema,
-});
 const lessonSchema = z.strictObject({
   id: uuid,
   slug: slug(),
@@ -195,7 +177,7 @@ const lessonSchema = z.strictObject({
     .min(1)
     .max(10),
   demos: z.array(demoSchema).max(3),
-  visuals: z.array(visualSchema).min(1).max(10),
+  visuals: z.array(VisualSchema).min(1).max(10),
   estimatedMinutes: z.number().int().min(1).max(10000).optional(),
 });
 const manifestStructure = z.strictObject({

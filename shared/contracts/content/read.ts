@@ -1,3 +1,4 @@
+import { VisualSchema } from "./visuals.js";
 import { z } from "zod";
 import { UuidSchema } from "../common.js";
 import { AstSchema, SectionMappingSchema } from "./ast.js";
@@ -116,6 +117,7 @@ export const TeachingSchema = z
   .array(
     z.strictObject({
       sectionId: UuidSchema,
+      visuals: z.array(VisualSchema).max(10).default([]),
       stage: z.enum(["understand", "build", "verify", "reflect"]),
       role: z.enum([
         "objective",
@@ -156,6 +158,16 @@ export const LessonSchema = z
       ctx.addIssue({
         code: "custom",
         message: "Invalid teaching section mapping",
+      });
+    const visuals = v.teaching.flatMap((t) => t.visuals);
+    if (
+      visuals.length > 10 ||
+      new Set(visuals.map((d) => d.id)).size !== visuals.length ||
+      v.teaching.some((t) => t.visuals.some((d) => d.sectionId !== t.sectionId))
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Invalid visual section mapping",
       });
     let end = 0;
     for (const section of v.sections) {

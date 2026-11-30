@@ -335,3 +335,58 @@ it("keeps a reference title and authored anchor without a duplicate page heading
   );
   expect(screen.getByText("Install Python.")).toBeTruthy();
 });
+it("keeps diagrams with their authored sections when switching reading stages", () => {
+  const diagram = {
+    id: "33333333-3333-4333-8333-333333333333",
+    sectionId: id,
+    rendererId: "process-flow",
+    sourceExample: "Understand it",
+    caption: "Read before updating",
+    alternative: "Read then decide.",
+    data: {
+      steps: [
+        { label: "Read", detail: "Observe current state" },
+        { label: "Decide", detail: "Compare with limit" },
+      ],
+    },
+  };
+  const illustrated = LessonSchema.parse({
+    ...lesson,
+    teaching: lesson.teaching.map((t) => ({
+      ...t,
+      visuals: t.sectionId === id ? [diagram] : [],
+    })),
+  });
+  render(
+    <MemoryRouter>
+      <LessonDocument lesson={illustrated} context={context} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("figure", { name: diagram.caption })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Reading view"), {
+    target: { value: "build" },
+  });
+  expect(screen.queryByRole("figure", { name: diagram.caption })).toBeNull();
+  fireEvent.change(screen.getByLabelText("Reading view"), {
+    target: { value: "understand" },
+  });
+  expect(screen.getByRole("figure", { name: diagram.caption })).toBeTruthy();
+  expect(
+    LessonSchema.safeParse({
+      ...illustrated,
+      teaching: illustrated.teaching.map((t) => ({
+        ...t,
+        visuals: t.sectionId === id ? [{ ...diagram, sectionId: other }] : [],
+      })),
+    }).success,
+  ).toBe(false);
+  expect(
+    LessonSchema.safeParse({
+      ...illustrated,
+      teaching: illustrated.teaching.map((t) => ({
+        ...t,
+        visuals: t.sectionId === id ? [diagram, diagram] : [],
+      })),
+    }).success,
+  ).toBe(false);
+});
