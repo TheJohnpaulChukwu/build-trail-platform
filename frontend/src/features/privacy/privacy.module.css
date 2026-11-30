@@ -1,0 +1,14 @@
+.page {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.page h1 {
+  line-height: 1.2;
+}
+.page h2 {
+  margin-top: 2rem;
+  line-height: 1.35;
+}
