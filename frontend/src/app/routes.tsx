@@ -3,6 +3,7 @@ import { Connection } from "./connection.js";
 import styles from "./shell.module.css";
 import { Courses, CourseNavigation } from "../features/catalogue/navigation.js";
 import { Shell } from "./shell.js";
+import { LoginPage, AuthCallbackPage } from "../features/auth/pages.js";
 
 function NotFound() {
   return (
@@ -29,10 +30,13 @@ function RouteError() {
 export const routes: RouteObject[] = [
   {
     element: <Shell />,
+    hydrateFallbackElement: <p role="status">Opening BuildTrail…</p>,
     errorElement: <RouteError />,
     children: [
       { path: "/", loader: () => redirect("/courses") },
       { path: "/courses", element: <Courses /> },
+      { path: "/login", element: <LoginPage /> },
+      { path: "/auth/callback", element: <AuthCallbackPage /> },
       { path: "/courses/:courseSlug", element: <CourseNavigation /> },
       {
         path: "/courses/:courseSlug/lessons/:lessonSlug",
