@@ -89,3 +89,9 @@ Pending owner inputs: CLI authorization and provider credential entry; backup op
 ### Hosted setup checkpoint
 
 Vercel project and domain assignment are verified in the dashboard. The automatically created `project-5nqbc.vercel.app` alias also remains assigned to the same project; it is not a second environment. No Git integration, paid option, deployment, hosted migration or course upload has been performed. Supabase Google and GitHub providers are both disabled pending their real client configuration. Official Vercel CLI 68.0.0 device authorization has been opened for the owner; credentials must remain in the local CLI credential store, never repository files or logs.
+
+### Hosted database installation
+
+The official CLI is authenticated and the release worktree is linked to the verified Vercel project. Production packaging succeeded with the real publishable Supabase key; no secret/admin key is included. Hosted database preflight found no application or migration tables. Supabase CLI dry-run then installation applied all 273 existing migrations; migration history was verified. Installed the reviewed issuer bootstrap and private course-assets bucket/policy; SQL verification reports 28 application tables, bucket public=false, and the exact approved issuer. Connections verified TLS using the official Supabase CA from the dashboard. No application source or canonical SQL changed.
+
+Database password rotation remains required before publication because the owner previously pasted the password into chat. Password entry is through an ignored local getpass helper, stored outside Git in an owner-only pgpass file. Never record its contents. Course import requires the separate Storage operator secret; real OAuth, hosted content/download acceptance and managed-provider recovery are still pending.

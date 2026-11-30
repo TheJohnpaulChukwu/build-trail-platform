@@ -489,3 +489,7 @@ A plain Python static file server on loopback port 5175 served `dist/docs/client
 ## Approved hosted setup checkpoint
 
 Owner approved configuring and deploying the single Hobby site at buildtrail-jworks.vercel.app while watching. Created and named the Vercel project, assigned that address to Production, and saved the existing Supabase project Site URL and exact /auth/callback allowlist. Verified saved values in both dashboards. Real Google/GitHub providers remain disabled. No deployment, hosted SQL migration, content upload, paid change, push or merge yet. Opened official Vercel CLI device authorization for owner action. Existing local verification results remain unchanged; these dashboard settings do not constitute live OAuth or deployment acceptance.
+
+## Hosted database installed
+
+Verified Vercel CLI login and exact project linkage. Built the production artifact with real public configuration. Verified the empty hosted database with certificate-validated TLS, applied all 273 canonical migrations with the official Supabase CLI, and installed the approved issuer and private Storage bootstrap. SQL checks verified 273 migration records, 28 application tables, correct issuer, and non-public course-assets bucket. No course import or deployment yet; password rotation, operator Storage secret and OAuth credentials remain outstanding. No pushes or merges.
