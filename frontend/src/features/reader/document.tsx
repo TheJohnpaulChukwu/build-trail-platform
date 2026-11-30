@@ -10,6 +10,7 @@ import type {
   OutlineSchema,
 } from "../../../../shared/contracts/content/read.js";
 import styles from "./reader.module.css";
+import { DownloadButton, downloadUrl } from "./downloads.js";
 export interface ReaderContext {
   courseSlug: string;
   outline: z.infer<typeof OutlineSchema>;
@@ -64,6 +65,21 @@ function Inlines({
           </strong>
         );
       case "link": {
+        const asset = /^asset:([0-9a-f-]{36})$/.exec(node.destination);
+        if (asset)
+          return (
+            <DownloadButton
+              key={index}
+              href={downloadUrl(
+                "file",
+                context.outline.courseId,
+                context.outline.versionId,
+                asset[1],
+              )}
+            >
+              <Inlines nodes={node.children} context={context} />
+            </DownloadButton>
+          );
         const href = destination(node.destination, context);
         const children = <Inlines nodes={node.children} context={context} />;
         if (!href)

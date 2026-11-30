@@ -18,6 +18,7 @@ import {
 } from "../../infrastructure/http/content.js";
 import { LessonDocument, ReferenceDocument } from "../reader/document.js";
 import styles from "./navigation.module.css";
+import { StarterDownloads } from "../reader/downloads.js";
 function Failure({ error, retry }: { error: Error; retry: () => unknown }) {
   return (
     <div role="alert">
@@ -384,6 +385,7 @@ function CoursePage({
               ) : (
                 <p>No lessons in this edition.</p>
               )}
+              <StarterDownloads key={pin} courseId={courseId} versionId={pin} />
             </>
           )}
         </section>
