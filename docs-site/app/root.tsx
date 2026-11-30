@@ -13,7 +13,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
       </head>
       <body className="flex min-h-screen flex-col">
-        <RootProvider search={{ enabled: false }}>{children}</RootProvider>
+        <RootProvider
+          search={{ options: { type: "static", api: "/search.json" } }}
+        >
+          {children}
+        </RootProvider>
         <ScrollRestoration />
         <Scripts />
       </body>
