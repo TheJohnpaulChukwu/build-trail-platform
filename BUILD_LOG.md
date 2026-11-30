@@ -483,3 +483,5 @@ A plain Python static file server on loopback port 5175 served `dist/docs/client
 
 - Owner chose one live Vercel project and the existing Supabase project; removed the permanent staging plan/template. Local testing and disposable recovery checks remain.
 - Browser verified that buildtrail.vercel.app already serves another application. Final name remains an owner choice; production template now explicitly uses a placeholder. No resource created or deployment performed.
+
+- Owner selected buildtrail-jworks.vercel.app. Updated the production origin and application OAuth callback; browser returned DEPLOYMENT_NOT_FOUND, which is not proof of reservation. No hosted changes or deployment.

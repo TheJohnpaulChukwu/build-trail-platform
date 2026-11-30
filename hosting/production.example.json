@@ -1,6 +1,6 @@
 {
   "environment": "production",
-  "appOrigin": "https://replace-with-approved-name.vercel.app",
+  "appOrigin": "https://buildtrail-jworks.vercel.app",
   "supabaseUrl": "https://smkwzdegawcqaenxytcq.supabase.co",
   "region": "pdx1",
   "release": "replace-with-reviewed-commit"

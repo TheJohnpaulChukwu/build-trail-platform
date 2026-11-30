@@ -6,12 +6,12 @@ Status: preparation, not deployment approval or production readiness. No hosted 
 
 The owner chose one live environment for this personal project. No permanent staging Vercel project or Supabase project will be created. Keep the existing local database for normal development/testing and disposable standalone containers for destructive recovery checks.
 
-| Purpose         | Destination                                              | Configuration                                                                         |
-| --------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Web/API         | Vercel JayWorks (`jay-works1`), project name pending     | Hobby; Node 24; one API function; Portland `pdx1`; 60s ceiling; 10s upstream deadline |
-| Data/Auth/files | Supabase JWorks, existing project `smkwzdegawcqaenxytcq` | Free; existing us-west-2; private `course-assets` bucket                              |
+| Purpose         | Destination                                                 | Configuration                                                                         |
+| --------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Web/API         | Vercel JayWorks (`jay-works1`), project `buildtrail-jworks` | Hobby; Node 24; one API function; Portland `pdx1`; 60s ceiling; 10s upstream deadline |
+| Data/Auth/files | Supabase JWorks, existing project `smkwzdegawcqaenxytcq`    | Free; existing us-west-2; private `course-assets` bucket                              |
 
-The requested `https://buildtrail.vercel.app` is already serving a different startup-tracking application (browser verified 2026-11-29). The owner must select an available alternative before the application origin or OAuth application redirect is finalized. `hosting/production.example.json` deliberately contains a placeholder origin. Do not deploy this template unchanged. No name has been reserved. No domain purchase, paid upgrade, Git integration or automatic deployment is authorized. Confirm the final destination/configuration before deployment.
+The owner selected `https://buildtrail-jworks.vercel.app`. A browser check returned `DEPLOYMENT_NOT_FOUND`; this shows no serving deployment, not a reservation or guarantee of availability. Confirm the domain assignment in Vercel before publication. The earlier requested `buildtrail.vercel.app` serves another application. The production template now uses the chosen origin; its release commit still must be set before packaging. No domain purchase, paid upgrade, Git integration or automatic deployment is authorized. Final deployment approval remains required.
 
 The dashboard inspection showed JayWorks Hobby with no Vercel projects. JWorks Free showed one project in us-west-2, database 27/500 MB, egress 0/5 GB, users 0/50,000 and files 0/1 GB. A later successful dashboard inspection showed the project healthy in us-west-2, no recorded migrations or backups, and no Storage buckets. OAuth/provider secret settings have not been inspected. No second project is planned.
 
@@ -30,7 +30,7 @@ Official sources: [Vercel Hobby](https://vercel.com/docs/plans/hobby), [function
 
 The current source layout, not obsolete frozen paths, governs deployment: `frontend/` builds to `dist/web`; backend runtime is `backend/src/runtime.ts`; HTTP entries live under `backend/api`. `npm run build:hosting -- hosting.json` builds the web/API and emits Vercel Build Output API v3 under ignored `.vercel/output`. One bundled Node function retains all handler routes, including unknown-API JSON 404s; API routing comes before static lookup and SPA deep-link fallback. Assets use immutable caching, HTML revalidates, application API responses retain no-store. Security headers include CSP, nosniff, frame denial and no-referrer. Inline styles remain allowed for the existing UI; inline scripts are not allowed.
 
-The build command does not upload, link a Vercel project, provision or deploy. Use `hosting/*.example.json` only as reviewed templates. Set the exact commit in `release`, and replace the placeholder application origin after the owner chooses an available name. Browser build inputs are only `VITE_PUBLIC_SUPABASE_URL` and `VITE_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The latter must be an anon/publishable key, never an admin secret. Supply these in a protected operator environment before building. Manifest/project URLs must match the browser build.
+The build command does not upload, link a Vercel project, provision or deploy. Use `hosting/*.example.json` only as reviewed templates. Set the exact commit in `release`, and verify the chosen application origin is assigned to the intended Vercel project. Browser build inputs are only `VITE_PUBLIC_SUPABASE_URL` and `VITE_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The latter must be an anon/publishable key, never an admin secret. Supply these in a protected operator environment before building. Manifest/project URLs must match the browser build.
 
 The function configuration carries only public configuration: `APP_ENV`, `APP_ORIGIN`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `RELEASE`, `REQUEST_TIMEOUT_MS=10000`, `BUILDTRAIL_ASSETS_BUCKET=course-assets`. Never put OAuth secrets, database passwords or service-role/secret keys into Vercel runtime or Vite environment. Those belong solely in provider settings or trusted importer/backup tooling. Dynamic branch previews must not inherit production credentials or gain wildcard OAuth callbacks.
 
@@ -54,10 +54,10 @@ Production Google **Authorized redirect URI** and GitHub OAuth app **Authorizati
 https://smkwzdegawcqaenxytcq.supabase.co/auth/v1/callback
 ```
 
-After the proposed application domain is reserved and approved, production Supabase **Site URL** is `https://<approved-name>.vercel.app`; its exact **Redirect URLs** entry is:
+After the proposed application domain is reserved and approved, production Supabase **Site URL** is `https://buildtrail-jworks.vercel.app`; its exact **Redirect URLs** entry is:
 
 ```text
-https://<approved-name>.vercel.app/auth/callback
+https://buildtrail-jworks.vercel.app/auth/callback
 ```
 
 Use that application origin for Google's authorized JavaScript origin where required by the selected web-client setup, and the GitHub OAuth app homepage. The provider callback above is not the application callback. Do not enter the application's `/auth/callback` as Google's/GitHub's Supabase callback.
