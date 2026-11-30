@@ -310,3 +310,28 @@ it("pins authored starter links to the reader edition and reports unavailable do
     `/api/v1/content/file?courseId=${id}&versionId=${id}&assetId=${other}`,
   );
 });
+it("keeps a reference title and authored anchor without a duplicate page heading", async () => {
+  const { ReferenceDocument } =
+    await import("../src/features/reader/document.js");
+  render(
+    <MemoryRouter initialEntries={["/reference#setup"]}>
+      <ReferenceDocument
+        title="Setup"
+        blocks={[
+          { type: "heading", level: 2, text: "Setup", anchor: "setup" },
+          {
+            type: "paragraph",
+            inlines: [{ type: "text", value: "Install Python." }],
+          },
+        ]}
+        context={context}
+      />
+    </MemoryRouter>,
+  );
+  expect(screen.queryByRole("heading", { name: "Setup", level: 2 })).toBeNull();
+  expect(document.querySelector('[data-anchor="setup"]')).not.toBeNull();
+  expect(document.activeElement).toBe(
+    document.querySelector('[data-anchor="setup"]'),
+  );
+  expect(screen.getByText("Install Python.")).toBeTruthy();
+});

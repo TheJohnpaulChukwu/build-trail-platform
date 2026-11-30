@@ -29,7 +29,7 @@ The user requested small, separately reviewable steps. Work on one bounded step 
 4. **Course navigation:** implemented course selection, milestone outline, edition-pinned direct links and previous/next controls. Automated and real desktop/API checks pass; mobile verification completed with the lesson reader (see BUILD_LOG.md).
 5. **Lesson reader:** implemented safe content rendering, code copy/wrap, authored hints, references, full/stage reading and reading controls. Real course/API and desktop/320px/390px checks recorded in BUILD_LOG.md. Image delivery and diagrams remain subsequent slices.
 6. **Starter downloads:** implemented edition-pinned individual files, a ZIP preserving folders, course overview controls and authored asset links. Local integrity/access/browser checks are recorded in BUILD_LOG.md; hosted persistent storage remains stage 4.
-7. **Study checkpoint:** all-course validation, browser and accessibility/error-state checks; usable local reading.
+7. **Study checkpoint:** local reading validated across all 30 lessons, 11 references, 94 internal links and 11 starter downloads. Fixed next-lesson scroll/focus, browser titles and duplicate reference titles. Desktop/mobile, keyboard and real API outage/retry checks recorded in BUILD_LOG.md; formal screen-reader, real-device and browser-zoom audits remain release checks.
 8. **Diagrams:** reusable explanatory graphics where the course benefits from them, with readable mobile alternatives.
 9. **One interactive example:** token bucket with step/reset controls and tested state transitions.
 10. **Login and saved work:** connect existing progress, checklist, notes, reflection, evidence, preference and resume APIs with reliable saving and recovery.

@@ -78,6 +78,9 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
+.reader > h1 {
+  scroll-margin-top: 1.5rem;
+}
 .reader > p,
 .reader > ul {
   max-width: 65ch;

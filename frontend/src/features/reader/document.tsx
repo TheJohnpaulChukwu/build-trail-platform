@@ -370,24 +370,46 @@ export function LessonDocument({
 export function ReferenceDocument({
   blocks,
   context,
+  title,
 }: {
   blocks: Block[];
+  title?: string;
   context: ReaderContext;
 }) {
   const { hash } = useLocation();
   const root = useRef<HTMLDivElement>(null);
+  const first = blocks[0];
+  // The route owns the page title; retain the authored title anchor on the body.
+  const titleAnchor =
+    first?.type === "heading" && first.level === 2 && first.text === title
+      ? first.anchor
+      : undefined;
   useEffect(() => {
     const anchor = fragment(hash);
     if (!anchor) return;
-    const node = root.current?.querySelector<HTMLElement>(
-      `[data-anchor="${CSS.escape(anchor)}"]`,
-    );
+    const node =
+      anchor === titleAnchor
+        ? root.current
+        : root.current?.querySelector<HTMLElement>(
+            `[data-anchor="${CSS.escape(anchor)}"]`,
+          );
     node?.scrollIntoView?.({ block: "start" });
     node?.focus({ preventScroll: true });
-  }, [hash]);
+  }, [hash, titleAnchor]);
   return (
-    <div ref={root} className={styles.document}>
-      <ContentBlocks blocks={blocks} context={context} />
+    <div
+      ref={root}
+      className={styles.document}
+      data-anchor={titleAnchor}
+      id={titleAnchor ? `content-${titleAnchor}` : undefined}
+      tabIndex={titleAnchor ? -1 : undefined}
+      role={titleAnchor ? "region" : undefined}
+      aria-label={titleAnchor ? title : undefined}
+    >
+      <ContentBlocks
+        blocks={titleAnchor ? blocks.slice(1) : blocks}
+        context={context}
+      />
     </div>
   );
 }

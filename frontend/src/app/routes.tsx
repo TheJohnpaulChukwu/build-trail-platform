@@ -8,6 +8,7 @@ function NotFound() {
   return (
     <section className={styles.empty}>
       <p className={styles.eyebrow}>LET’S GET YOU BACK</p>
+      <title>Page not found · BuildTrail</title>
       <h1>Page not found</h1>
       <p>This link doesn’t lead to a page in BuildTrail.</p>
       <Link className={styles.primaryLink} to="/courses">
@@ -19,6 +20,7 @@ function NotFound() {
 function RouteError() {
   return (
     <main className={styles.empty}>
+      <title>Unable to open this page · BuildTrail</title>
       <h1>Unable to open this page</h1>
       <a href="/courses">Return to courses</a>
     </main>
