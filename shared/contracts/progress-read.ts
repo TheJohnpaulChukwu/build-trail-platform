@@ -1,0 +1,30 @@
+import { z } from "zod";
+import { RevisionSchema } from "./common.js";
+import { StartLessonCommandSchema } from "./start-lesson.js";
+import { WorkspaceDescriptorSchema } from "./workspace-read.js";
+const uuid = StartLessonCommandSchema.shape.courseId;
+export const ProgressReadQuerySchema = z.strictObject({
+  courseId: uuid,
+  lessonId: uuid,
+});
+export type ProgressReadQuery = z.infer<typeof ProgressReadQuerySchema>;
+export const ProgressRecordSchema = z
+  .strictObject({
+    lessonId: uuid,
+    status: z.enum(["not_started", "in_progress", "completed"]),
+    completedAt: z.iso.datetime({ offset: true }).nullable(),
+    completedVersionId: uuid.nullable(),
+    needsReview: z.boolean(),
+    revision: RevisionSchema,
+    updatedAt: z.iso.datetime({ offset: true }),
+  })
+  .refine((p) =>
+    p.status === "completed"
+      ? p.completedAt !== null && p.completedVersionId !== null
+      : p.completedAt === null && p.completedVersionId === null,
+  );
+export const ProgressReadSchema = z.strictObject({
+  workspace: WorkspaceDescriptorSchema,
+  progress: ProgressRecordSchema.nullable(),
+});
+export type ProgressSnapshot = z.infer<typeof ProgressReadSchema>;

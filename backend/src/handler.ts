@@ -1,3 +1,5 @@
+import { ProgressReadQuerySchema } from "../../shared/contracts/progress-read.js";
+import type { ProgressReadAccess } from "./progress-read-access.js";
 import type { DownloadAccess } from "./download-access.js";
 import {
   parseDownloadQuery,
@@ -49,6 +51,7 @@ export function createHandler(
   lessonAccess?: LessonAccess,
   contentAccess?: ContentAccess,
   downloadAccess?: DownloadAccess,
+  progressReadAccess?: ProgressReadAccess,
 ): NodeHandler {
   return async (
     request: IncomingMessage,
@@ -71,6 +74,7 @@ export function createHandler(
       "/api/v1/content/archive": "archive",
     };
     const downloadKind = downloadRoutes[path];
+    const isProgressRead = path === "/api/v1/lessons/progress";
     const isLessonMutation = [
       "/api/v1/lessons/start",
       "/api/v1/lessons/status",
@@ -80,6 +84,7 @@ export function createHandler(
       path === "/api/v1/health" ||
       path === "/api/v1/me" ||
       isLessonMutation ||
+      isProgressRead ||
       contentKind ||
       downloadKind
         ? path
@@ -123,6 +128,7 @@ export function createHandler(
         path !== "/api/v1/health" &&
         path !== "/api/v1/me" &&
         !isLessonMutation &&
+        !isProgressRead &&
         !contentKind &&
         !downloadKind
       ) {
@@ -209,6 +215,34 @@ export function createHandler(
         return;
       }
       const deadline = AbortSignal.timeout(config.requestTimeoutMs);
+      if (isProgressRead) {
+        const params = new URL(request.url!, "http://local").searchParams;
+        const query = ProgressReadQuerySchema.safeParse(
+          Object.fromEntries(params),
+        );
+        if (
+          !query.success ||
+          [...params].length !== 2 ||
+          request.url!.length > 2048
+        ) {
+          fail(400, "INVALID_INPUT", "Invalid progress query");
+          return;
+        }
+        const result = await progressReadAccess?.read(
+          bearer,
+          query.data,
+          deadline,
+        );
+        if (result?.kind === "success") json(response, 200, result.data);
+        else if (result?.kind === "unauthenticated")
+          fail(401, "UNAUTHENTICATED", "Sign in required");
+        else if (result?.kind === "forbidden")
+          fail(403, "FORBIDDEN", "Account unavailable");
+        else if (result?.kind === "not-found")
+          fail(404, "NOT_FOUND", "Not found");
+        else fail(503, "RETRYABLE_FAILURE", "Progress temporarily unavailable");
+        return;
+      }
       if (isLessonMutation) {
         if (
           !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(

@@ -1,3 +1,7 @@
+import {
+  writeProgress as browserWriteProgress,
+  readProgress as browserReadProgress,
+} from "../../../frontend/src/infrastructure/http/progress.js";
 import { sql } from "../helpers/local-database.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -618,4 +622,123 @@ it("rejects unknown, wrong-course and unpublished lesson references without part
       "NOT_FOUND",
     );
   expect(await state(learner)).toEqual(before);
+});
+
+it("reads private progress through HTTP with exact bigint revisions, reload persistence and account isolation", async () => {
+  const learner = await user();
+  const other = await user();
+  const server = createServer(
+    createApplicationHandler(
+      loadServerConfig({
+        APP_ENV: "test",
+        SUPABASE_URL: url!,
+        SUPABASE_PUBLISHABLE_KEY: key!,
+        APP_ORIGIN: "http://localhost:5173",
+        RELEASE: "test",
+        REQUEST_TIMEOUT_MS: "5000",
+      }),
+      fetch,
+      () => {},
+    ),
+  );
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string") throw Error("No listener");
+    const endpoint = `http://127.0.0.1:${address.port}/api/v1/lessons/progress?courseId=${course}&lessonId=${lesson}`;
+    async function read(fixture: Learner, target = endpoint) {
+      const session = await fixture.client.auth.getSession();
+      return fetch(target, {
+        headers: {
+          Authorization: `Bearer ${session.data.session!.access_token}`,
+        },
+      });
+    }
+    const initial = await read(learner);
+    expect(initial.status).toBe(200);
+    expect(initial.headers.get("cache-control")).toBe("no-store");
+    expect(await initial.json()).toMatchObject({
+      workspace: { versionId: published, workspaceEpoch: "0" },
+      progress: null,
+    });
+    const session = await learner.client.auth.getSession();
+    const browserRequest = async (
+      _accountId: string,
+      path: string,
+      init?: RequestInit,
+    ) =>
+      fetch(`http://127.0.0.1:${address.port}${path}`, {
+        ...init,
+        headers: {
+          ...Object.fromEntries(new Headers(init?.headers)),
+          Authorization: `Bearer ${session.data.session!.access_token}`,
+        },
+      });
+    const completed = await browserWriteProgress(
+      browserRequest,
+      learner.appId,
+      {
+        operation: "status",
+        command: {
+          schemaVersion: 1,
+          mutationId: randomUUID(),
+          courseId: course,
+          lessonId: lesson,
+          versionId: published,
+          expectedWorkspaceEpoch: "0",
+          expectedRevision: "0",
+          status: "completed",
+        },
+      },
+      new AbortController().signal,
+    );
+    expect(completed.ok).toBe(true);
+    const browserReload = await browserReadProgress(
+      browserRequest,
+      learner.appId,
+      { courseId: course, lessonId: lesson },
+      new AbortController().signal,
+    );
+    expect(browserReload.progress?.status).toBe("completed");
+
+    const saved = await read(learner);
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toMatchObject({
+      progress: {
+        lessonId: lesson,
+        status: "completed",
+        revision: "1",
+        completedVersionId: published,
+      },
+    });
+    expect(await (await read(other)).json()).toMatchObject({ progress: null });
+    await sql(
+      `update public.lesson_progress set revision=9007199254740993 where user_id='${learner.appId}' and course_id='${course}' and lesson_id='${lesson}';`,
+    );
+    expect(await (await read(learner)).json()).toMatchObject({
+      progress: { revision: "9007199254740993" },
+    });
+    expect((await read(learner, endpoint + "&courseId=" + course)).status).toBe(
+      400,
+    );
+    expect(
+      (await read(learner, endpoint + "&userId=" + other.appId)).status,
+    ).toBe(400);
+    expect(
+      (
+        await read(
+          learner,
+          endpoint.replace(course, "ffffffff-ffff-4fff-8fff-ffffffffffff"),
+        )
+      ).status,
+    ).toBe(404);
+    await sql(
+      `update public.profiles set account_state='deleting' where user_id='${learner.appId}';`,
+    );
+    expect((await read(learner)).status).toBe(403);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
 });

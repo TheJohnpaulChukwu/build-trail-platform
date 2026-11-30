@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -13,7 +14,7 @@ import {
   readAccount,
 } from "../../infrastructure/http/account.js";
 import { browserAuthConfig } from "../../infrastructure/auth/browser-config.js";
-import type { AuthPort } from "./port.js";
+import type { AuthPort, SessionRequest } from "./port.js";
 export type AuthState =
   | { kind: "authenticated"; account: AccountContext }
   | {
@@ -26,7 +27,9 @@ export type AuthState =
         | "signing-out"
         | "signout-error";
     };
+export type { SessionRequest } from "./port.js";
 type AuthContextValue = {
+  request: SessionRequest;
   state: AuthState;
   port: AuthPort | null;
   retry(): void;
@@ -35,6 +38,9 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue>({
   state: { kind: "unconfigured" },
   port: null,
+  request: async () => {
+    throw new Error("Sign in required");
+  },
   retry() {},
   async signOut() {},
 });
@@ -68,6 +74,48 @@ export function AuthProvider({
   const request = useRef<AbortController | null>(null);
   const signingOut = useRef(false);
   const token = useRef<string | null>(null);
+  const verifiedAccount = useRef<string | null>(null);
+  const sessionRequests = useRef(new AbortController());
+  const authenticatedRequest = useCallback<SessionRequest>(
+    async (accountId, path, init = {}) => {
+      if (
+        !token.current ||
+        verifiedAccount.current !== accountId ||
+        signingOut.current ||
+        !path.startsWith("/api/v1/lessons/")
+      )
+        throw new Error("Sign in required");
+      const scope = sessionRequests.current;
+      const response = await fetch(path, {
+        ...init,
+        headers: {
+          ...Object.fromEntries(new Headers(init.headers)),
+          Authorization: `Bearer ${token.current}`,
+        },
+        credentials: "omit",
+        cache: "no-store",
+        signal: AbortSignal.any([
+          scope.signal,
+          AbortSignal.timeout(5000),
+          ...(init.signal ? [init.signal] : []),
+        ]),
+      });
+      scope.signal.throwIfAborted();
+      if (response.status === 401 || response.status === 403) {
+        verifiedAccount.current = null;
+        scope.abort();
+        void queryClient.cancelQueries({
+          predicate: (q) => q.queryKey[0] === "private",
+        });
+        queryClient.removeQueries({
+          predicate: (q) => q.queryKey[0] === "private",
+        });
+        setState({ kind: response.status === 401 ? "guest" : "forbidden" });
+      }
+      return response;
+    },
+    [queryClient],
+  );
   function clearPrivate() {
     void queryClient.cancelQueries({
       predicate: (q) => q.queryKey[0] === "private",
@@ -95,6 +143,9 @@ export function AuthProvider({
     let active = true;
     const verify = (next: string | null, failed = false) => {
       request.current?.abort();
+      verifiedAccount.current = null;
+      sessionRequests.current.abort();
+      sessionRequests.current = new AbortController();
       clearPrivate();
       token.current = next;
       if (signingOut.current) return;
@@ -111,8 +162,10 @@ export function AuthProvider({
       setState({ kind: "loading" });
       void readAccount(next, controller.signal)
         .then((account) => {
-          if (active && !controller.signal.aborted)
+          if (active && !controller.signal.aborted) {
+            verifiedAccount.current = account.userId;
             setState({ kind: "authenticated", account });
+          }
         })
         .catch((error) => {
           if (active && !controller.signal.aborted)
@@ -127,6 +180,8 @@ export function AuthProvider({
     return () => {
       active = false;
       request.current?.abort();
+      verifiedAccount.current = null;
+      sessionRequests.current.abort();
       unsubscribe();
     };
     // queryClient is stable; verification deliberately restarts on explicit Retry.
@@ -134,6 +189,8 @@ export function AuthProvider({
   async function signOut() {
     if (!port || signingOut.current) return;
     signingOut.current = true;
+    verifiedAccount.current = null;
+    sessionRequests.current.abort();
     request.current?.abort();
     clearPrivate();
     setState({ kind: "signing-out" });
@@ -152,6 +209,7 @@ export function AuthProvider({
       value={{
         state,
         port,
+        request: authenticatedRequest,
         retry: () => setRetry((value) => value + 1),
         signOut,
       }}

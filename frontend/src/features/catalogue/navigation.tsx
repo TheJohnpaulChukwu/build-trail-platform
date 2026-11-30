@@ -1,3 +1,4 @@
+import { LessonProgress } from "../progress/controls.js";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
@@ -338,14 +339,21 @@ function CoursePage({
                 <Failure error={alias.error} retry={alias.refetch} />
               ) : alias.data ? (
                 alias.data.lessonId === knownLesson.lessonId ? (
-                  <LessonDocument
-                    key={`${pin}:${knownLesson.lessonId}`}
-                    lesson={alias.data}
-                    context={{
-                      courseSlug: course.data.slug,
-                      outline: outline.data,
-                    }}
-                  />
+                  <>
+                    <LessonProgress
+                      courseId={courseId}
+                      versionId={pin}
+                      lessonId={knownLesson.lessonId}
+                    />
+                    <LessonDocument
+                      key={`${pin}:${knownLesson.lessonId}`}
+                      lesson={alias.data}
+                      context={{
+                        courseSlug: course.data.slug,
+                        outline: outline.data,
+                      }}
+                    />
+                  </>
                 ) : (
                   <p role="alert">
                     The lesson response does not match this link.
