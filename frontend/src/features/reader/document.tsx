@@ -1,3 +1,7 @@
+import {
+  useReadingPreferences,
+  PreferenceSave,
+} from "../settings/preferences.js";
 import { LessonDemos } from "../demos/lesson-demos.js";
 import { LessonVisual } from "./visuals.js";
 import { createElement, useEffect, useRef, useState } from "react";
@@ -265,6 +269,7 @@ export function LessonDocument({
   context: ReaderContext;
 }) {
   const [view, setView] = useState("full");
+  const preferences = useReadingPreferences();
   const [size, setSize] = useState("comfortable");
   const [font, setFont] = useState("sans");
   const { hash, pathname, search } = useLocation();
@@ -293,8 +298,22 @@ export function LessonDocument({
     <div
       ref={root}
       className={styles.document}
-      data-size={size}
-      data-font={font}
+      data-size={
+        preferences
+          ? {
+              normal: "comfortable",
+              large: "large",
+              extra_large: "extra-large",
+            }[preferences.values.readingSize]
+          : size
+      }
+      data-font={
+        preferences
+          ? preferences.values.readingFont === "mono"
+            ? "mono"
+            : "sans"
+          : font
+      }
     >
       <div className={styles.controls}>
         <label>
@@ -312,19 +331,93 @@ export function LessonDocument({
         </label>
         <label>
           Text size{" "}
-          <select value={size} onChange={(e) => setSize(e.target.value)}>
+          <select
+            disabled={preferences?.disabled}
+            value={
+              preferences
+                ? {
+                    normal: "comfortable",
+                    large: "large",
+                    extra_large: "extra-large",
+                  }[preferences.values.readingSize]
+                : size
+            }
+            onChange={(e) => {
+              setSize(e.target.value);
+              preferences?.edit({
+                readingSize:
+                  e.target.value === "large"
+                    ? "large"
+                    : e.target.value === "extra-large"
+                      ? "extra_large"
+                      : "normal",
+              });
+            }}
+          >
             <option value="comfortable">Comfortable</option>
             <option value="large">Large</option>
+            <option value="extra-large">Extra large</option>
           </select>
         </label>
         <label>
           Reading font{" "}
-          <select value={font} onChange={(e) => setFont(e.target.value)}>
+          <select
+            disabled={preferences?.disabled}
+            value={
+              preferences
+                ? preferences.values.readingFont === "mono"
+                  ? "mono"
+                  : "sans"
+                : font
+            }
+            onChange={(e) => {
+              setFont(e.target.value);
+              preferences?.edit({
+                readingFont:
+                  e.target.value === "mono" ? "mono" : "proportional",
+              });
+            }}
+          >
             <option value="sans">Sans serif</option>
             <option value="mono">Monospace</option>
           </select>
         </label>
+        {preferences && (
+          <>
+            <label>
+              Theme{" "}
+              <select
+                disabled={preferences.disabled}
+                value={preferences.values.theme}
+                onChange={(e) =>
+                  preferences.edit({
+                    theme:
+                      e.target.value === "dark"
+                        ? "dark"
+                        : e.target.value === "light"
+                          ? "light"
+                          : "system",
+                  })
+                }
+              >
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={preferences.values.focus}
+                disabled={preferences.disabled}
+                onChange={(e) => preferences.edit({ focus: e.target.checked })}
+              />{" "}
+              Focus mode
+            </label>
+          </>
+        )}
       </div>
+      <PreferenceSave />
       <nav className={styles.sections} aria-label="Lesson sections">
         {lesson.sections.map((s) => (
           <Link

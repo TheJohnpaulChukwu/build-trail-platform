@@ -40,3 +40,10 @@ Local integration uses disposable synthetic accounts and the existing local Supa
 - Reflection reads require one item ID and return one answer, rather than collecting potentially large private text for every prompt. Evidence reads return one lesson record. Both use the same before/after workspace fence and caller-only RLS. Writes retain the approved `save_reflection`/`save_evidence` RPCs and exact text limits.
 - Evidence is private plain text, not an attachment upload, executable code, automatic grading or a completion prerequisite. Reflection labels come from the imported lesson items. Each field has independent revision, draft, retry and conflict state.
 - The privacy page describes these newly exposed study records. The working design foundation stays unchanged; these are functional study controls, not a new theme.
+
+## Task 4: reading settings, outline and resume
+
+- Reading size, font, theme and focus use the existing account preferences revision. Selections preview immediately; an explicit save distinguishes a local choice from an acknowledged account save. Conflicts require reload and a new choice. Guests retain the existing device theme and session-only reading controls.
+- Outline expansion uses stable milestone IDs and an explicit save. The base navigation revision is captured when editing begins, so background refresh cannot silently turn a stale selection into an overwrite. Preview editions cannot save outline changes.
+- Entering a lesson passes its selected section to `start_lesson`. Subsequent authored section-link changes use `touch_resume`, serializing saves and retaining the original command for retries. No scroll tracking or periodic activity polling is added.
+- Workspace reads expose the existing caller-only `read_workspace` snapshot through GET `/api/v1/lessons/workspace`; small settings/navigation writes reuse the approved RPCs through the exact session allowlist. No database schema or production configuration changes.

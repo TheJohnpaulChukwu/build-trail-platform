@@ -1,3 +1,4 @@
+import { CourseOutline } from "../settings/navigation.js";
 import { LessonNotes } from "../study/notes.js";
 import { LessonChecklists } from "../study/checklists.js";
 import { LessonProgress } from "../progress/controls.js";
@@ -262,12 +263,15 @@ function CoursePage({
               : `Edition ${course.data.edition.version}`}
           </p>
           <nav aria-label="Course outline">
-            {milestones.map((m) => (
-              <details open key={m.milestoneId}>
-                <summary>{m.title}</summary>
+            <CourseOutline
+              courseId={courseId}
+              versionId={pin}
+              milestones={milestones}
+            >
+              {(milestoneId) => (
                 <ol>
                   {lessons
-                    .filter((l) => l.milestoneId === m.milestoneId)
+                    .filter((l) => l.milestoneId === milestoneId)
                     .map((l) => (
                       <li key={l.lessonId}>
                         <Link
@@ -284,8 +288,8 @@ function CoursePage({
                       </li>
                     ))}
                 </ol>
-              </details>
-            ))}
+              )}
+            </CourseOutline>
           </nav>
           {outline.data.references.length > 0 && (
             <nav aria-label="Course references">
@@ -346,6 +350,11 @@ function CoursePage({
                       courseId={courseId}
                       versionId={pin}
                       lessonId={knownLesson.lessonId}
+                      sectionId={
+                        alias.data.sections.find(
+                          (s) => `#${s.anchor}` === location.hash,
+                        )?.id ?? null
+                      }
                     />
                     <LessonChecklists
                       courseId={courseId}

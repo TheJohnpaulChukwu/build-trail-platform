@@ -624,3 +624,87 @@ it("leaves completed progress and private text unchanged", async () => {
   );
   expect(await snapshot()).toBe(before);
 });
+
+it("persists outline and section position through browser transport without another account seeing it", async () => {
+  const { studyHttp } = await import("../helpers/study-http.js");
+  const { readWorkspace, writeNavigation, readPreferences, writePreferences } =
+    await import("../../../frontend/src/infrastructure/http/settings.js");
+  const { TouchResumeCommandSchema, SaveNavigationCommandSchema } =
+    await import("../../../shared/contracts/resume-navigation.js");
+  const learner = await user(),
+    other = await user();
+  const http = await studyHttp(learner.client),
+    second = await studyHttp(other.client);
+  const signal = new AbortController().signal;
+  try {
+    const before = await readWorkspace(
+      http.request,
+      learner.appId,
+      course,
+      signal,
+    );
+    await writeNavigation(
+      http.request,
+      learner.appId,
+      {
+        operation: "save_navigation",
+        command: SaveNavigationCommandSchema.parse(
+          navigation({ expectedNavigationRevision: before.navigationRevision }),
+        ),
+      },
+      signal,
+    );
+    await writeNavigation(
+      http.request,
+      learner.appId,
+      {
+        operation: "touch_resume",
+        command: TouchResumeCommandSchema.parse(
+          command({ sectionId: section }),
+        ),
+      },
+      signal,
+    );
+    expect(
+      await readWorkspace(http.request, learner.appId, course, signal),
+    ).toMatchObject({
+      lastLessonId: lesson,
+      lastSectionId: section,
+      expandedMilestoneIds: [milestone],
+    });
+    expect(
+      await readWorkspace(second.request, other.appId, course, signal),
+    ).toMatchObject({ lastLessonId: null, expandedMilestoneIds: [] });
+    const prefs = await readPreferences(http.request, learner.appId, signal);
+    await writePreferences(
+      http.request,
+      learner.appId,
+      {
+        schemaVersion: 1,
+        mutationId: randomUUID(),
+        expectedRevision: prefs.revision,
+        patch: {
+          theme: "dark",
+          readingFont: "mono",
+          readingSize: "extra_large",
+          focus: true,
+        },
+      },
+      signal,
+    );
+    expect(
+      await readPreferences(http.request, learner.appId, signal),
+    ).toMatchObject({
+      theme: "dark",
+      readingFont: "mono",
+      readingSize: "extra_large",
+      focus: true,
+    });
+    expect(
+      await readPreferences(second.request, other.appId, signal),
+    ).not.toMatchObject({ focus: true });
+  } finally {
+    await http.close();
+    await second.close();
+  }
+});

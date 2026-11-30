@@ -20,7 +20,13 @@ export function createProgressReadAccess(
     bearer: string,
     query: ProgressReadQuery & { itemId?: string },
     signal: AbortSignal,
-    kind: "progress" | "checklists" | "notes" | "reflection" | "evidence",
+    kind:
+      | "progress"
+      | "checklists"
+      | "notes"
+      | "reflection"
+      | "evidence"
+      | "workspace",
   ) {
     try {
       signal.throwIfAborted();
@@ -66,6 +72,8 @@ export function createProgressReadAccess(
       const workspace = WorkspaceDescriptorSchema.parse(before.data);
       if (workspace.courseId !== query.courseId)
         return { kind: "unavailable" } as const;
+      if (kind === "workspace")
+        return { kind: "success", data: workspace } as const;
       // Cast bigint in PostgreSQL, before JSON decoding can lose precision.
       const sources = {
         progress: {
@@ -173,6 +181,19 @@ export function createProgressReadAccess(
     }
   }
   return {
+    async workspace(bearer, courseId, signal) {
+      const result = await read(
+        bearer,
+        { courseId, lessonId: courseId },
+        signal,
+        "workspace",
+      );
+      if (result.kind !== "success") return result;
+      return {
+        kind: "success",
+        data: WorkspaceDescriptorSchema.parse(result.data),
+      };
+    },
     async reflection(bearer, query, signal) {
       const result = await read(bearer, query, signal, "reflection");
       if (result.kind !== "success") return result;

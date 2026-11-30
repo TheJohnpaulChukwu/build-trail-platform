@@ -90,12 +90,17 @@ export function AuthProvider({
         "/rpc/save_note",
         "/rpc/save_reflection",
         "/rpc/save_evidence",
+        "/rpc/save_preferences",
+        "/rpc/touch_resume",
+        "/rpc/save_navigation",
       ].includes(path);
       if (
         !token.current ||
         verifiedAccount.current !== accountId ||
         signingOut.current ||
-        (!path.startsWith("/api/v1/lessons/") && !rpc) ||
+        (!path.startsWith("/api/v1/lessons/") &&
+          path !== "/api/v1/me" &&
+          !rpc) ||
         (rpc && !browserAuthConfig)
       )
         throw new Error("Sign in required");

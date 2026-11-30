@@ -117,3 +117,7 @@
   min-height: 44px;
   font-weight: 600;
 }
+
+.document[data-size="extra-large"] {
+  font-size: 1.5rem;
+}

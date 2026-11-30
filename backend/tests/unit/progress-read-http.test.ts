@@ -17,6 +17,7 @@ it.each([
   "notes",
   "reflection",
   "evidence",
+  "workspace",
 ])("recognizes private %s and refuses anonymous access", async (route) => {
   const s = createServer(
     createApplicationHandler(
