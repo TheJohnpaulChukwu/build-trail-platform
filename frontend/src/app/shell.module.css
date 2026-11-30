@@ -134,10 +134,3 @@
     padding: 1rem;
   }
 }
-
-.shell[data-focus="true"] aside {
-  display: none;
-}
-.shell[data-focus="true"] main > div[data-outline] {
-  grid-template-columns: minmax(0, 1fr);
-}

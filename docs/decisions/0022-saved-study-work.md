@@ -1,6 +1,6 @@
 # Saved study work in the learner interface
 
-Status: implementation in progress under the owner's authorization to complete six bounded tasks, testing and committing each before the next. No push or deployment is authorized by this batch.
+Status: six tasks implemented and verified locally under the owner's authorization, with one commit per task. No push or deployment is authorized by this batch.
 
 ## Delivery order
 
@@ -53,3 +53,9 @@ Local integration uses disposable synthetic accounts and the existing local Supa
 - Summaries count required stable lesson IDs in the learner's enrolled edition; optional lessons and retired IDs cannot inflate the percentage. Earlier-edition completion remains completion for the same stable lesson. An edition with no required lessons shows a count without a percentage.
 - GET `/api/v1/lessons/summary?courseId=<uuid>` returns `{ workspace, progress }`. The private summary endpoint reads only records belonging to the enrolled edition's bounded lesson-ID set, then fences the response against workspace changes. It uses caller RLS and decimal revision strings, never an administrative key or one request per lesson.
 - Continue prefers the saved lesson and maps its stable section ID to the authored anchor. Without a valid saved lesson it selects an in-progress lesson, then an incomplete lesson, then the first lesson. Section-read failure is explicit and falls back to the lesson start. Review flags remain independent of completion.
+
+## Task 6: integrated verification and navigation fix
+
+- Saved focus applies to lesson reading only. Course overviews and references retain their navigation, and lessons expose an explicit exit-focus control. Leaving focus is a preference edit with the same visible save behavior as other reading settings.
+- Keep the existing design foundation and imported content intact. This pass verifies functional study behavior; it does not introduce another theme, content rewrite or operational release.
+- Final local evidence and reproducible checks are in [saved study work verification](../verification/saved-study-work/README.md). Hosted recovery, broad accessibility/download checks and provider branding remain separate release work.

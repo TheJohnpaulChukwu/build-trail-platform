@@ -1,3 +1,4 @@
+import { useReadingPreferences } from "../settings/preferences.js";
 import { CourseProgressOverview } from "../progress/overview.js";
 import { CourseOutline } from "../settings/navigation.js";
 import { LessonNotes } from "../study/notes.js";
@@ -123,11 +124,14 @@ function CoursePage({
   version: string | null;
 }) {
   const location = useLocation();
-  const [showOutline, setShowOutline] = useState(
+  const preferences = useReadingPreferences();
+  const focus = !!lessonSlug && !!preferences?.values.focus;
+  const [outlineVisible, setShowOutline] = useState(
     () =>
       typeof matchMedia !== "function" ||
       matchMedia("(min-width: 900px)").matches,
   );
+  const showOutline = outlineVisible && !focus;
   const heading = useRef<HTMLHeadingElement>(null);
   const course = useQuery({
     queryKey: ["content", "/api/v1", "course", courseSlug],
@@ -241,9 +245,17 @@ function CoursePage({
         <button
           aria-expanded={showOutline}
           aria-controls="course-navigation"
-          onClick={() => setShowOutline(!showOutline)}
+          disabled={focus && preferences?.disabled}
+          onClick={() => {
+            if (focus) preferences?.edit({ focus: false });
+            setShowOutline(!showOutline);
+          }}
         >
-          {showOutline ? "Hide course navigation" : "Show course navigation"}
+          {focus
+            ? "Exit focus mode and show course navigation"
+            : showOutline
+              ? "Hide course navigation"
+              : "Show course navigation"}
         </button>
       </div>
       <div className={styles.layout} data-outline={showOutline}>
