@@ -1,3 +1,4 @@
+import { TextBodySchema } from "./lesson-notes.js";
 import { z } from "zod";
 import { RevisionSchema } from "./common.js";
 import { StartLessonCommandSchema } from "./start-lesson.js";
@@ -28,3 +29,54 @@ export const ProgressReadSchema = z.strictObject({
   progress: ProgressRecordSchema.nullable(),
 });
 export type ProgressSnapshot = z.infer<typeof ProgressReadSchema>;
+
+export const ChecklistRecordSchema = z.strictObject({
+  lessonId: uuid,
+  itemId: uuid,
+  checked: z.boolean(),
+  revision: RevisionSchema,
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+export const ChecklistReadSchema = z.strictObject({
+  workspace: WorkspaceDescriptorSchema,
+  answers: z.array(ChecklistRecordSchema).max(500),
+});
+export type ChecklistSnapshot = z.infer<typeof ChecklistReadSchema>;
+
+export const TextRecordSchema = z.strictObject({
+  lessonId: uuid,
+  body: TextBodySchema,
+  revision: RevisionSchema,
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+export const NoteReadSchema = z.strictObject({
+  workspace: WorkspaceDescriptorSchema,
+  note: TextRecordSchema.nullable(),
+});
+export type NoteSnapshot = z.infer<typeof NoteReadSchema>;
+
+export const ReflectionReadQuerySchema = ProgressReadQuerySchema.extend({
+  itemId: uuid,
+});
+export type ReflectionReadQuery = z.infer<typeof ReflectionReadQuerySchema>;
+export const ReflectionReadSchema = z.strictObject({
+  workspace: WorkspaceDescriptorSchema,
+  answer: TextRecordSchema.extend({ itemId: uuid }).nullable(),
+});
+export const EvidenceReadSchema = z.strictObject({
+  workspace: WorkspaceDescriptorSchema,
+  evidence: TextRecordSchema.nullable(),
+});
+export type ReflectionSnapshot = z.infer<typeof ReflectionReadSchema>;
+export type EvidenceSnapshot = z.infer<typeof EvidenceReadSchema>;
+
+export const CourseProgressSchema = z.strictObject({
+  workspace: WorkspaceDescriptorSchema,
+  progress: z
+    .array(ProgressRecordSchema)
+    .max(200)
+    .refine(
+      (rows) => new Set(rows.map((row) => row.lessonId)).size === rows.length,
+    ),
+});
+export type CourseProgressSnapshot = z.infer<typeof CourseProgressSchema>;

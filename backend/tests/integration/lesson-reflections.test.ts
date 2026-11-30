@@ -638,3 +638,69 @@ it("keeps a removed prompt writable in its retained enrolled edition", async () 
     );
   }
 });
+
+it("uses the browser transport for one private reflection without mixing prompts", async () => {
+  const { studyHttp } = await import("../helpers/study-http.js");
+  const { readStudyText, writeStudyText } =
+    await import("../../../frontend/src/infrastructure/http/study-text.js");
+  const { SaveReflectionCommandSchema } =
+    await import("../../../shared/contracts/lesson-reflections.js");
+  const learner = await user(),
+    other = await user();
+  const http = await studyHttp(learner.client),
+    second = await studyHttp(other.client);
+  const scope = {
+    environment: http.base,
+    accountId: learner.appId,
+    courseId: course,
+    lessonId: lesson,
+    kind: "reflection" as const,
+    itemId: item,
+  };
+  const signal = new AbortController().signal;
+  try {
+    expect((await readStudyText(http.request, scope, signal)).note).toBeNull();
+    const input = SaveReflectionCommandSchema.parse(
+      command({ body: "First answer\n😀" }),
+    );
+    await writeStudyText(http.request, scope, input, signal);
+    await writeStudyText(http.request, scope, input, signal);
+    expect(
+      (await readStudyText(http.request, scope, signal)).note,
+    ).toMatchObject({ body: "First answer\n😀", revision: "1" });
+    expect(
+      (
+        await readStudyText(
+          http.request,
+          { ...scope, itemId: secondItem },
+          signal,
+        )
+      ).note,
+    ).toBeNull();
+    expect(
+      (
+        await readStudyText(
+          second.request,
+          { ...scope, accountId: other.appId },
+          signal,
+        )
+      ).note,
+    ).toBeNull();
+    await expect(
+      writeStudyText(
+        http.request,
+        scope,
+        SaveReflectionCommandSchema.parse(command({ body: "stale" })),
+        signal,
+      ),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    const invalid = await http.request(
+      learner.appId,
+      `/api/v1/lessons/reflection?courseId=${course}&lessonId=${lesson}`,
+    );
+    expect(invalid.status).toBe(400);
+  } finally {
+    await http.close();
+    await second.close();
+  }
+});

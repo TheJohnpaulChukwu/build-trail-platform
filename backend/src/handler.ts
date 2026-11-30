@@ -1,4 +1,9 @@
-import { ProgressReadQuerySchema } from "../../shared/contracts/progress-read.js";
+import { WorkspaceReadQuerySchema } from "../../shared/contracts/workspace-read.js";
+import { SetChecklistCommandSchema } from "../../shared/contracts/checklist-answers.js";
+import {
+  ProgressReadQuerySchema,
+  ReflectionReadQuerySchema,
+} from "../../shared/contracts/progress-read.js";
 import type { ProgressReadAccess } from "./progress-read-access.js";
 import type { DownloadAccess } from "./download-access.js";
 import {
@@ -74,8 +79,22 @@ export function createHandler(
       "/api/v1/content/archive": "archive",
     };
     const downloadKind = downloadRoutes[path];
-    const isProgressRead = path === "/api/v1/lessons/progress";
+    const isSummaryRead = path === "/api/v1/lessons/summary";
+    const isWorkspaceRead = path === "/api/v1/lessons/workspace";
+    const isReflectionRead = path === "/api/v1/lessons/reflection";
+    const isEvidenceRead = path === "/api/v1/lessons/evidence";
+    const isNoteRead = path === "/api/v1/lessons/notes";
+    const isChecklistRead = path === "/api/v1/lessons/checklists";
+    const isProgressRead =
+      path === "/api/v1/lessons/progress" ||
+      isChecklistRead ||
+      isNoteRead ||
+      isReflectionRead ||
+      isEvidenceRead ||
+      isWorkspaceRead ||
+      isSummaryRead;
     const isLessonMutation = [
+      "/api/v1/lessons/checklist",
       "/api/v1/lessons/start",
       "/api/v1/lessons/status",
       "/api/v1/lessons/review",
@@ -217,22 +236,42 @@ export function createHandler(
       const deadline = AbortSignal.timeout(config.requestTimeoutMs);
       if (isProgressRead) {
         const params = new URL(request.url!, "http://local").searchParams;
-        const query = ProgressReadQuerySchema.safeParse(
-          Object.fromEntries(params),
-        );
+        const query = (
+          isWorkspaceRead || isSummaryRead
+            ? WorkspaceReadQuerySchema
+            : isReflectionRead
+              ? ReflectionReadQuerySchema
+              : ProgressReadQuerySchema
+        ).safeParse(Object.fromEntries(params));
         if (
           !query.success ||
-          [...params].length !== 2 ||
+          [...params].length !==
+            (isWorkspaceRead || isSummaryRead ? 1 : isReflectionRead ? 3 : 2) ||
           request.url!.length > 2048
         ) {
           fail(400, "INVALID_INPUT", "Invalid progress query");
           return;
         }
-        const result = await progressReadAccess?.read(
-          bearer,
-          query.data,
-          deadline,
-        );
+        const result =
+          isWorkspaceRead || isSummaryRead
+            ? await progressReadAccess?.[
+                isSummaryRead ? "summary" : "workspace"
+              ](bearer, query.data.courseId, deadline)
+            : isReflectionRead
+              ? await progressReadAccess?.reflection(
+                  bearer,
+                  ReflectionReadQuerySchema.parse(query.data),
+                  deadline,
+                )
+              : await progressReadAccess?.[
+                  isEvidenceRead
+                    ? "evidence"
+                    : isNoteRead
+                      ? "notes"
+                      : isChecklistRead
+                        ? "checklists"
+                        : "read"
+                ](bearer, ProgressReadQuerySchema.parse(query.data), deadline);
         if (result?.kind === "success") json(response, 200, result.data);
         else if (result?.kind === "unauthenticated")
           fail(401, "UNAUTHENTICATED", "Sign in required");
@@ -261,6 +300,7 @@ export function createHandler(
           return;
         }
         let schema:
+          | typeof SetChecklistCommandSchema
           | typeof StartLessonCommandSchema
           | typeof SetLessonStatusCommandSchema
           | typeof SetReviewFlagCommandSchema = StartLessonCommandSchema;
@@ -268,6 +308,8 @@ export function createHandler(
           schema = SetLessonStatusCommandSchema;
         else if (path === "/api/v1/lessons/review")
           schema = SetReviewFlagCommandSchema;
+        if (path === "/api/v1/lessons/checklist")
+          schema = SetChecklistCommandSchema;
         const command = schema.safeParse(body);
         if (
           !command.success ||
@@ -281,7 +323,13 @@ export function createHandler(
           return;
         }
         let started;
-        if (path === "/api/v1/lessons/start") {
+        if (path === "/api/v1/lessons/checklist") {
+          started = await lessonAccess.checklist(
+            bearer,
+            SetChecklistCommandSchema.parse(command.data),
+            deadline,
+          );
+        } else if (path === "/api/v1/lessons/start") {
           started = await lessonAccess.start(
             bearer,
             StartLessonCommandSchema.parse(command.data),

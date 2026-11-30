@@ -1,3 +1,7 @@
+import {
+  PreferencesProvider,
+  useReadingPreferences,
+} from "../features/settings/preferences.js";
 import { AccountControl } from "../features/auth/account-control.js";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
@@ -5,10 +9,31 @@ import { applyTheme, readTheme, saveTheme } from "./appearance.js";
 import styles from "./shell.module.css";
 
 export function Shell() {
-  const [theme, setTheme] = useState(readTheme);
-  useEffect(() => applyTheme(theme), [theme]);
   return (
-    <div className={styles.shell}>
+    <PreferencesProvider>
+      <ShellContent />
+    </PreferencesProvider>
+  );
+}
+function ShellContent() {
+  const preferences = useReadingPreferences();
+  const [theme, setTheme] = useState(readTheme);
+  useEffect(() => {
+    if (!preferences) applyTheme(theme);
+  }, [theme, preferences]);
+  useEffect(() => {
+    if (preferences)
+      setTheme(
+        preferences.values.theme === "system"
+          ? typeof matchMedia === "function" &&
+            matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light"
+          : preferences.values.theme,
+      );
+  }, [preferences?.values.theme]);
+  return (
+    <div className={styles.shell} data-focus={preferences?.values.focus}>
       <a className={styles.skip} href="#main">
         Skip to content
       </a>
@@ -42,8 +67,10 @@ export function Shell() {
           className={styles.theme}
           type="button"
           aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+          disabled={preferences?.disabled}
           onClick={() => {
             const next = theme === "light" ? "dark" : "light";
+            preferences?.edit({ theme: next });
             saveTheme(next);
             setTheme(next);
           }}

@@ -10,7 +10,16 @@ afterEach(async () => {
     await new Promise<void>((r) => s.close(() => r()));
   }
 });
-it("recognizes private progress reads and refuses anonymous access", async () => {
+it.each([
+  "progress",
+  "checklists",
+  "checklist",
+  "notes",
+  "reflection",
+  "evidence",
+  "workspace",
+  "summary",
+])("recognizes private %s and refuses anonymous access", async (route) => {
   const s = createServer(
     createApplicationHandler(
       loadServerConfig({
@@ -31,7 +40,8 @@ it("recognizes private progress reads and refuses anonymous access", async () =>
   const a = s.address();
   if (!a || typeof a === "string") throw Error("No server");
   const response = await fetch(
-    `http://127.0.0.1:${a.port}/api/v1/lessons/progress?courseId=cc000000-0000-4000-8000-000000000001&lessonId=ec000000-0000-4000-8000-000000000001`,
+    `http://127.0.0.1:${a.port}/api/v1/lessons/${route}?courseId=cc000000-0000-4000-8000-000000000001&lessonId=ec000000-0000-4000-8000-000000000001`,
+    { method: route === "checklist" ? "POST" : "GET" },
   );
   expect(response.status).toBe(401);
 });

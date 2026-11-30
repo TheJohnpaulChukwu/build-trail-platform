@@ -23,3 +23,5 @@ export const WorkspaceDescriptorSchema = z
     (value) => value.lastSectionId === null || value.lastLessonId !== null,
   );
 export type WorkspaceDescriptor = z.infer<typeof WorkspaceDescriptorSchema>;
+
+export const WorkspaceReadQuerySchema = z.strictObject({ courseId: uuid });

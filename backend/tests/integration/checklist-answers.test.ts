@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { sql } from "../helpers/local-database.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -51,7 +52,7 @@ async function user(): Promise<Learner> {
 }
 function command(overrides: Record<string, unknown> = {}) {
   return {
-    schemaVersion: 1,
+    schemaVersion: 1 as const,
     mutationId: randomUUID(),
     courseId: course,
     expectedWorkspaceEpoch: "0",
@@ -551,4 +552,89 @@ it("shares request/study budgets and retains rejected-attempt accounting", async
       `select string_agg(action||':'||tokens::integer,',' order by action) from private.security_counters where user_id='${learner.appId}';`,
     ),
   ).toBe("request:9,study:9");
+});
+
+it("reads and writes checklist answers through the real browser HTTP boundary with private isolation", async () => {
+  const { createServer } = await import("node:http");
+  const { createApplicationHandler } = await import("../../src/composition.js");
+  const { loadServerConfig } = await import("../../src/config.js");
+  const { readChecklists, writeChecklist } =
+    await import("../../../frontend/src/infrastructure/http/checklists.js");
+  const first = await user(),
+    second = await user();
+  const server = createServer(
+    createApplicationHandler(
+      loadServerConfig({
+        APP_ENV: "test",
+        SUPABASE_URL: url!,
+        SUPABASE_PUBLISHABLE_KEY: key!,
+        APP_ORIGIN: "http://localhost:5173",
+        RELEASE: "test",
+        REQUEST_TIMEOUT_MS: "5000",
+      }),
+      fetch,
+      () => {},
+    ),
+  );
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw Error("No server");
+  const base = `http://127.0.0.1:${address.port}`;
+  const request = async (_id: string, path: string, init?: RequestInit) =>
+    fetch(base + path, {
+      ...init,
+      headers: {
+        ...Object.fromEntries(new Headers(init?.headers)),
+        Authorization: `Bearer ${(await first.client.auth.getSession()).data.session!.access_token}`,
+      },
+    });
+  try {
+    const signal = new AbortController().signal;
+    const query = { courseId: course, lessonId: lesson };
+    expect(
+      (await readChecklists(request, first.appId, query, signal)).answers,
+    ).toEqual([]);
+    const input = command({ checked: true });
+    await writeChecklist(request, first.appId, input, signal);
+    await writeChecklist(request, first.appId, input, signal);
+    const snapshot = await readChecklists(request, first.appId, query, signal);
+    expect(snapshot.answers).toMatchObject([
+      { itemId: item, checked: true, revision: "1" },
+    ]);
+    expect(snapshot.workspace.versionId).toBe(published);
+    const other = await fetch(
+      `${base}/api/v1/lessons/checklists?${new URLSearchParams(query)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${(await second.client.auth.getSession()).data.session!.access_token}`,
+        },
+      },
+    );
+    expect((await other.json()).answers).toEqual([]);
+    await expect(
+      writeChecklist(request, first.appId, command({ checked: false }), signal),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    for (const path of ["checklists", "checklist"]) {
+      const response = await fetch(`${base}/api/v1/lessons/${path}`, {
+        method: path === "checklist" ? "POST" : "GET",
+      });
+      expect(response.status).toBe(401);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+    const invalid = await request(
+      first.appId,
+      `/api/v1/lessons/checklists?${new URLSearchParams(query)}&userId=${second.appId}`,
+    );
+    expect(invalid.status).toBe(400);
+    const malformed = await request(first.appId, "/api/v1/lessons/checklist", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    expect(malformed.status).toBe(400);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
 });

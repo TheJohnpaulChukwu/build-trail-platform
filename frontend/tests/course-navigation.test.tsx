@@ -371,3 +371,41 @@ it("opens the next lesson at its heading and updates the browser title", async (
     HTMLElement.prototype.scrollIntoView = original;
   }
 });
+
+it("provides an explicit way out of focus mode without hiding the course overview", async () => {
+  const settings = await import("../src/features/settings/preferences.js");
+  const edit = vi.fn();
+  vi.spyOn(settings, "useReadingPreferences").mockReturnValue({
+    values: {
+      theme: "light",
+      readingSize: "normal",
+      readingFont: "proportional",
+      focus: true,
+    },
+    edit,
+    save: async () => {},
+    reload: async () => {},
+    dirty: false,
+    busy: false,
+    disabled: false,
+    message: "Saved",
+    error: null,
+    retryAt: 0,
+    account: true,
+  });
+  setup(`/courses/rate-limiter/lessons/first?version=${versionId}`);
+  const exit = await screen.findByRole("button", {
+    name: "Exit focus mode and show course navigation",
+  });
+  fireEvent.click(exit);
+  expect(edit).toHaveBeenCalledWith({ focus: false });
+  cleanup();
+  setup(`/courses/rate-limiter?version=${versionId}`);
+  await screen.findByRole("heading", {
+    level: 1,
+    name: "Build a rate limiter",
+  });
+  expect(
+    screen.getByRole("button", { name: "Hide course navigation" }),
+  ).toBeTruthy();
+});

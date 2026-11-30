@@ -1,3 +1,4 @@
+import { ResumePosition } from "../settings/navigation.js";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
@@ -9,7 +10,12 @@ import {
   type ProgressIntent,
 } from "../../infrastructure/http/progress.js";
 import styles from "./progress.module.css";
-type Props = { courseId: string; versionId: string; lessonId: string };
+type Props = {
+  courseId: string;
+  versionId: string;
+  lessonId: string;
+  sectionId?: string | null;
+};
 export function LessonProgress(props: Props) {
   const auth = useAuth();
   const location = useLocation();
@@ -40,6 +46,7 @@ export function ProgressControls({
   courseId,
   versionId,
   lessonId,
+  sectionId = null,
 }: Props & { accountId: string; request: SessionRequest }) {
   const client = useQueryClient();
   const location = useLocation();
@@ -115,6 +122,7 @@ export function ProgressControls({
         courseId,
         versionId,
         lessonId,
+        ...(sectionId ? { sectionId } : {}),
         expectedWorkspaceEpoch: snapshot!.workspace.workspaceEpoch,
       },
     };
@@ -200,6 +208,18 @@ export function ProgressControls({
   const completed = snapshot.progress?.status === "completed";
   return (
     <section className={styles.panel} aria-label="Lesson progress">
+      {ready && (
+        <ResumePosition
+          accountId={accountId}
+          request={request}
+          courseId={courseId}
+          versionId={versionId}
+          lessonId={lessonId}
+          sectionId={sectionId}
+          epoch={snapshot.workspace.workspaceEpoch}
+          initialSectionId={snapshot.workspace.lastSectionId}
+        />
+      )}
       <div className={styles.row}>
         <strong>
           {completed

@@ -9,6 +9,11 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "../src/features/auth/context.js";
 import { safeReturnPath } from "../src/features/auth/return-path.js";
+import { noteDrafts } from "../src/infrastructure/drafts/notes.js";
+import { beforeEach } from "vitest";
+beforeEach(() => {
+  vi.spyOn(noteDrafts, "list").mockResolvedValue([]);
+});
 import type { AuthPort } from "../src/features/auth/port.js";
 afterEach(() => {
   cleanup();
@@ -205,4 +210,23 @@ it("binds private requests to the verified account and aborts stale responses", 
   expect(privateInit?.signal?.aborted).toBe(true);
   finish(new Response("{}"));
   await rejected;
+});
+
+it("requires an explicit decision before signing out with drafts", async () => {
+  vi.spyOn(noteDrafts, "list").mockRejectedValue(
+    new Error("Storage unavailable"),
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify(account))),
+  );
+  const f = fixture();
+  mount(f.port);
+  f.emit("token");
+  await screen.findByText("Learner");
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  await screen.findByText("You have local drafts");
+  expect(f.port.signOut).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Return to notes" }));
+  expect(screen.queryByText("You have local drafts")).toBeNull();
 });

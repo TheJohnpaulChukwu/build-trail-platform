@@ -742,3 +742,41 @@ it("reads private progress through HTTP with exact bigint revisions, reload pers
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+it("reads a private pinned course summary through browser transport", async () => {
+  const { studyHttp } = await import("../helpers/study-http.js");
+  const { readCourseProgress } =
+    await import("../../../frontend/src/infrastructure/http/course-progress.js");
+  const learner = await user(),
+    other = await user();
+  const http = await studyHttp(learner.client),
+    second = await studyHttp(other.client);
+  const signal = new AbortController().signal;
+  try {
+    expect(
+      (await readCourseProgress(http.request, learner.appId, course, signal))
+        .progress,
+    ).toEqual([]);
+    const saved = await learner.client.rpc("set_lesson_status", {
+      command: command({ status: "completed", expectedRevision: "0" }),
+    });
+    expect(saved.data.ok).toBe(true);
+    const snapshot = await readCourseProgress(
+      http.request,
+      learner.appId,
+      course,
+      signal,
+    );
+    expect(snapshot.workspace.versionId).toBe(published);
+    expect(snapshot.progress).toMatchObject([
+      { lessonId: lesson, status: "completed" },
+    ]);
+    expect(
+      (await readCourseProgress(second.request, other.appId, course, signal))
+        .progress,
+    ).toEqual([]);
+  } finally {
+    await http.close();
+    await second.close();
+  }
+});

@@ -1,3 +1,8 @@
+import { useReadingPreferences } from "../settings/preferences.js";
+import { CourseProgressOverview } from "../progress/overview.js";
+import { CourseOutline } from "../settings/navigation.js";
+import { LessonNotes } from "../study/notes.js";
+import { LessonChecklists } from "../study/checklists.js";
 import { LessonProgress } from "../progress/controls.js";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -119,11 +124,14 @@ function CoursePage({
   version: string | null;
 }) {
   const location = useLocation();
-  const [showOutline, setShowOutline] = useState(
+  const preferences = useReadingPreferences();
+  const focus = !!lessonSlug && !!preferences?.values.focus;
+  const [outlineVisible, setShowOutline] = useState(
     () =>
       typeof matchMedia !== "function" ||
       matchMedia("(min-width: 900px)").matches,
   );
+  const showOutline = outlineVisible && !focus;
   const heading = useRef<HTMLHeadingElement>(null);
   const course = useQuery({
     queryKey: ["content", "/api/v1", "course", courseSlug],
@@ -237,9 +245,17 @@ function CoursePage({
         <button
           aria-expanded={showOutline}
           aria-controls="course-navigation"
-          onClick={() => setShowOutline(!showOutline)}
+          disabled={focus && preferences?.disabled}
+          onClick={() => {
+            if (focus) preferences?.edit({ focus: false });
+            setShowOutline(!showOutline);
+          }}
         >
-          {showOutline ? "Hide course navigation" : "Show course navigation"}
+          {focus
+            ? "Exit focus mode and show course navigation"
+            : showOutline
+              ? "Hide course navigation"
+              : "Show course navigation"}
         </button>
       </div>
       <div className={styles.layout} data-outline={showOutline}>
@@ -260,12 +276,15 @@ function CoursePage({
               : `Edition ${course.data.edition.version}`}
           </p>
           <nav aria-label="Course outline">
-            {milestones.map((m) => (
-              <details open key={m.milestoneId}>
-                <summary>{m.title}</summary>
+            <CourseOutline
+              courseId={courseId}
+              versionId={pin}
+              milestones={milestones}
+            >
+              {(milestoneId) => (
                 <ol>
                   {lessons
-                    .filter((l) => l.milestoneId === m.milestoneId)
+                    .filter((l) => l.milestoneId === milestoneId)
                     .map((l) => (
                       <li key={l.lessonId}>
                         <Link
@@ -282,8 +301,8 @@ function CoursePage({
                       </li>
                     ))}
                 </ol>
-              </details>
-            ))}
+              )}
+            </CourseOutline>
           </nav>
           {outline.data.references.length > 0 && (
             <nav aria-label="Course references">
@@ -344,6 +363,19 @@ function CoursePage({
                       courseId={courseId}
                       versionId={pin}
                       lessonId={knownLesson.lessonId}
+                      sectionId={
+                        alias.data.sections.find(
+                          (s) => `#${s.anchor}` === location.hash,
+                        )?.id ?? null
+                      }
+                    />
+                    <LessonChecklists
+                      courseId={courseId}
+                      versionId={pin}
+                      lessonId={knownLesson.lessonId}
+                      items={alias.data.items.filter(
+                        (i) => i.kind === "checklist",
+                      )}
                     />
                     <LessonDocument
                       key={`${pin}:${knownLesson.lessonId}`}
@@ -352,6 +384,31 @@ function CoursePage({
                         courseSlug: course.data.slug,
                         outline: outline.data,
                       }}
+                    />
+                    <LessonNotes
+                      courseId={courseId}
+                      versionId={pin}
+                      lessonId={knownLesson.lessonId}
+                    />
+                    {alias.data.items
+                      .filter((i) => i.kind === "reflection")
+                      .map((item) => (
+                        <LessonNotes
+                          key={item.itemId}
+                          courseId={courseId}
+                          versionId={pin}
+                          lessonId={knownLesson.lessonId}
+                          kind="reflection"
+                          itemId={item.itemId}
+                          label={item.label}
+                        />
+                      ))}
+                    <LessonNotes
+                      courseId={courseId}
+                      versionId={pin}
+                      lessonId={knownLesson.lessonId}
+                      kind="evidence"
+                      label="Your evidence (plain text)"
                     />
                   </>
                 ) : (
@@ -375,6 +432,10 @@ function CoursePage({
             </>
           ) : (
             <>
+              <CourseProgressOverview
+                courseId={courseId}
+                courseSlug={course.data.slug}
+              />
               {!retained && (
                 <>
                   <p>{course.data.edition.summary}</p>
