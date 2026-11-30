@@ -527,3 +527,7 @@ Prepared docs/release/privacy-notice-draft.md at the owner's request; no public 
 ## Approved privacy page implementation
 
 Owner approved the privacy wording. Added a lazy-loaded /privacy page using the approved public text, dated November 29, 2026, and links from the footer and sign-in page. Operator-only draft notes are excluded. Frontend suite: 77 tests passed; typecheck and targeted ESLint passed. Browser checked direct access, sign-in link navigation, skip-link focus to main, one H1/main and 320px reflow without horizontal overflow; desktop layout inspected. No full accessibility certification claimed. Separate local preview on port 5274; original checkout/services untouched. Publication uses the already approved production destination; Google branding configuration follows verification of the live URL.
+
+## Approved privacy notice published
+
+Published the approved privacy notice at https://buildtrail-jworks.vercel.app/privacy, with footer and sign-in links. Deployment dpl_Am3jyqkiUPn83DeRcmgetTZPsaps serves release e72210271e260d73a1ca8928773410f147d937b6; live health confirms the release. Browser verified the live page and footer link. Google Branding confirmed “Branding changes saved!” for the canonical homepage, privacy URL and exact buildtrail-jworks.vercel.app authorized domain. No terms page, logo, Google verification claim, billing change, push or merge. Google branding verification and the other recorded release gates remain separate.

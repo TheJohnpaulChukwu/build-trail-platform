@@ -1,6 +1,6 @@
 # BuildTrail privacy notice — draft for owner review
 
-Not published. Proposed destination: `https://buildtrail-jworks.vercel.app/privacy`. Set the effective date when approved and published. The review notes at the end are not part of the public notice.
+Owner approved this wording. Published at https://buildtrail-jworks.vercel.app/privacy on November 29, 2026 (release e72210271e260d73a1ca8928773410f147d937b6). This file preserves the reviewed draft and operator notes; only the public notice is included in the website.
 
 ---
 
