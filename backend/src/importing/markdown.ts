@@ -1,3 +1,4 @@
+import { AstSchema } from "../../../shared/contracts/content/ast.js";
 import { posix } from "node:path";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
@@ -291,7 +292,7 @@ export function parseCourseMarkdown(
   )
     throw new Error(`${path}: Stored AST byte limit exceeded`);
   return {
-    ast,
+    ast: AstSchema.parse(ast),
     mapping,
     plainText: blocks.map(text).join("\n"),
   };

@@ -32,6 +32,7 @@ cp .env.example .env
 
 Set `SUPABASE_PUBLISHABLE_KEY` in `.env` to the local anonymous/public key shown by `node scripts/supabase.mjs status`. Never put the service-role key in the application's environment. Keep `.env` untracked. Run `npm run dev:api` in one terminal (API on `127.0.0.1:3001`) and `npm run dev` in another (frontend on `http://127.0.0.1:5173`). The frontend proxies `/api` to the backend. `/connection` is a development-only connection check; `/courses` is currently a placeholder, not a course catalogue. See [frontend setup](docs/decisions/0015-frontend-setup.md). The development-only `/design-preview` route shows the [design foundation](docs/decisions/0017-design-foundation.md) with real lesson excerpts, light/dark themes and responsive layout; it does not load live course data or save study work.
 
+- `GET /api/v1/content/{courses,course,outline,lesson,reference}`: public course reads with explicit version pins; see [contracts and scope](docs/decisions/0018-public-reading-apis.md) and [trying the endpoints](docs/verification/reading-apis/README.md).
 - `GET /api/v1/health`: liveness and release identifier; does not claim database readiness.
 - `GET /api/v1/me`: verified bearer required; returns only the caller's normalized account context.
 - `POST /api/v1/lessons/start`: verified bearer and matching idempotency header required; starts a published lesson, preserves edition/completion and saves resume position. See the [request example and verification guide](docs/verification/backend-04/README.md).
