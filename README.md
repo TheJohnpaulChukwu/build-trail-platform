@@ -102,3 +102,9 @@ BuildTrail is prioritizing a reusable course-import-to-study flow: a trusted com
 ## Course importer
 
 Validate a supported course directory with `npm run course:import -- path/to/course`. Publication is explicit and preserves existing editions. See the [trusted importer guide](docs/decisions/0014-trusted-course-importer.md) for local import commands, update/retry behavior, storage and limitations. Course conversion and the study reader remain separate work.
+
+## Local documentation preview
+
+Run `npm run dev:docs` and open http://127.0.0.1:5174/docs. This separate Fumadocs preview needs no database or API server. Saving one of the selected repository guides refreshes its generated page while the dev server runs. Do not edit `docs-site/.generated`: those disposable copies are recreated from the original Markdown.
+
+`npm run build:docs` typechecks and prerenders the selected pages into `dist/docs/client`. Nothing is deployed by either command. Search is not connected yet. The page selection is maintained in `scripts/docs-content.mjs`; links to other selected guides stay inside the site, and other repository files open on GitHub. Frozen specifications remain unchanged.

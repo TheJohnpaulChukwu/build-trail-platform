@@ -12,3 +12,7 @@ database/supabase/tests/database/fixtures/*.inc
 
 # Accepted course source and hashed starter bytes; avoid rewriting authored data.
 content/public/rate-limiter-python
+
+docs-site/.generated
+docs-site/.react-router
+docs-site/.source

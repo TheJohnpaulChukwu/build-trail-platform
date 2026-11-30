@@ -8,3 +8,7 @@ coverage/
 *.log
 database/supabase/.temp/
 database/supabase/.branches/
+
+docs-site/.generated/
+docs-site/.react-router/
+docs-site/.source/

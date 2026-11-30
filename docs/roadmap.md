@@ -45,7 +45,7 @@ Estimate content conversion and QA separately from platform work. Lesson volume 
 
 ## Longer-term goals
 
-**Documentation option saved for later:** [Fumadocs](https://www.fumadocs.dev/docs) is reserved for a future documentation purpose at the user's request. It is not the selected theme or framework for the learner app; no installation or migration is authorized by this note.
+**Documentation site (owner-approved):** A separate Fumadocs module now connects six repository guides and supports local preview/static builds. Search and broader browser checks are the next docs slice. It is not the learner app framework. See [decision 0019](decisions/0019-documentation-site.md).
 
 **Visual direction (2026-11-29):** The owner selected A refined: graphite/teal, clear sans-serif typography, 18px lesson text and prominent explanatory diagrams. Applied to the frontend as the working foundation; revisit polish later. Design foundation merged in PR #17. Course navigation follows the reading API slice.
 

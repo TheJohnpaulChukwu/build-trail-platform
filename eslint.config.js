@@ -4,6 +4,9 @@ export default tseslint.config(
   {
     ignores: [
       "dist/**",
+      "docs-site/.generated/**",
+      "docs-site/.react-router/**",
+      "docs-site/.source/**",
       "coverage/**",
       "node_modules/**",
       "docs/specifications/**",
